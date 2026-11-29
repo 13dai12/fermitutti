@@ -128,7 +128,8 @@ test('ogni pagina ha titolo, descrizione, canonical, lingua e un solo h1', async
 test('dati strutturati schema.org Event sulle pagine degli scioperi', async () => {
   const { uscita } = await buildDiProva();
   const a = archivioDiProva();
-  const leggiLd = (slug) => JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(readFileSync(join(uscita, 'sciopero', slug, 'index.html'), 'utf8'))[1]);
+  const htmlDi = (slug) => readFileSync(join(uscita, 'sciopero', slug, 'index.html'), 'utf8');
+  const leggiLd = (slug) => JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(htmlDi(slug))[1]);
   const per = (id) => a.scioperi.find((s) => s.id === id);
   const treni = leggiLd(per('8635').slug);
   assert.equal(treni['@type'], 'Event');
@@ -136,9 +137,14 @@ test('dati strutturati schema.org Event sulle pagine degli scioperi', async () =
   assert.equal(treni.startDate, '2026-11-20T21:00:00');
   assert.equal(treni.location.address.addressCountry, 'IT');
   assert.equal(leggiLd(per('9001').slug).eventStatus, 'https://schema.org/EventCancelled');
+  // Rinvio con nuovo codice (9002 -> 9003): la nuova pagina è l'evento rinviato, con la data di prima.
   const rinviato = leggiLd(per('9003').slug);
-  assert.equal(rinviato.eventStatus, 'https://schema.org/EventScheduled');
-  assert.equal(leggiLd(per('9002').slug).eventStatus, 'https://schema.org/EventRescheduled');
+  assert.equal(rinviato.eventStatus, 'https://schema.org/EventRescheduled');
+  assert.equal(rinviato.startDate, '2026-11-26T08:30:00');
+  assert.equal(rinviato.previousStartDate, '2026-11-19');
+  // La vecchia pagina non descrive più un evento: niente Event doppione.
+  assert.doesNotMatch(htmlDi(per('9002').slug), /application\/ld\+json/);
+  assert.equal(treni.previousStartDate, undefined);
   assert.equal(leggiLd(per('8603').slug).location.address.addressLocality, 'Napoli');
 });
 

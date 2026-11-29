@@ -186,9 +186,12 @@ ${htmlPubblicita(ctx.aff)}`;
   });
 }
 
-function eventStatus(stato) {
-  if (stato === 'revocato' || stato === 'rimosso') return 'https://schema.org/EventCancelled';
-  if (stato === 'differito') return 'https://schema.org/EventRescheduled';
+// Per Google un evento rinviato ha startDate = nuova data e previousStartDate = vecchia data.
+// Rinvio con nuovo codice: la nuova pagina è l'evento rinviato; la vecchia non ha più un evento da descrivere
+// (un secondo Event con la nuova data sarebbe un doppione), quindi resta senza dati strutturati.
+function eventStatus(s) {
+  if (s.stato === 'revocato' || s.stato === 'rimosso') return 'https://schema.org/EventCancelled';
+  if (s.inizio_precedente) return 'https://schema.org/EventRescheduled';
   return 'https://schema.org/EventScheduled';
 }
 
@@ -197,6 +200,7 @@ function istanteLd(giorno, ora) {
 }
 
 export function jsonLdSciopero(ctx, s) {
+  if (s.stato === 'differito' && !s.inizio_precedente) return null;
   const url = `${ctx.sito.urlBase}/sciopero/${s.slug}/`;
   const c = s.zona_tipo === 'provincia' ? cittaDaProvincia(s.provincia) : null;
   const indirizzo = { '@type': 'PostalAddress', addressCountry: 'IT' };
@@ -210,14 +214,14 @@ export function jsonLdSciopero(ctx, s) {
     description: `${leggibile(s.categoria)}. ${orarioTesto(s) || leggibile(s.modalita)}. Fonte: Ministero delle Infrastrutture e dei Trasporti.`,
     startDate: istanteLd(s.inizio, o ? o.dalle : null),
     endDate: o ? istanteLd(o.giornoFine, o.alle) : s.fine,
-    eventStatus: eventStatus(s.stato),
+    eventStatus: eventStatus(s),
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: { '@type': 'Place', name: luogoTesto(s), address: indirizzo },
     image: [`${ctx.sito.urlBase}/og/${s.slug}.png`],
     url,
   };
   if (s.sindacati) ld.organizer = { '@type': 'Organization', name: s.sindacati };
-  if (s.stato === 'differito' && s.inizio_precedente) ld.previousStartDate = s.inizio_precedente;
+  if (ld.eventStatus.endsWith('EventRescheduled')) ld.previousStartDate = s.inizio_precedente;
   return ld;
 }
 

@@ -206,7 +206,7 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
 - **Perché:** costo zero, risposte prevedibili, nessun dato che esce dal telefono.
 
 ### Pagine e SEO
-- **Decisione:** una pagina per ogni sciopero (`/sciopero/AAAA-MM-GG-settore-zona-azienda/`), per ogni città (54) e regione (20), per ogni settore. Gli scioperi conclusi restano 60 giorni con `noindex`, così i link condivisi non si rompono, e poi vengono tolti. Dati strutturati schema.org `Event`, con `EventCancelled` e `EventRescheduled`. Sitemap senza scioperi passati.
+- **Decisione:** una pagina per ogni sciopero (`/sciopero/AAAA-MM-GG-settore-zona-azienda/`), per ogni città (54) e regione (20), per ogni settore. Gli scioperi conclusi restano 60 giorni con `noindex`, così i link condivisi non si rompono, e poi vengono tolti. Dati strutturati schema.org `Event`, con `EventCancelled` e `EventRescheduled`. Un rinvio porta sempre `previousStartDate`, come chiede Google. Nel rinvio con nuovo codice l'evento rinviato è la pagina nuova, mentre la vecchia resta senza `Event`, per non avere un doppione (avviso di Search Console del 29/11/2026). Sitemap senza scioperi passati.
 - **Perché:** ogni pagina ha dati veri: scioperi della zona, fasce ufficiali, calendario. Niente testo riempitivo.
 
 ### Aspetto (rifatto il 12 novembre 2026)
