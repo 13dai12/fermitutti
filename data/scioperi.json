@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "aggiornato_il": "2026-12-01T09:38:53.303Z",
+ "aggiornato_il": "2026-12-01T10:07:53.281Z",
  "fonte": {
   "url": "https://scioperi.mit.gov.it/mit2/public/scioperi/rss",
   "aggiornato_al": "01/12/2026"
@@ -807,7 +807,7 @@
    "stato": "confermato",
    "sequence": 4,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-25T17:07:47.990Z",
    "rimosso_il": null,
    "storia": [
@@ -876,7 +876,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -915,7 +915,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -954,7 +954,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:38:47.903Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-24T09:38:47.903Z",
    "rimosso_il": null,
    "storia": []
@@ -993,7 +993,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-13T09:38:39.858Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-13T09:38:39.858Z",
    "rimosso_il": null,
    "storia": []
@@ -1032,7 +1032,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-16T10:37:39.919Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-16T10:37:39.919Z",
    "rimosso_il": null,
    "storia": []
@@ -1071,7 +1071,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -1110,7 +1110,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -1190,7 +1190,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -1229,7 +1229,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T08:37:48.242Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-24T08:37:48.242Z",
    "rimosso_il": null,
    "storia": []
@@ -1268,7 +1268,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T08:37:48.242Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-24T08:37:48.242Z",
    "rimosso_il": null,
    "storia": []
@@ -1307,7 +1307,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -1346,7 +1346,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:08:38.159Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-24T09:08:38.159Z",
    "rimosso_il": null,
    "storia": []
@@ -1380,7 +1380,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T16:38:48.269Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-24T16:38:48.269Z",
    "rimosso_il": null,
    "storia": []
@@ -1414,7 +1414,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-30T10:07:47.946Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-30T10:07:47.946Z",
    "rimosso_il": null,
    "storia": [],
@@ -1490,7 +1490,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-23T09:07:47.908Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-23T09:07:47.908Z",
    "rimosso_il": null,
    "storia": []
@@ -1529,7 +1529,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-18T12:07:48.015Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-18T12:07:48.015Z",
    "rimosso_il": null,
    "storia": []
@@ -1568,7 +1568,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-23T17:08:07.019Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-23T17:08:07.019Z",
    "rimosso_il": null,
    "storia": [],
@@ -1609,7 +1609,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T09:38:53.303Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-12-01T09:38:53.303Z",
    "rimosso_il": null,
    "storia": []
@@ -1648,7 +1648,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T09:38:53.303Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-12-01T09:38:53.303Z",
    "rimosso_il": null,
    "storia": []
@@ -1687,7 +1687,7 @@
    "stato": "confermato",
    "sequence": 1,
    "visto_prima": "2026-11-24T14:37:47.924Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-24T15:07:48.349Z",
    "rimosso_il": null,
    "storia": [
@@ -1697,6 +1697,40 @@
      "testo": "Aggiornati dal Ministero: modalita."
     }
    ]
+  },
+  {
+   "id": "8672",
+   "inizio": "2027-01-11",
+   "fine": "2027-01-12",
+   "giorno_da": "2027-01-11",
+   "giorno_a": "2027-01-12",
+   "settore": "Circolazione e sicurezza stradale",
+   "settore_slug": "autostrade",
+   "rilevanza": "Interregionale",
+   "regione": "Italia",
+   "provincia": null,
+   "zona_tipo": "nazionale",
+   "zona_nome": "Italia",
+   "modalita": "24 ORE: PRIMO TURNO DALLE 8.00 ALLE 20.00 - SECONDO TURNO DALLE 20.00 ALLE 8.00 DEL 2/1",
+   "orario": null,
+   "coinvolti": [
+    "autostrade"
+   ],
+   "esclusi": [],
+   "esclude_trasporti": false,
+   "sindacati": "OSP SGB",
+   "categoria": "PERSONALE SOC. GSA ADDETTO ALLA SORVEGLIANZA ANTINCENDIO AUTOSTRADA A1 TRATTA INCISA-SASSO MARCONI",
+   "note": "",
+   "proclamazione": "2026-11-30",
+   "ricezione": "2026-11-30",
+   "slug": "2027-01-11-autostrade-nazionale-gsa-sorveglianza",
+   "stato": "confermato",
+   "sequence": 0,
+   "visto_prima": "2026-12-01T10:07:53.281Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
+   "modificato_il": "2026-12-01T10:07:53.281Z",
+   "rimosso_il": null,
+   "storia": []
   },
   {
    "id": "8666",
@@ -1732,7 +1766,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-27T08:38:47.986Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-27T08:38:47.986Z",
    "rimosso_il": null,
    "storia": []
@@ -1771,7 +1805,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-27T08:38:47.986Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-27T08:38:47.986Z",
    "rimosso_il": null,
    "storia": []
@@ -1810,7 +1844,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-12T14:38:39.885Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-12T14:38:39.885Z",
    "rimosso_il": null,
    "storia": []
@@ -1849,7 +1883,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -1888,7 +1922,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -1927,7 +1961,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -1966,7 +2000,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2005,7 +2039,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2044,7 +2078,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2083,7 +2117,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:08:38.159Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-24T09:08:38.159Z",
    "rimosso_il": null,
    "storia": []
@@ -2122,7 +2156,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:08:38.159Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-24T09:08:38.159Z",
    "rimosso_il": null,
    "storia": []
@@ -2159,7 +2193,7 @@
    "stato": "confermato",
    "sequence": 1,
    "visto_prima": "2026-11-23T14:38:47.985Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-23T15:38:48.295Z",
    "rimosso_il": null,
    "storia": [
@@ -2329,7 +2363,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-27T18:07:47.954Z",
-   "visto_ultimo": "2026-12-01T09:38:53.303Z",
+   "visto_ultimo": "2026-12-01T10:07:53.281Z",
    "modificato_il": "2026-11-27T18:07:47.954Z",
    "rimosso_il": null,
    "storia": []
