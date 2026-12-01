@@ -241,6 +241,7 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
   - la chiave sta in `config/sito.mjs` (`indexNow`) e la build la pubblica in `/<chiave>.txt`. Non è un segreto: serve ai motori per verificare che gli avvisi vengano dal sito;
   - avviato a mano da GitHub (Actions › Avvisa i motori di ricerca › Run workflow), segnala tutte le pagine della sitemap;
   - errori di rete e risposte 429 o 5xx sono solo avvisi. Le risposte 400, 403 e 422 fanno fallire il lavoro, perché vanno corrette.
+  - dal 1/12/2026 il codice dell'avviso (`scripts/indexnow.mjs`, `scripts/lib/indexnow.mjs`) e le dipendenze npm (`package-lock.json`) non contano come cambio delle pagine (`tipoDiCambio` dà «niente»): non entrano nell'HTML, quindi mandare a Bing tutte le pagine sarebbe solo rumore.
 - **Perché non Crawler Hints di Cloudflare:** decide da solo in base alla cache, non è chiaro se funzioni con Pages e non si vede che cosa manda. Il workflow invece si legge nei registri di GitHub ed è coperto da prove (`test/indexnow.test.mjs`).
 - **Sicurezza:** sola lettura, nessun segreto, nessuna dipendenza npm, valori passati con variabili d'ambiente. Le regole di `test/workflow.test.mjs` valgono anche per questo workflow.
 - **Resta al proprietario:** Bing Webmaster Tools, cioè import da Search Console, sitemap e richiesta di indicizzazione. Vedi `DEPLOY.md`, passo 16.
@@ -431,6 +432,7 @@ Il calendario del Ministero viene trattato come un dato che potrebbe essere mani
 
 - Versioni esatte e lockfile (`package-lock.json`). Si installa con `npm ci --ignore-scripts`, così nessuna dipendenza esegue codice durante l'installazione. La build di Cloudflare installa solo la dipendenza che le serve (`--omit=dev`): un solo pacchetto, senza dipendenze a cascata. Il file `.npmrc` imposta `ignore-scripts=true` anche per chi usa `npm install`.
 - `npm audit`: 0 vulnerabilità alla consegna. Il workflow «Verifica» blocca se ce ne sono di gravità alta o critica.
+  - Il 1/12/2026 sera «Verifica» si è fermato per `ws` 8.22.2, gravità alta (GHSA-37g9-w4hg-h9qr, memoria esaurita con i pong automatici). È una dipendenza di `puppeteer-core`, che serve solo alle prove in locale e non entra nel sito. L'ho aggiornato a 8.23.1 con `npm audit fix`: è uscito il 27/11, pubblicato dal manutentore storico, e l'integrità coincide con quella del registro npm.
 - **Dependabot** propone ogni settimana gli aggiornamenti di npm e delle azioni GitHub (`.github/dependabot.yml`). Propone una nuova versione solo 7 giorni dopo la sua uscita (`cooldown`): una versione compromessa di solito viene scoperta e ritirata prima. Gli aggiornamenti di sicurezza arrivano subito.
 
 ### 5. GitHub Actions

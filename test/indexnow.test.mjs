@@ -22,6 +22,9 @@ test('che cosa segnalare dipende dai file cambiati', () => {
     assert.equal(tipoDiCambio(['data/scioperi.json', f]), 'tutte', f);
   }
   assert.equal(tipoDiCambio(['NOTE_PROGETTO.md', 'DEPLOY.md', 'test/indexnow.test.mjs', '.github/workflows/indexnow.yml']), 'niente');
+  assert.equal(tipoDiCambio(['package.json', 'package-lock.json']), 'niente', 'le dipendenze npm non entrano nelle pagine');
+  assert.equal(tipoDiCambio(['scripts/lib/indexnow.mjs', 'scripts/indexnow.mjs', 'package-lock.json']), 'niente', 'il codice dell\'avviso non entra nelle pagine');
+  assert.equal(tipoDiCambio(['scripts/lib/indexnow.mjs', 'scripts/lib/pagine.mjs']), 'tutte');
 });
 
 test('stessi dati e stesso giorno: nessuna pagina da segnalare', () => {

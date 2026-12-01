@@ -76,11 +76,15 @@ export function pagineCambiate(prima, dopo) {
 /**
  * Che cosa fare dato l'elenco dei file cambiati tra due commit: 'tutte' le pagine se è cambiato il codice o un file di
  * dati che entra in tutte le pagine (fasce, luoghi, settori...), 'dati' se sono cambiati solo scioperi e stato,
- * 'niente' se non cambia nulla del sito (documenti, prove, workflow).
+ * 'niente' se non cambia nulla delle pagine (documenti, prove, workflow, dipendenze npm). Le dipendenze non entrano
+ * nell'HTML: servono alle immagini di anteprima (resvg) e alle prove (puppeteer, ical.js). Aggiornarle non cambia
+ * nessuna pagina, quindi non si manda niente a IndexNow (Bing chiede di segnalare solo i contenuti cambiati).
  */
 export function tipoDiCambio(file) {
   const dati = ['data/scioperi.json', 'data/stato.json'];
-  if (file.some((f) => /^(scripts|src|config|functions)\//.test(f) || (f.startsWith('data/') && !dati.includes(f)) || f === 'package-lock.json')) return 'tutte';
+  // Il codice dell'avviso stesso non entra nelle pagine: cambiarlo non è un motivo per segnalarle tutte.
+  const soloAvviso = (f) => f === 'scripts/indexnow.mjs' || f === 'scripts/lib/indexnow.mjs';
+  if (file.some((f) => (/^(scripts|src|config|functions)\//.test(f) && !soloAvviso(f)) || (f.startsWith('data/') && !dati.includes(f)))) return 'tutte';
   if (file.some((f) => dati.includes(f))) return 'dati';
   return 'niente';
 }
