@@ -112,7 +112,7 @@ export function feedPer(ctx, nome) {
 export function htmlIscrizione(ctx, nome, titolo) {
   const f = feedPer(ctx, nome);
   return `<div class="feed" id="iscrizione" data-feed="${e(nome)}">
-<h3 id="iscrizione-titolo">${e(titolo)}</h3>
+<h2 id="iscrizione-titolo">${e(titolo)}</h2>
 <div class="bottoni">
 <a class="btn" id="link-webcal" href="${urlSicuro(f.webcal)}">Aggiungi su iPhone o Mac</a>
 <a class="btn btn-secondario" id="link-google" href="${urlSicuro(f.google)}" rel="noopener">Aggiungi a Google Calendar (Android)</a>

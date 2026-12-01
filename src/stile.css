@@ -283,7 +283,8 @@ details.ufficiale > summary h2 { margin: 0; font-size: 1.15rem; }
 
 /* Calendario */
 .feed { padding: 1rem 1.1rem; border-radius: var(--raggio); background: var(--superficie); border: 1px solid var(--bordo); box-shadow: var(--ombra); margin-bottom: .8rem; }
-.feed h3 { margin-top: 0; }
+/* Il titolo del riquadro è un h2 (viene subito dopo l'h1 della pagina) con l'aspetto di prima. */
+.feed h2 { margin-top: 0; font-size: 1.1rem; }
 .feed .bottoni { margin: .4rem 0 .6rem; }
 .feed code, .codice { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88rem; overflow-wrap: anywhere; }
 code.codice { background: var(--sfondo-2); padding: .1rem .35rem; border-radius: 6px; }

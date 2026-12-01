@@ -191,7 +191,8 @@ const CASI = [
   ['servizi minimi treni lombardia', { intento: 'fasce', luoghi: ['lombardia'], contiene: ['Trenord'] }],
   ['treni garantiti domani', { intento: 'fasce' }],
   ['fasce garantite a bergamo', { intento: 'fasce', luoghi: ['bergamo'], contiene: ['ATB'] }],
-  ['fasce garantite a vicenza', { intento: 'fasce', luoghi: ['vicenza'], contiene: ['non abbiamo trovato una fonte ufficiale'] }],
+  ['fasce garantite a vicenza', { intento: 'fasce', luoghi: ['vicenza'], contiene: ['SVT'] }],
+  ['fasce garantite a cosenza', { intento: 'fasce', luoghi: ['cosenza'], contiene: ['non abbiamo trovato una fonte ufficiale'] }],
   // --- rimborsi ---
   ['mi rimborsano il treno?', { intento: 'rimborso_treno' }],
   ['rimborso', { intento: 'rimborso' }],

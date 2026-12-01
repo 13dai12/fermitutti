@@ -1,5 +1,5 @@
 {
- "_commento": "Fasce di garanzia (servizi minimi in caso di sciopero) SOLO da fonti ufficiali. 'fasce_testo' è una citazione testuale della fonte; 'fasce' contiene gli orari solo se la fonte li indica esplicitamente come garantiti (valori HH:MM oppure 'inizio servizio'/'fine servizio'). 'origine' = 'regola' (documento stabile dell'azienda) oppure 'avviso' (avviso di un singolo sciopero, data in 'avviso_del'). Se non c'è una fonte ufficiale, 'fasce' resta vuoto e si mostra solo il link agli avvisi. Verifica: 10-11 novembre 2026, rileggendo le pagine ufficiali.",
+ "_commento": "Fasce di garanzia (servizi minimi in caso di sciopero) SOLO da fonti ufficiali. 'fasce_testo' è una citazione testuale della fonte; 'fasce' contiene gli orari solo se la fonte li indica esplicitamente come garantiti (valori HH:MM oppure 'inizio servizio'/'fine servizio'). 'origine' = 'regola' (documento stabile dell'azienda) oppure 'avviso' (avviso di un singolo sciopero, data in 'avviso_del'). Se non c'è una fonte ufficiale, 'fasce' resta vuoto e si mostra solo il link agli avvisi. Verifica: 10-11 novembre 2026, rileggendo le pagine ufficiali; il 1 dicembre 2026 aggiunte Pisa, Prato, Lucca, Ferrara, Como, Vicenza, Treviso e aggiornata Bologna (citazioni ricontrollate sulle pagine ufficiali), aggiornati gli avvisi di Verona, Padova, Salerno, Taranto e Sassari, più le aziende di L'Aquila, Catanzaro, Aosta, Varese e Siracusa senza fasce trovate.",
  "fasce": [
   {
    "id": "trenitalia",
@@ -317,12 +317,12 @@
    "citta": "Verona",
    "regione": "Veneto",
    "azienda": "ATV",
-   "fasce_testo": "corse in partenza dai capolinea dalle ore 6.00 fino alle ore 8.59; corse in partenza dai capolinea dalle ore 12.00 e fino alle ore 14.59.",
+   "fasce_testo": "SERVIZIO URBANO DI VERONA (compresi tutti i prolungamenti extraurbani delle linee urbane): - corse in partenza dai capolinea dalle ore 6.00 fino alle ore 9.00 con proseguimento a destinazione rispettando l'orario pubblicato - corse in partenza dai capolinea dalle ore 12.00 e fino alle ore 14.59 con proseguimento a destinazione rispettando l'orario pubblicato",
    "fasce": [
     {
      "giorni": "tutti",
      "dalle": "06:00",
-     "alle": "08:59"
+     "alle": "09:00"
     },
     {
      "giorni": "tutti",
@@ -331,11 +331,11 @@
     }
    ],
    "origine": "avviso",
-   "avviso_del": "2025-12-12",
-   "fonte_url": "https://www.atv.verona.it/flex/cm/pages/ServeBLOB.php/L/IT/IDPagina/5337",
-   "fonte_titolo": "Venerdì 12 dicembre 2025, sciopero di 24 ore proclamato dal sindacato FILT CGIL",
-   "pagina_scioperi_url": "https://www.atv.verona.it/",
-   "verificato_il": "2026-11-11",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.atv.verona.it/flex/cm/pages/ServeBLOB.php/L/IT/IDPagina/5878",
+   "fonte_titolo": "Venerdì 4 dicembre 2026, sciopero generale di 24 ore - ATV Verona",
+   "pagina_scioperi_url": "https://www.atv.verona.it/news-sul-servizio",
+   "verificato_il": "2026-12-01",
    "stato_verifica": "verificato",
    "note": "Fasce del servizio urbano di Verona."
   },
@@ -345,7 +345,7 @@
    "citta": "Padova",
    "regione": "Veneto",
    "azienda": "Busitalia Veneto",
-   "fasce_testo": "Collegamenti garantiti nelle fasce orarie: 05:30-08:29 e 12:30-15:29 per i servizi autobus urbani.",
+   "fasce_testo": "Busitalia Veneto potrà garantire alla Clientela l’effettuazione delle sole corse il cui orario di partenza è programmato nelle seguenti fasce orarie: · SERVIZIO URBANO Padova: dalle 5.30 alle 8.29 e dalle 12.30 alle 15.29",
    "fasce": [
     {
      "giorni": "tutti",
@@ -359,11 +359,11 @@
     }
    ],
    "origine": "avviso",
-   "avviso_del": "2026-05-15",
-   "fonte_url": "https://www.fsbusitalia.it/it/media/news-e-comunicati-stampa/2026/5/12/busitalia-veneto-15-maggio-2026-sciopero.html",
-   "fonte_titolo": "Busitalia Veneto: venerdì 15 maggio 2026 sciopero di 24 ore",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.fsbusitalia.it/it/veneto/news-veneto/2026/11/30/sciopero-generale-di-24-h---venerdi-4-dicembre-2026.html",
+   "fonte_titolo": "SCIOPERO GENERALE di 24 h | Venerdì 4 Dicembre 2026 (Busitalia Veneto)",
    "pagina_scioperi_url": "https://www.fsbusitalia.it/it/veneto/news-veneto.html",
-   "verificato_il": "2026-11-11",
+   "verificato_il": "2026-12-01",
    "stato_verifica": "verificato",
    "note": "Fasce degli autobus urbani; l'extraurbano ha orari diversi."
   },
@@ -877,7 +877,7 @@
    "citta": "Taranto",
    "regione": "Puglia",
    "azienda": "Kyma Mobilità",
-   "fasce_testo": "nelle due fasce di garanzia previste (05:30/08:30 – 12:30/15:30), sarà garantita l’erogazione del servizio",
+   "fasce_testo": "saranno comunque regolarmente garantiti i servizi di linea nelle seguenti fasce di garanzia: mattina: dalle ore 05:30 alle ore 08:30 pomeriggio: dalle ore 12:30 alle ore 15:30.",
    "fasce": [
     {
      "giorni": "tutti",
@@ -891,11 +891,11 @@
     }
    ],
    "origine": "avviso",
-   "avviso_del": "2024-11-08",
-   "fonte_url": "https://www.kymamobilita.it/servizi-garantiti-sciopero-nazionale-venerdi-8-novembre-2024/",
-   "fonte_titolo": "SERVIZI GARANTITI SCIOPERO NAZIONALE VENERDÌ 8 NOVEMBRE 2024 (AGGIORNAMENTO) - Kyma Mobilità Taranto",
+   "avviso_del": "2026-11-20",
+   "fonte_url": "https://www.kymamobilita.it/sciopero-generale-il-20-novembre-le-fasce-orarie-garantite/",
+   "fonte_titolo": "Sciopero generale 20 novembre: le fasce garantite | kymamobilita.it",
    "pagina_scioperi_url": "https://www.kymamobilita.it/news/",
-   "verificato_il": "2026-11-11",
+   "verificato_il": "2026-12-01",
    "stato_verifica": "verificato",
    "note": null
   },
@@ -905,7 +905,7 @@
    "citta": "Salerno",
    "regione": "Campania",
    "azienda": "Busitalia Campania",
-   "fasce_testo": "saranno garantiti i collegamenti nelle fasce giornaliere di garanzia del servizio: 6:30-9:00 e 13:00-16:30 per i servizi autobus urbani ed extraurbani.",
+   "fasce_testo": "Lo sciopero si svolgerà nel rispetto delle fasce giornaliere di garanzia del servizio; pertanto, il servizio sarà garantito nelle fasce orarie di seguito specificate: - dalle ore 6.30 alle ore 9.00; - dalle ore 13.00 alle ore 16.30.",
    "fasce": [
     {
      "giorni": "tutti",
@@ -919,13 +919,13 @@
     }
    ],
    "origine": "avviso",
-   "avviso_del": "2026-05-15",
-   "fonte_url": "https://www.fsbusitalia.it/it/media/news-e-comunicati-stampa/2026/5/12/busitalia-campania-15-maggio-2026-sciopero.html",
-   "fonte_titolo": "Busitalia Campania: venerdì 15 maggio sciopero di 24 ore",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.fsbusitalia.it/it/campania/news-campania/2026/11/30/sciopero-generale-di-24-ore-venerdi-4-dicembre-2026.html",
+   "fonte_titolo": "Sciopero generale di 24 ore venerdì 4 dicembre 2026 (Busitalia Campania, avviso n. 158/2026)",
    "pagina_scioperi_url": "https://www.fsbusitalia.it/it/campania/news-campania.html",
-   "verificato_il": "2026-11-11",
+   "verificato_il": "2026-12-01",
    "stato_verifica": "verificato",
-   "note": null
+   "note": "L'avviso riguarda tutto il servizio di Busitalia Campania."
   },
   {
    "id": "pescara-tua",
@@ -1045,7 +1045,7 @@
    "citta": "Sassari",
    "regione": "Sardegna",
    "azienda": "ATP Sassari",
-   "fasce_testo": "il servizio di trasporto pubblico di ATP S.p.A. sarà garantito dalle ore 05:45 alle 08:45 e dalle ore 12:00 alle 15:00.",
+   "fasce_testo": "In ogni caso il servizio sarà garantito dalle ore 05:45 alle 08:45 e dalle ore 12:00 alle 15:00.",
    "fasce": [
     {
      "giorni": "tutti",
@@ -1059,11 +1059,11 @@
     }
    ],
    "origine": "avviso",
-   "avviso_del": "2025-12-12",
-   "fonte_url": "https://www.atpsassari.it/comunicazione/sciopero-generale-del-12-dicembre-2025",
-   "fonte_titolo": "Comunicazione - 171/2025 | Azienda Trasporti Pubblici S.p.A. - Sassari (Sciopero generale del 12 dicembre 2025)",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.atpsassari.it/comunicazione/sciopero-generale-venerdi-4-dicembre-2026",
+   "fonte_titolo": "SCIOPERO GENERALE VENERDI' 4 DICEMBRE 2026 (ATP Sassari, comunicazione 181/2026)",
    "pagina_scioperi_url": "https://www.atpsassari.it/comunicazioni",
-   "verificato_il": "2026-11-11",
+   "verificato_il": "2026-12-01",
    "stato_verifica": "verificato",
    "note": null
   },
@@ -1097,20 +1097,20 @@
   },
   {
    "id": "bologna-tper",
-   "tipo": "tpl",
    "citta": "Bologna",
+   "tipo": "tpl",
    "regione": "Emilia-Romagna",
    "azienda": "TPER",
-   "fasce_testo": null,
+   "fasce_testo": "Per il personale viaggiante dei servizi Tper dei bacini di servizio di Bologna e Ferrara lo sciopero si svolgerà, nel rispetto delle fasce di garanzia, dalle ore 8.30 alle ore 16.30 e dalle ore 19.30 a fine servizio.",
    "fasce": [],
-   "origine": null,
-   "avviso_del": null,
-   "fonte_url": null,
-   "fonte_titolo": "TPER, notizie e avvisi",
-   "pagina_scioperi_url": "https://www.tper.it/news",
-   "verificato_il": "2026-11-11",
-   "stato_verifica": "non_trovato",
-   "note": "Non abbiamo trovato una pagina ufficiale con le fasce: guarda gli avvisi dell'azienda."
+   "origine": "avviso",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.tper.it/sciopero4dicembre2026",
+   "fonte_titolo": "Sciopero generale nazionale di venerdì 4 dicembre: modalità per i servizi Tper",
+   "pagina_scioperi_url": "https://www.tper.it/categoria-della-news/scioperi",
+   "verificato_il": "2026-12-01",
+   "stato_verifica": "verificato",
+   "note": "Per bus urbani, suburbani ed extraurbani del bacino di Bologna l'avviso garantisce solo le corse dal capolinea centrale verso la periferia, e viceversa, in partenza fino alle 8.15 al mattino e fino alle 19.15 alla sera. Per altri scioperi le modalità possono essere diverse."
   },
   {
    "id": "brescia-mobilita",
@@ -1211,6 +1211,276 @@
    "fonte_titolo": "ATAF Foggia",
    "pagina_scioperi_url": "https://www.ataf.fg.it/",
    "verificato_il": "2026-11-11",
+   "stato_verifica": "non_trovato",
+   "note": "Non abbiamo trovato una pagina ufficiale con le fasce: guarda gli avvisi dell'azienda."
+  },
+  {
+   "id": "pisa-autolinee-toscane",
+   "citta": "Pisa",
+   "tipo": "tpl",
+   "regione": "Toscana",
+   "azienda": "Autolinee Toscane",
+   "fasce_testo": "Il servizio è garantito dalle 4.15 alle 8.14 e dalle 12.30 alle 14.29.",
+   "fasce": [
+    {
+     "giorni": "tutti",
+     "dalle": "04:15",
+     "alle": "08:14"
+    },
+    {
+     "giorni": "tutti",
+     "dalle": "12:30",
+     "alle": "14:29"
+    }
+   ],
+   "origine": "avviso",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.at-bus.it/it/sciopero",
+   "fonte_titolo": "Venerdì 4 dicembre, sciopero di 24 ore | Autolinee Toscane",
+   "pagina_scioperi_url": "https://www.at-bus.it/it/viaggia/avvisi",
+   "verificato_il": "2026-12-01",
+   "stato_verifica": "verificato",
+   "note": "L'avviso riguarda lo sciopero generale di 24 ore del 4 dicembre 2026 «su tutto il territorio regionale»; per altri scioperi le fasce possono essere diverse."
+  },
+  {
+   "id": "prato-autolinee-toscane",
+   "citta": "Prato",
+   "tipo": "tpl",
+   "regione": "Toscana",
+   "azienda": "Autolinee Toscane",
+   "fasce_testo": "Il servizio è garantito dalle 4.15 alle 8.14 e dalle 12.30 alle 14.29.",
+   "fasce": [
+    {
+     "giorni": "tutti",
+     "dalle": "04:15",
+     "alle": "08:14"
+    },
+    {
+     "giorni": "tutti",
+     "dalle": "12:30",
+     "alle": "14:29"
+    }
+   ],
+   "origine": "avviso",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.at-bus.it/it/sciopero",
+   "fonte_titolo": "Venerdì 4 dicembre, sciopero di 24 ore | Autolinee Toscane",
+   "pagina_scioperi_url": "https://www.at-bus.it/it/viaggia/avvisi",
+   "verificato_il": "2026-12-01",
+   "stato_verifica": "verificato",
+   "note": "L'avviso riguarda lo sciopero generale di 24 ore del 4 dicembre 2026 «su tutto il territorio regionale»; per altri scioperi le fasce possono essere diverse."
+  },
+  {
+   "id": "lucca-autolinee-toscane",
+   "citta": "Lucca",
+   "tipo": "tpl",
+   "regione": "Toscana",
+   "azienda": "Autolinee Toscane",
+   "fasce_testo": "Il servizio è garantito dalle 4.15 alle 8.14 e dalle 12.30 alle 14.29.",
+   "fasce": [
+    {
+     "giorni": "tutti",
+     "dalle": "04:15",
+     "alle": "08:14"
+    },
+    {
+     "giorni": "tutti",
+     "dalle": "12:30",
+     "alle": "14:29"
+    }
+   ],
+   "origine": "avviso",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.at-bus.it/it/sciopero",
+   "fonte_titolo": "Venerdì 4 dicembre, sciopero di 24 ore | Autolinee Toscane",
+   "pagina_scioperi_url": "https://www.at-bus.it/it/viaggia/avvisi",
+   "verificato_il": "2026-12-01",
+   "stato_verifica": "verificato",
+   "note": "L'avviso riguarda lo sciopero generale di 24 ore del 4 dicembre 2026 «su tutto il territorio regionale»; per altri scioperi le fasce possono essere diverse."
+  },
+  {
+   "id": "ferrara-tper",
+   "citta": "Ferrara",
+   "tipo": "tpl",
+   "regione": "Emilia-Romagna",
+   "azienda": "TPER",
+   "fasce_testo": "Per il personale viaggiante dei servizi Tper dei bacini di servizio di Bologna e Ferrara lo sciopero si svolgerà, nel rispetto delle fasce di garanzia, dalle ore 8.30 alle ore 16.30 e dalle ore 19.30 a fine servizio.",
+   "fasce": [],
+   "origine": "avviso",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.tper.it/sciopero4dicembre2026",
+   "fonte_titolo": "Sciopero generale nazionale di venerdì 4 dicembre: modalità per i servizi Tper",
+   "pagina_scioperi_url": "https://www.tper.it/categoria-della-news/scioperi",
+   "verificato_il": "2026-12-01",
+   "stato_verifica": "verificato",
+   "note": "Per bus urbani, extraurbani e Taxibus di Ferrara l'avviso garantisce solo le corse in partenza dai capilinea fino alle 8.15 al mattino e fino alle 19.15 alla sera. Per altri scioperi le modalità possono essere diverse."
+  },
+  {
+   "id": "como-asf-autolinee",
+   "tipo": "tpl",
+   "citta": "Como",
+   "regione": "Lombardia",
+   "azienda": "ASF Autolinee",
+   "fasce_testo": "I servizi garantiti in caso di sciopero sono quelli in partenza nelle seguenti fasce orarie: dall’inizio del servizio e fino alle ore 8.30; dalle ore 16.30 alle ore 19.30.",
+   "fasce": [
+    {
+     "giorni": "tutti",
+     "dalle": "inizio servizio",
+     "alle": "08:30"
+    },
+    {
+     "giorni": "tutti",
+     "dalle": "16:30",
+     "alle": "19:30"
+    }
+   ],
+   "origine": "regola",
+   "avviso_del": null,
+   "fonte_url": "https://www.asfautolinee.it/wp-content/uploads/2026/04/ASF_Carta_Mobilita_Urbana_2026.pdf",
+   "fonte_titolo": "Carta della mobilità CO.MO.FUN&BUS 2026, servizio urbano di Como (ASF Autolinee, PDF, sezione «Servizi garantiti in caso di sciopero»)",
+   "pagina_scioperi_url": "https://www.asfautolinee.it/avvisi/",
+   "verificato_il": "2026-12-01",
+   "stato_verifica": "verificato",
+   "note": "Valgono per le corse in partenza nelle fasce indicate."
+  },
+  {
+   "id": "vicenza-svt",
+   "tipo": "tpl",
+   "citta": "Vicenza",
+   "regione": "Veneto",
+   "azienda": "SVT (Società Vicentina Trasporti)",
+   "fasce_testo": "SARANNO PERTANTO GARANTITE TUTTE LE CORSE IN PARTENZA DAI CAPILINEA SOLO DURANTE LE FASCE ORARIE DALLE 05.30 ALLE 08.29 E DALLE 12.00 ALLE 14.59.",
+   "fasce": [
+    {
+     "giorni": "tutti",
+     "dalle": "05:30",
+     "alle": "08:29"
+    },
+    {
+     "giorni": "tutti",
+     "dalle": "12:00",
+     "alle": "14:59"
+    }
+   ],
+   "origine": "avviso",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.svt.vi.it/it/news/scipoero-2026-12-04",
+   "fonte_titolo": "Sciopero per venerdì 4 dicembre 2026 | Società Vicentina Trasporti a r.l.",
+   "pagina_scioperi_url": "https://www.svt.vi.it/it/news",
+   "verificato_il": "2026-12-01",
+   "stato_verifica": "verificato",
+   "note": "La carta dei servizi di SVT (agosto 2022) indica le stesse fasce nei giorni feriali del periodo invernale; d'estate la seconda fascia è dalle 17.00 alle 19.59."
+  },
+  {
+   "id": "treviso-mom",
+   "tipo": "tpl",
+   "citta": "Treviso",
+   "regione": "Veneto",
+   "azienda": "MOM (Mobilità di Marca)",
+   "fasce_testo": "Per il Servizio Urbano di TREVISO sono garantite le corse che iniziano: dalle ore 05:00 alle 08:09 e dalle 12:10 alle ore 14:39",
+   "fasce": [
+    {
+     "giorni": "tutti",
+     "dalle": "05:00",
+     "alle": "08:09"
+    },
+    {
+     "giorni": "tutti",
+     "dalle": "12:10",
+     "alle": "14:39"
+    }
+   ],
+   "origine": "avviso",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://mobilitadimarca.it/news/489/avviso-di-sciopero-04-12-2026",
+   "fonte_titolo": "AVVISO DI SCIOPERO| 04-12-2026 (MOM Mobilità di Marca)",
+   "pagina_scioperi_url": "https://mobilitadimarca.it/news",
+   "verificato_il": "2026-12-01",
+   "stato_verifica": "verificato",
+   "note": "Fasce del servizio urbano di Treviso; per le altre linee MOM l'avviso indica dalle 5:00 alle 8:29 e dalle 12:30 alle 14:59."
+  },
+  {
+   "id": "laquila-ama",
+   "tipo": "tpl",
+   "citta": "L'Aquila",
+   "regione": "Abruzzo",
+   "azienda": "AMA L'Aquila",
+   "fasce_testo": null,
+   "fasce": [],
+   "origine": null,
+   "avviso_del": null,
+   "fonte_url": null,
+   "fonte_titolo": "AMA L'Aquila, avvisi e news",
+   "pagina_scioperi_url": "https://www.ama.laquila.it/avvisi-e-news/",
+   "verificato_il": "2026-12-01",
+   "stato_verifica": "non_trovato",
+   "note": "Non abbiamo trovato una pagina ufficiale con le fasce: guarda gli avvisi dell'azienda."
+  },
+  {
+   "id": "catanzaro-amc",
+   "tipo": "tpl",
+   "citta": "Catanzaro",
+   "regione": "Calabria",
+   "azienda": "AMC Catanzaro",
+   "fasce_testo": null,
+   "fasce": [],
+   "origine": null,
+   "avviso_del": null,
+   "fonte_url": null,
+   "fonte_titolo": "AMC Catanzaro, notizie e avvisi",
+   "pagina_scioperi_url": "https://www.amcspa.eu/notizie",
+   "verificato_il": "2026-12-01",
+   "stato_verifica": "non_trovato",
+   "note": "Non abbiamo trovato una pagina ufficiale con le fasce: guarda gli avvisi dell'azienda."
+  },
+  {
+   "id": "aosta-svap",
+   "tipo": "tpl",
+   "citta": "Aosta",
+   "regione": "Valle d'Aosta",
+   "azienda": "SVAP",
+   "fasce_testo": null,
+   "fasce": [],
+   "origine": null,
+   "avviso_del": null,
+   "fonte_url": null,
+   "fonte_titolo": "SVAP, news e comunicati",
+   "pagina_scioperi_url": "https://www.svap.it/it/news-e-comunicati/pag15/",
+   "verificato_il": "2026-12-01",
+   "stato_verifica": "non_trovato",
+   "note": "Non abbiamo trovato una pagina ufficiale con le fasce: guarda gli avvisi dell'azienda."
+  },
+  {
+   "id": "varese-autolinee-varesine",
+   "tipo": "tpl",
+   "citta": "Varese",
+   "regione": "Lombardia",
+   "azienda": "Autolinee Varesine",
+   "fasce_testo": null,
+   "fasce": [],
+   "origine": null,
+   "avviso_del": null,
+   "fonte_url": null,
+   "fonte_titolo": "Autolinee Varesine",
+   "pagina_scioperi_url": "https://www.autolineevaresine.it/",
+   "verificato_il": "2026-12-01",
+   "stato_verifica": "non_trovato",
+   "note": "Non abbiamo trovato una pagina ufficiale con le fasce: guarda gli avvisi dell'azienda."
+  },
+  {
+   "id": "siracusa-sais",
+   "tipo": "tpl",
+   "citta": "Siracusa",
+   "regione": "Sicilia",
+   "azienda": "SAIS Autolinee",
+   "fasce_testo": null,
+   "fasce": [],
+   "origine": null,
+   "avviso_del": null,
+   "fonte_url": null,
+   "fonte_titolo": "SAIS Autolinee, aggiornamenti",
+   "pagina_scioperi_url": "https://www.saisautolinee.it/aggiornamenti",
+   "verificato_il": "2026-12-01",
    "stato_verifica": "non_trovato",
    "note": "Non abbiamo trovato una pagina ufficiale con le fasce: guarda gli avvisi dell'azienda."
   }

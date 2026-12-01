@@ -304,7 +304,23 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
   | Lombardia e Veneto | 85% | 52% |
   | Lazio e Molise | 92% | 71% |
 
-  - **Resta da fare:** 16 città non hanno dati locali sui bus e sono ancora simili tra loro all'85% circa. Sono L'Aquila, Potenza, Reggio Calabria, Cosenza, Catanzaro, Ferrara, Como, Varese, Campobasso, Siracusa, Prato, Pisa, Lucca, Aosta, Vicenza e Treviso. Anche le 4 regioni senza dati restano simili, all'89% circa: Basilicata, Calabria, Molise e Valle d'Aosta. Per renderle uniche bisogna trovare le fasce ufficiali delle loro aziende dei bus, con la fonte, come per le altre città. Niente dati inventati.
+  - **Le 16 città senza dati sui bus (1 dicembre 2026, notte).** Ogni citazione è stata ricontrollata parola per parola sulla pagina ufficiale scaricata, o sul testo del PDF estratto con pdftotext.
+    - **Con fasce e fonte ufficiale:**
+      - Pisa, Prato e Lucca: Autolinee Toscane, avviso del 4/12, «su tutto il territorio regionale»;
+      - Como: ASF Autolinee, carta della mobilità urbana 2026, quindi una `regola`;
+      - Vicenza: SVT, avviso del 4/12, uguale alla carta dei servizi d'inverno;
+      - Treviso: MOM, avviso del 4/12, servizio urbano;
+      - Ferrara e anche **Bologna**, che prima era «non trovato»: TPER, avviso del 4/12. Qui `fasce` resta vuoto, perché l'avviso indica le ore di sciopero e le corse garantite fino alle 8.15 e alle 19.15, non le fasce con gli orari: la regola dei dati vuole orari solo se scritti come garantiti.
+    - **Solo azienda e link ufficiale agli avvisi** (`non_trovato`): L'Aquila (AMA), Catanzaro (AMC), Aosta (SVAP), Varese (Autolinee Varesine), Siracusa (SAIS Autolinee, che ha preso il servizio urbano da AST).
+    - **Nessuna fonte affidabile:** Cosenza (il sito AMACO non risponde), Reggio Calabria (il sito ATAM ha un certificato non valido), Potenza e Campobasso (gestore non verificato).
+    - Le carte di SVAP e SAIS non hanno orari per gli scioperi.
+    - **Somiglianza:** Como e Varese passano dall'87% al 74%, Vicenza e Treviso dall'86% al 69%. Pisa, Prato e Lucca restano all'87% tra loro, perché in tutta la Toscana c'è la stessa azienda con le stesse regole.
+    - **Avvisi vecchi aggiornati con quelli del 4/12:** Verona, Padova, Salerno e Sassari; Taranto con quello del 20/11/2026. Gli orari sono confermati, solo Verona passa da 8.59 a 9.00. Catania (AMTS) non ha pubblicato avvisi con le fasce: resta quello del 20/6/2025.
+    - **Dopo il 4/12, da fare:** aggiungere `azienda_bus` in `data/luoghi.json` per Pisa, Prato, Lucca (Autolinee Toscane), Ferrara (TPER), Vicenza (SVT), Treviso (MOM) e Como (ASF). Cambia il titolo della pagina, quindi non va fatto nella settimana dello sciopero.
+- **Controlli completi del 1/12/2026, notte:**
+  - 212 pagine HTML: nessun ID doppio, nessun riferimento ARIA o ancora rotti, nessun tag lasciato aperto, nessuna immagine senza alt, nessun link http o senza testo. Corretto il salto h1 → h3 in `/calendario/`: il riquadro dell'iscrizione ora ha un h2 con lo stesso aspetto;
+  - 63 link esterni su 66 rispondono ai programmi. Gli altri 3 sono Brescia Mobilità e Trenord, che rifiutano i programmi, e il certificato di trenitaliatper.it, che Node non accetta;
+  - prestazioni con telefono simulato (rete lenta e CPU rallentata 4 volte): FCP e LCP tra 0,26 e 0,74 s, CLS 0, 14-15 richieste.
 
 ### Aspetto (rifatto il 12 novembre 2026)
 - **Colori di stato con un significato:** rosso = sciopero confermato, ambra = rinviato, verde = revocato, grigio = concluso o tolto. Prima «Confermato» era verde, cioè sembrava una buona notizia. Gli stessi colori valgono per le schede, la pagina dello sciopero, le immagini di anteprima e il widget.

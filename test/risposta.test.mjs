@@ -155,7 +155,7 @@ test('pagine di zona: riquadro della risposta, domande frequenti e dati struttur
   const milano = testoVisibile(readFileSync(join(uscita, 'citta', 'milano', 'index.html'), 'utf8'));
   assert.match(milano, /ATM \(bus e tram\): nell'avviso dell'azienda per lo sciopero di venerdì 13 novembre 2026 si legge «/);
   assert.match(milano, /Trenord: nei giorni feriali dalle 6:00 alle 9:00/);
-  assert.match(testoVisibile(readFileSync(join(uscita, 'citta', 'vicenza', 'index.html'), 'utf8')), /Per bus e tram di Vicenza non abbiamo ancora trovato una fonte ufficiale con le fasce\./);
+  assert.match(testoVisibile(readFileSync(join(uscita, 'citta', 'cosenza', 'index.html'), 'utf8')), /Per bus e tram di Cosenza non abbiamo ancora trovato una fonte ufficiale con le fasce\./);
 });
 
 test('nessun titolo dice «nessuno sciopero» e la risposta non promette servizi garantiti', async () => {
