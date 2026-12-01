@@ -7,6 +7,7 @@ import { buildDiProva } from './costruisci.mjs';
 import { archivioDiProva } from './aiuto.mjs';
 import { BASE, letterale, CI_SONO_SEGNAPOSTI } from './dominio.mjs';
 import configAffiliati from '../config/affiliati.mjs';
+import { descrizioneBreve, MAX_DESCRIZIONE } from '../scripts/lib/html.mjs';
 
 const B = letterale(BASE);
 
@@ -118,6 +119,10 @@ test('ogni pagina ha titolo, descrizione, canonical, lingua e un solo h1', async
     assert.ok(titolo, `${nome}: titolo`);
     titoli.add(titolo[1]);
     assert.match(t, /<meta name="description" content="[^"]{50,}">/, `${nome}: descrizione`);
+    // Bing segnala come errore SEO le descrizioni fuori da 25-160 caratteri (contati dopo aver tolto gli escape HTML).
+    const descrizione = /<meta name="description" content="([^"]*)">/.exec(t)[1].replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    assert.ok(descrizione.length <= MAX_DESCRIZIONE, `${nome}: descrizione di ${descrizione.length} caratteri, oltre ${MAX_DESCRIZIONE}`);
+    assert.match(t, new RegExp(`<meta property="og:description" content="${letterale(/<meta name="description" content="([^"]*)">/.exec(t)[1])}">`), `${nome}: og:description uguale`);
     assert.match(t, new RegExp('<link rel="canonical" href="' + B + '/[^"]*">'), `${nome}: canonical`);
     assert.equal((t.match(/<h1[\s>]/g) || []).length, 1, `${nome}: un solo h1`);
     assert.match(t, new RegExp('<meta property="og:image" content="' + B + '/og/[a-z0-9-]+[.]png">'), `${nome}: anteprima`);
@@ -182,4 +187,21 @@ test('la pagina di uno sciopero escluso dai trasporti lo dice chiaramente', asyn
   const rinviato = archivioDiProva().scioperi.find((x) => x.id === '9002');
   const r = readFileSync(join(uscita, 'sciopero', rinviato.slug, 'index.html'), 'utf8');
   assert.match(r, /Vai allo sciopero del giovedì 26 novembre/);
+});
+
+test('descrizioneBreve: entro 160 caratteri, finisce a una frase, a un inciso o a una parola intera', () => {
+  const corta = 'No. Domani non c\'è sciopero a Roma.';
+  assert.equal(descrizioneBreve(corta), corta);
+  assert.equal(descrizioneBreve('  spazi   in   più  '), 'spazi in più');
+  const frase = `${'a'.repeat(100)}. ${'b'.repeat(100)}.`;
+  assert.equal(descrizioneBreve(frase), `${'a'.repeat(100)}.`);
+  const inciso = `${'a'.repeat(50)}. ${'b'.repeat(90)}, ${'c'.repeat(40)}`;
+  assert.equal(descrizioneBreve(inciso), `${'a'.repeat(50)}. ${'b'.repeat(90)}…`);
+  const parole = `${'a'.repeat(50)}. ${'parola '.repeat(30)}`;
+  const r = descrizioneBreve(parole);
+  assert.ok(r.length <= 160 && r.endsWith('parola…'), r);
+  for (let n = 150; n < 400; n += 7) {
+    const t = Array.from({ length: n }, (_, i) => (i % 9 === 8 ? ', ' : (i % 23 === 22 ? '. ' : 'x'))).join('');
+    assert.ok(descrizioneBreve(t).length <= 160, `lunghezza ${n}`);
+  }
 });

@@ -6,7 +6,7 @@ export default {
   // Indirizzo completo del sito, senza barra finale. Usato per link assoluti, calendari, sitemap e anteprime.
   urlBase: 'https://fermitutti.com',
   slogan: 'Lo sciopero tocca me, e quando?',
-  descrizione: 'Scioperi dei trasporti in Italia: oggi, domani e nei prossimi 7 giorni. Treni, aerei, bus e metro, città per città, dai dati ufficiali del Ministero. Senza login e senza app.',
+  descrizione: 'Scioperi dei trasporti in Italia oggi, domani e nei prossimi 7 giorni: treni, aerei, bus e metro città per città, dai dati ufficiali del Ministero. Senza app.',
   lingua: 'it',
 
   // Nome ed email del titolare. Consigliato: lasciare qui i segnaposto e impostare su Cloudflare Pages le variabili

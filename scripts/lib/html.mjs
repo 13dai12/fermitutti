@@ -49,6 +49,26 @@ function navigazione(percorso) {
   }).join('')}</ul></nav>`;
 }
 
+/** Lunghezza massima della descrizione: oltre, Bing la segnala come errore SEO e Google la taglia comunque nei risultati. */
+export const MAX_DESCRIZIONE = 160;
+
+/**
+ * Descrizione per i motori di ricerca entro MAX_DESCRIZIONE caratteri, con la risposta sempre all'inizio.
+ * Se va accorciata finisce alla fine di una frase (se resta almeno il 60% dello spazio), altrimenti alla fine di un inciso
+ * (virgola, due punti, punto e virgola: se resta almeno l'85%, perché si perde informazione), altrimenti a una parola intera.
+ * Tranne che a fine frase, chiude con «…».
+ */
+export function descrizioneBreve(testo, max = MAX_DESCRIZIONE) {
+  const t = String(testo || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const pezzo = t.slice(0, max);
+  const frase = pezzo.lastIndexOf('. ');
+  if (frase >= Math.floor(max * 0.6)) return t.slice(0, frase + 1);
+  const inciso = Math.max(pezzo.lastIndexOf(', '), pezzo.lastIndexOf(': '), pezzo.lastIndexOf('; '));
+  if (inciso >= Math.floor(max * 0.85)) return `${t.slice(0, inciso)}…`;
+  return `${t.slice(0, max - 1).replace(/\s+\S*$/, '').replace(/[\s,;:.(–-]+$/, '')}…`;
+}
+
 /**
  * Impaginazione comune a tutte le pagine.
  * @param {object} p - { sito, versione, titolo, titoloCompleto, descrizione, percorso, corpo, ogImmagine, ogAlt, ogTipo, jsonLd, noindex, tipoPagina, attributi }
@@ -61,19 +81,20 @@ export function pagina(p) {
   const v = p.versione ? `?v=${p.versione}` : '';
   const jsonLd = p.jsonLd ? `<script type="application/ld+json">${jsonPerScript(p.jsonLd)}</script>\n` : '';
   const attributi = Object.entries(p.attributi || {}).map(([k, val]) => ` data-${e(k)}="${e(val)}"`).join('');
+  const descrizione = descrizioneBreve(p.descrizione);
   return `<!doctype html>
 <html lang="it">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${p.cspMeta ? `<meta http-equiv="Content-Security-Policy" content="${e(p.cspMeta).replace(/&#39;/g, "'")}">\n` : ''}<title>${e(titoloCompleto)}</title>
-<meta name="description" content="${e(p.descrizione)}">
+<meta name="description" content="${e(descrizione)}">
 ${sito.adsense ? `<meta name="google-adsense-account" content="${e(sito.adsense)}">\n` : ''}${p.robots ?`<meta name="robots" content="${e(p.robots)}">\n` : (p.noindex ? '<meta name="robots" content="noindex">\n' : '')}<link rel="canonical" href="${e(canonical)}">
 <meta property="og:site_name" content="${e(sito.nome)}">
 <meta property="og:locale" content="it_IT">
 <meta property="og:type" content="${e(p.ogTipo || 'website')}">
 <meta property="og:title" content="${e(p.ogTitolo || p.titolo)}">
-<meta property="og:description" content="${e(p.descrizione)}">
+<meta property="og:description" content="${e(descrizione)}">
 <meta property="og:url" content="${e(canonical)}">
 <meta property="og:image" content="${e(immagine)}">
 <meta property="og:image:width" content="1200">

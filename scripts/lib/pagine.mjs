@@ -200,11 +200,9 @@ export function titoloZona({ dove, r, oggi, conFasce, senza }) {
   return `Sciopero${qui} oggi e domani? ${senza}`;
 }
 
-/** Descrizione per i motori di ricerca: prima la risposta, poi cosa offre la pagina. Tagliata a una parola intera. */
+/** Descrizione per i motori di ricerca: prima la risposta, poi cosa offre la pagina. La accorcia pagina() (descrizioneBreve). */
 function descrizioneZona(r, coda) {
-  const t = `${r.testo} ${coda}`;
-  if (t.length <= 300) return t;
-  return `${t.slice(0, 297).replace(/\s+\S*$/, '')}…`;
+  return `${r.testo} ${coda}`;
 }
 
 /** Dati strutturati delle pagine di zona: percorso (BreadcrumbList) e domande frequenti (FAQPage), con i testi visibili nella pagina. */
@@ -385,7 +383,8 @@ ${htmlPubblicita(ctx.aff)}`;
   return pagina({
     sito: ctx.sito, versione: ctx.versione, percorso: `/sciopero/${s.slug}/`, tipoPagina: 'sciopero',
     titolo: `${stato === 'revocato' ? 'REVOCATO: ' : (stato === 'differito' ? 'RINVIATO: ' : '')}${titolo}`,
-    descrizione: `${info.testo}. ${titolo}${orario ? `, ${orario}` : ''}. ${leggibile(s.categoria)}. Fasce garantite, calendario e aggiornamenti dai dati ufficiali.`.slice(0, 300),
+    // Chi sciopera può essere lungo: prima l'esclusione dei trasporti, che con le descrizioni brevi (160 caratteri) andrebbe persa.
+    descrizione: `${info.testo}. ${titolo}${orario ? `, ${orario}` : ''}. ${s.esclude_trasporti ? 'Esclude i trasporti, che non dovrebbero fermarsi. ' : ''}${leggibile(s.categoria)}. Fasce garantite, calendario e aggiornamenti dai dati ufficiali.`,
     corpo,
     ogImmagine: `/og/${s.slug}.png`,
     ogAlt: `${info.testo}: ${titolo}`,
@@ -600,7 +599,7 @@ ${htmlAssistente(false)}
 </ul>
 <p>Non usa intelligenza artificiale e non invia la tua domanda a nessuno: funziona tutto sul tuo dispositivo. Se non sa rispondere, te lo dice.</p>
 </section>`;
-  return pagina({ sito: ctx.sito, versione: ctx.versione, percorso: '/assistente/', tipoPagina: 'assistente', titolo: "Chiedi all'assistente sugli scioperi", descrizione: "Chiedi se c'è sciopero domani nella tua città, quali sono le fasce garantite o come avere il rimborso: risposte immediate dai dati ufficiali, senza intelligenza artificiale.", corpo });
+  return pagina({ sito: ctx.sito, versione: ctx.versione, percorso: '/assistente/', tipoPagina: 'assistente', titolo: "Chiedi all'assistente sugli scioperi", descrizione: "Chiedi se c'è sciopero domani nella tua città, le fasce garantite o come avere il rimborso: risposte dai dati ufficiali, senza intelligenza artificiale.", corpo });
 }
 
 export function paginaIncorpora(ctx) {
