@@ -109,15 +109,15 @@ test('prossimi scioperi: divisi per giorno ufficiale, con l\'avvertenza per chi 
 
 test('titoli: la data esatta se c\'è sciopero oggi o domani, una domanda se no, mai «nessuno sciopero»', () => {
   assert.equal(titoloDi(P.paginaCitta(contesto('2026-11-11'), citta('milano'))), 'Sciopero a Milano oggi e domani? ATM, treni e aerei | Fermi Tutti');
-  assert.equal(titoloDi(P.paginaCitta(contesto('2026-11-12'), citta('venezia'))), 'Sciopero a Venezia domani (13 novembre): orari e fasce garantite | Fermi Tutti');
-  assert.equal(titoloDi(P.paginaCitta(contesto('2026-11-13'), citta('venezia'))), 'Sciopero a Venezia oggi (13 novembre): orari e fasce garantite | Fermi Tutti');
+  assert.equal(titoloDi(P.paginaCitta(contesto('2026-11-12'), citta('venezia'))), 'Sciopero a Venezia domani (13 novembre): orari e fasce garantite');
+  assert.equal(titoloDi(P.paginaCitta(contesto('2026-11-13'), citta('venezia'))), 'Sciopero a Venezia oggi (13 novembre): orari e fasce garantite');
   assert.equal(titoloDi(P.paginaCitta(contesto('2026-11-18'), citta('roma'))), 'Sciopero a Roma oggi e domani? ATAC, treni e aerei | Fermi Tutti', 'il giorno «in parte» non va nel titolo');
-  assert.equal(titoloDi(P.paginaCitta(contesto('2026-11-20'), citta('roma'))), 'Sciopero a Roma oggi e domani (20 e 21 novembre): orari e fasce garantite | Fermi Tutti');
-  assert.equal(titoloDi(P.paginaCitta(contesto('2026-11-11'), citta('vicenza'))), 'Sciopero a Vicenza oggi e domani? Bus, treni e aerei | Fermi Tutti', 'senza azienda verificata, nessun nome');
+  assert.equal(titoloDi(P.paginaCitta(contesto('2026-11-20'), citta('roma'))), 'Sciopero a Roma oggi e domani (20 e 21 novembre)', 'oltre 65 caratteri: senza «orari e fasce garantite», mai senza la data');
+  assert.equal(titoloDi(P.paginaCitta(contesto('2026-11-11'), citta('vicenza'))), 'Sciopero a Vicenza oggi e domani? Bus, treni e aerei', 'senza azienda verificata, nessun nome; senza il nome del sito, che non ci sta');
   const settori = contesto('2026-11-19').settori;
-  assert.equal(titoloDi(P.paginaSettore(contesto('2026-11-19'), settori.find((s) => s.slug === 'treni'))), 'Sciopero dei treni domani (20 novembre): orari e fasce garantite | Fermi Tutti');
+  assert.equal(titoloDi(P.paginaSettore(contesto('2026-11-19'), settori.find((s) => s.slug === 'treni'))), 'Sciopero dei treni domani (20 novembre): orari e fasce garantite');
   assert.equal(titoloDi(P.paginaSettore(contesto('2026-11-11'), settori.find((s) => s.slug === 'taxi'))), 'Sciopero dei taxi oggi e domani? Calendario e orari | Fermi Tutti');
-  assert.equal(titoloDi(P.paginaRegione(contesto('2026-11-12'), contesto('2026-11-12').REGIONI.find((r) => r.slug === 'lombardia'))), 'Sciopero in Lombardia domani (13 novembre): orari e fasce garantite | Fermi Tutti');
+  assert.equal(titoloDi(P.paginaRegione(contesto('2026-11-12'), contesto('2026-11-12').REGIONI.find((r) => r.slug === 'lombardia'))), 'Sciopero in Lombardia domani (13 novembre)');
 });
 
 test('nomi delle aziende nei titoli solo se sono tra le fasce garantite con fonte ufficiale', () => {

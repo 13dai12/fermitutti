@@ -7,7 +7,7 @@ import { buildDiProva } from './costruisci.mjs';
 import { archivioDiProva } from './aiuto.mjs';
 import { BASE, letterale, CI_SONO_SEGNAPOSTI } from './dominio.mjs';
 import configAffiliati from '../config/affiliati.mjs';
-import { descrizioneBreve, MAX_DESCRIZIONE } from '../scripts/lib/html.mjs';
+import { descrizioneBreve, MAX_DESCRIZIONE, titoloBreve, MAX_TITOLO } from '../scripts/lib/html.mjs';
 
 const B = letterale(BASE);
 
@@ -117,6 +117,9 @@ test('ogni pagina ha titolo, descrizione, canonical, lingua e un solo h1', async
     assert.match(t, /^<!doctype html>\n<html lang="it">/, nome);
     const titolo = /<title>([^<]{10,})<\/title>/.exec(t);
     assert.ok(titolo, `${nome}: titolo`);
+    const titoloLeggibile = titolo[1].replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+    assert.ok(titoloLeggibile.length <= MAX_TITOLO, `${nome}: titolo di ${titoloLeggibile.length} caratteri, oltre ${MAX_TITOLO} (Bing: «Title too long»)`);
+    assert.ok(!titoloLeggibile.endsWith('…'), `${nome}: titolo tagliato, manca una versione breve`);
     titoli.add(titolo[1]);
     assert.match(t, /<meta name="description" content="[^"]{50,}">/, `${nome}: descrizione`);
     // Bing segnala come errore SEO le descrizioni fuori da 25-160 caratteri (contati dopo aver tolto gli escape HTML).
@@ -230,4 +233,13 @@ test('descrizioneBreve: entro 160 caratteri, finisce a una frase, a un inciso o 
     const t = Array.from({ length: n }, (_, i) => (i % 9 === 8 ? ', ' : (i % 23 === 22 ? '. ' : 'x'))).join('');
     assert.ok(descrizioneBreve(t).length <= 160, `lunghezza ${n}`);
   }
+});
+
+test('titoloBreve: il primo titolo che sta nel limite, altrimenti l\'ultimo tagliato a una parola intera', () => {
+  assert.equal(titoloBreve(['Corto | Fermi Tutti', 'Corto']), 'Corto | Fermi Tutti');
+  const lungo = `Sciopero ${'x'.repeat(60)}`;
+  assert.equal(titoloBreve([`${lungo} | Fermi Tutti`, lungo, 'Sciopero corto']), 'Sciopero corto');
+  const r = titoloBreve(['parola '.repeat(20)]);
+  assert.ok(r.length <= MAX_TITOLO && r.endsWith('parola…'), r);
+  assert.equal(titoloBreve([null, '', 'Uno']), 'Uno');
 });

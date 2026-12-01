@@ -1,6 +1,6 @@
 // Testi leggibili a partire dai dati ufficiali (che il Ministero scrive in maiuscolo) e oggetti compatti per il browser.
 import { readFileSync } from 'node:fs';
-import { dataMedia, dataLunga, dataBreve, NOMI_GIORNI, giornoSettimana, differenzaGiorni } from './date.mjs';
+import { dataMedia, dataLunga, dataBreve, NOMI_GIORNI, NOMI_MESI, giornoSettimana, differenzaGiorni } from './date.mjs';
 import { infoSettore } from './normalizza.mjs';
 import { cittaDaProvincia } from './luoghi.mjs';
 import { fasceInBreve } from './fasce.mjs';
@@ -113,14 +113,48 @@ export function titoloScheda(s) {
   return `${inf.nome} ${doveTesto(s)}`;
 }
 
+/** Inizio del titolo: "Sciopero generale", "Sciopero di più settori dei trasporti" (corta: "di più settori"), "Sciopero bus e metro". */
+function testaTitolo(s, corta = false) {
+  if (s.settore_slug === 'generale') return 'Sciopero generale';
+  if (s.settore_slug === 'piu-settori') return corta ? 'Sciopero di più settori' : 'Sciopero di più settori dei trasporti';
+  return `Sciopero ${infoSettore(s.settore).breve}`;
+}
+
 /** Titolo della pagina: "Sciopero bus e metro a Napoli, lunedì 16 novembre 2026". */
 export function titoloPagina(s) {
-  const inf = infoSettore(s.settore);
   const quando = s.inizio === s.fine ? dataLunga(s.inizio)
     : (s.inizio.slice(0, 7) === s.fine.slice(0, 7) ? `da ${NOMI_GIORNI[giornoSettimana(s.inizio)]} ${+s.inizio.slice(8)} a ${dataLunga(s.fine)}` : `da ${dataLunga(s.inizio)} a ${dataLunga(s.fine)}`);
-  if (s.settore_slug === 'generale') return `Sciopero generale ${doveTesto(s)}, ${quando}`;
-  if (s.settore_slug === 'piu-settori') return `Sciopero di più settori dei trasporti ${doveTesto(s)}, ${quando}`;
-  return `Sciopero ${inf.breve} ${doveTesto(s)}, ${quando}`;
+  return `${testaTitolo(s)} ${doveTesto(s)}, ${quando}`;
+}
+
+/** Le date per i titoli corti, senza il giorno della settimana: "4 dicembre 2026", "16-17 dicembre 2026", "30 novembre - 1 dicembre". */
+export function quandoBreve(s, anno = true) {
+  const [a1, m1, g1] = s.inizio.split('-').map(Number);
+  const [a2, m2, g2] = s.fine.split('-').map(Number);
+  const y = (a) => (anno ? ` ${a}` : '');
+  if (s.inizio === s.fine) return `${g1} ${NOMI_MESI[m1 - 1]}${y(a1)}`;
+  if (a1 === a2 && m1 === m2) return `${g1}-${g2} ${NOMI_MESI[m1 - 1]}${y(a1)}`;
+  if (a1 === a2) return `${g1} ${NOMI_MESI[m1 - 1]} - ${g2} ${NOMI_MESI[m2 - 1]}${y(a1)}`;
+  return `${g1} ${NOMI_MESI[m1 - 1]}${y(a1)} - ${g2} ${NOMI_MESI[m2 - 1]}${y(a2)}`;
+}
+
+/**
+ * Il titolo della pagina di uno sciopero e le sue versioni più corte, in ordine, per stare nel limite dei motori di ricerca
+ * (MAX_TITOLO in scripts/lib/html.mjs): senza il giorno della settimana, poi senza «in tutta Italia», poi senza l'anno,
+ * infine con l'inizio corto («Sciopero di più settori»).
+ * L'etichetta che distingue le pagine con lo stesso titolo resta sempre, così i titoli restano unici.
+ */
+export function titoliPagina(s, etichetta = null) {
+  const fine = etichetta ? ` (${etichetta})` : '';
+  const testa = testaTitolo(s);
+  const dove = s.zona_tipo === 'nazionale' ? '' : ` ${doveTesto(s)}`;
+  return [...new Set([
+    `${titoloPagina(s)}${fine}`,
+    `${testa} ${doveTesto(s)}, ${quandoBreve(s)}${fine}`,
+    `${testa}${dove}, ${quandoBreve(s)}${fine}`,
+    `${testa}${dove}, ${quandoBreve(s, false)}${fine}`,
+    `${testaTitolo(s, true)}${dove}, ${quandoBreve(s, false)}${fine}`,
+  ])];
 }
 
 /** Testo accorciato a una parola intera, senza parentesi lasciate aperte né parole vuote in fondo («di», «e»...). */
@@ -143,9 +177,12 @@ export function sindacatoBreve(s, max = 40) {
   const parti = String(s.sindacati ?? '').split('/')
     .map((x) => x.replace(/\s+/g, ' ').trim().replace(/^(?:OSR|OSP|OST|RSA|RSU)\s+/i, '')).filter(Boolean);
   if (!parti.length) return '';
-  const primo = accorciaEtichetta(parti[0], max);
-  return parti.length > 1 ? `${primo} e altri` : primo;
+  if (parti.length === 1) return accorciaEtichetta(parti[0], max);
+  return `${accorciaEtichetta(parti[0], max - ' e altri'.length)} e altri`;
 }
+
+/** Lunghezza massima di un'etichetta: corta, perché il titolo con l'etichetta deve stare in 65 caratteri (MAX_TITOLO). */
+const MAX_ETICHETTA = 25;
 
 /**
  * Etichette per le pagine di scioperi che altrimenti avrebbero lo stesso titolo (stesso settore, luogo e giorni: per
@@ -175,8 +212,8 @@ export function etichetteDistintive(scioperi, titolo, canonici = new Map()) {
       const generale = s.settore_slug === 'generale' || s.settore_slug === 'piu-settori';
       const candidate = [
         s.esclude_trasporti && !principale.esclude_trasporti ? 'esclusi i trasporti' : '',
-        !generale && chiBreve(s) !== chiBreve(principale) ? chiBreve(s) : '',
-        sindacatoBreve(s) !== sindacatoBreve(principale) ? sindacatoBreve(s) : '',
+        !generale && chiBreve(s, MAX_ETICHETTA) !== chiBreve(principale, MAX_ETICHETTA) ? chiBreve(s, MAX_ETICHETTA) : '',
+        sindacatoBreve(s, MAX_ETICHETTA) !== sindacatoBreve(principale, MAX_ETICHETTA) ? sindacatoBreve(s, MAX_ETICHETTA) : '',
       ];
       const scelta = candidate.find((x) => x && !usate.has(x)) || `codice ${s.id}`;
       usate.add(scelta);

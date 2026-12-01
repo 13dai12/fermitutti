@@ -4,7 +4,7 @@ import { dataLunga, dataMedia, dataBreve, dataOraRoma, aggiungiGiorni } from './
 import { schedaModello, STATI, statoMostrato, testoProclamazioni } from '../../src/js/schede.mjs';
 import { costruisciElenchi, contaTesto } from '../../src/js/elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from '../../src/js/risposta.mjs';
-import { titoloPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto } from './presenta.mjs';
+import { titoloPagina, titoliPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto } from './presenta.mjs';
 import { prefissoTitolo } from './contesto.mjs';
 import { infoSettore } from './normalizza.mjs';
 import { cittaDaProvincia, cittaDellaRegione, regioneDaNome } from './luoghi.mjs';
@@ -186,19 +186,31 @@ function dueGiorni(a, b) {
   return a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)} e ${dataBreve(b)}` : `${dataBreve(a)} e ${dataBreve(b)}`;
 }
 
+/** «A», «A e B», «A, B e C». */
+function elencoE(voci) {
+  return voci.length < 2 ? (voci[0] || '') : `${voci.slice(0, -1).join(', ')} e ${voci[voci.length - 1]}`;
+}
+
 /**
- * Titolo di una pagina di zona o di settore. Con uno sciopero oggi o domani porta la data esatta, così un titolo rimasto
- * qualche giorno nei risultati di ricerca non inganna nessuno. Senza scioperi fa una domanda e non afferma nulla:
- * un «nessuno sciopero domani» rimasto vecchio nei risultati sarebbe pericoloso.
+ * Titoli di una pagina di zona o di settore, dal più completo al più corto (pagina() usa il primo che sta nel limite).
+ * Con uno sciopero oggi o domani il titolo porta la data esatta, così un titolo rimasto qualche giorno nei risultati di
+ * ricerca non inganna nessuno; la versione corta toglie «orari e fasce garantite», mai la data. Senza scioperi fa una
+ * domanda e non afferma nulla: un «nessuno sciopero domani» rimasto vecchio nei risultati sarebbe pericoloso. Le versioni
+ * corte tolgono le voci di `senza` dall'ultima («ATAC, treni e aerei» -> «ATAC e treni» -> «ATAC»).
  */
-export function titoloZona({ dove, r, oggi, conFasce, senza }) {
+export function titoliZona({ dove, r, oggi, conFasce, senza }) {
   const qui = dove ? ` ${dove}` : '';
   const domani = aggiungiGiorni(oggi, 1);
   const coda = conFasce ? 'orari e fasce garantite' : 'orari e dettagli';
-  if (r.oggi && r.domani) return `Sciopero${qui} oggi e domani (${dueGiorni(oggi, domani)}): ${coda}`;
-  if (r.domani) return `Sciopero${qui} domani (${dataBreve(domani)}): ${coda}`;
-  if (r.oggi) return `Sciopero${qui} oggi (${dataBreve(oggi)}): ${coda}`;
-  return `Sciopero${qui} oggi e domani? ${senza}`;
+  let date = null;
+  let conData = null;
+  if (r.oggi && r.domani) { date = dueGiorni(oggi, domani); conData = `Sciopero${qui} oggi e domani (${date})`; }
+  else if (r.domani) { date = dataBreve(domani); conData = `Sciopero${qui} domani (${date})`; }
+  else if (r.oggi) { date = dataBreve(oggi); conData = `Sciopero${qui} oggi (${date})`; }
+  // Ultima versione: solo le date («Sciopero in Friuli-Venezia Giulia il 15 e 16 dicembre»), per i nomi di zona lunghi.
+  if (conData) return [`${conData}: ${coda}`, conData, `Sciopero${qui} il ${date}`];
+  const voci = [].concat(senza || []);
+  return [...voci.map((_, i) => `Sciopero${qui} oggi e domani? ${elencoE(voci.slice(0, voci.length - i))}`), `Sciopero${qui} oggi e domani?`];
 }
 
 /** Descrizione per i motori di ricerca: prima la risposta, poi cosa offre la pagina. La accorcia pagina() (descrizioneBreve). */
@@ -382,13 +394,16 @@ ${storia.length ? `<section aria-labelledby="storia-titolo"><h2 id="storia-titol
 ${htmlPubblicita(ctx.aff)}`;
   const vecchioSciopero = statoMostrato(c, ctx.oggi) === 'concluso' || ((stato === 'revocato' || stato === 'rimosso') && (s.giorno_a || s.fine) < ctx.oggi);
   // Titolo unico tra le pagine (etichetta) e, per le copie identiche ancora indicizzabili, canonical verso il rappresentante.
+  // Il <title> è il primo di titoli che sta nel limite dei motori di ricerca (versioni corte: vedi titoliPagina).
   const etichetta = ctx.etichette?.get(s.slug);
   const titoloUnico = etichetta ? `${titolo} (${etichetta})` : titolo;
+  const titoli = titoliPagina(s, etichetta).map((x) => `${prefissoTitolo(stato)}${x}`);
   const rappresentante = vecchioSciopero ? null : ctx.canonici?.get(s.slug);
   return pagina({
     sito: ctx.sito, versione: ctx.versione, percorso: `/sciopero/${s.slug}/`, tipoPagina: 'sciopero',
     canonico: rappresentante ? `/sciopero/${rappresentante}/` : null,
-    titolo: `${prefissoTitolo(stato)}${titoloUnico}`,
+    titolo: titoli[0],
+    titoliBrevi: titoli.slice(1),
     // Chi sciopera può essere lungo: prima l'esclusione dei trasporti, che con le descrizioni brevi (160 caratteri) andrebbe persa.
     descrizione: `${info.testo}. ${titoloUnico}${orario ? `, ${orario}` : ''}. ${s.esclude_trasporti ? 'Esclude i trasporti, che non dovrebbero fermarsi. ' : ''}${leggibile(s.categoria)}. Fasce garantite, calendario e aggiornamenti dai dati ufficiali.`,
     corpo,
@@ -412,7 +427,8 @@ function htmlFasceCitta(c) {
  * Pagina di una città, di una regione o di un settore. In alto la risposta a «c'è sciopero domani?», in fondo le domande
  * frequenti: tutti i testi vengono dai dati e sono gli stessi dei dati strutturati (FAQPage).
  * @param {object} p - dove: "a Verona", "in Veneto", "dei treni"; domanda: la domanda del riquadro; senza: la fine del titolo
- *   quando oggi e domani non ci sono scioperi; conFasce: la pagina mostra le fasce garantite; faqProssimi: la domanda sui
+ *   quando oggi e domani non ci sono scioperi, come elenco di voci (le versioni corte del titolo tolgono le ultime);
+ *   conFasce: la pagina mostra le fasce garantite; faqProssimi: la domanda sui
  *   prossimi scioperi; faqFasce: { domanda, testo } facoltativa; coda: la fine della descrizione.
  */
 function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, fasceHtml, feed, briciole, extra = '', dove, domanda, senza, conFasce, faqProssimi, faqFasce = null, coda }) {
@@ -438,9 +454,11 @@ ${faq.slice(1).map((f) => `<h3>${e(f.domanda)}</h3>\n${f.html}`).join('\n')}
 ${htmlIscrizioneBreve(ctx, feed.nome, `${feed.titolo} nel tuo calendario: compaiono da soli e si aggiornano se vengono revocati.`)}
 ${extra}
 ${htmlPubblicita(ctx.aff)}`;
+  const titoli = titoliZona({ dove, r, oggi: ctx.oggi, conFasce, senza });
   return pagina({
     sito: ctx.sito, versione: ctx.versione, percorso, tipoPagina: 'zona', corpo,
-    titolo: titoloZona({ dove, r, oggi: ctx.oggi, conFasce, senza }),
+    titolo: titoli[0],
+    titoliBrevi: titoli.slice(1),
     descrizione: descrizioneZona(r, coda),
     attributi: { ...attributi, dove },
     jsonLd: jsonLdZona(ctx, percorso, briciole, faq),
@@ -461,7 +479,7 @@ export function paginaCitta(ctx, c) {
     percorso: `/citta/${c.slug}/`,
     dove: a,
     domanda: domandaPerLuogo(a),
-    senza: `${azienda || 'Bus'}, treni e aerei`,
+    senza: [azienda || 'Bus', 'treni', 'aerei'],
     conFasce: true,
     titoloH1: `Scioperi ${a} oggi e domani`,
     intro: `Scioperi che toccano ${e(c.nome)}: quelli locali, quelli della regione ${e(c.regione)} e quelli nazionali, per ${azienda ? `bus e tram ${e(azienda)}` : 'bus e tram'}, treni e aerei.`,
@@ -487,7 +505,7 @@ export function paginaRegione(ctx, r) {
     percorso: `/regione/${r.slug}/`,
     dove: `in ${r.nome}`,
     domanda: domandaPerLuogo(`in ${r.nome}`),
-    senza: 'Treni, bus e aerei',
+    senza: ['Treni', 'bus', 'aerei'],
     conFasce: true,
     titoloH1: `Scioperi in ${r.nome} oggi e domani`,
     intro: `Scioperi che toccano la regione ${e(r.nome)}: locali, regionali e nazionali.`,
@@ -517,7 +535,7 @@ export function paginaSettore(ctx, st) {
     percorso: `/settore/${st.slug}/`,
     dove: st.di,
     domanda: `C'è sciopero ${st.di} domani?`,
-    senza: conFasce ? 'Calendario e fasce garantite' : 'Calendario e orari',
+    senza: ['Calendario', conFasce ? 'fasce garantite' : 'orari'],
     conFasce,
     titoloH1: `${st.titolo} oggi e domani`,
     intro: `${e(st.descrizione)} Sono inclusi anche gli scioperi generali e di più settori che lo riguardano.`,

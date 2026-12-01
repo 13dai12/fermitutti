@@ -69,13 +69,29 @@ export function descrizioneBreve(testo, max = MAX_DESCRIZIONE) {
   return `${t.slice(0, max - 1).replace(/\s+\S*$/, '').replace(/[\s,;:.(–-]+$/, '')}…`;
 }
 
+/** Lunghezza massima del titolo: Bing segnala «Title too long» (a 72 caratteri lo ha fatto) e Google ne mostra circa 60. */
+export const MAX_TITOLO = 65;
+
+/**
+ * Il primo titolo che sta in MAX_TITOLO caratteri tra quelli proposti, in ordine di preferenza (di solito: con il nome del
+ * sito, senza, poi le versioni brevi della pagina). Come ultima risorsa l'ultimo, tagliato a una parola intera con «…».
+ */
+export function titoloBreve(candidati, max = MAX_TITOLO) {
+  const validi = candidati.filter(Boolean).map((x) => String(x).replace(/\s+/g, ' ').trim());
+  const adatto = validi.find((x) => x.length <= max);
+  if (adatto) return adatto;
+  const ultimo = validi[validi.length - 1] || '';
+  return `${ultimo.slice(0, max - 1).replace(/\s+\S*$/, '').replace(/[\s,;:.(–-]+$/, '')}…`;
+}
+
 /**
  * Impaginazione comune a tutte le pagine.
- * @param {object} p - { sito, versione, titolo, titoloCompleto, descrizione, percorso, canonico, corpo, ogImmagine, ogAlt, ogTipo, jsonLd, noindex, tipoPagina, attributi }
+ * @param {object} p - { sito, versione, titolo, titoloCompleto, titoliBrevi, descrizione, percorso, canonico, corpo, ogImmagine, ogAlt, ogTipo, jsonLd, noindex, tipoPagina, attributi }
+ *   titoliBrevi: versioni più corte del titolo, in ordine, per quando il titolo non sta in MAX_TITOLO (vedi titoloBreve).
  */
 export function pagina(p) {
   const { sito } = p;
-  const titoloCompleto = p.titoloCompleto || (p.percorso === '/' ? `${sito.nome}: ${p.titolo}` : `${p.titolo} | ${sito.nome}`);
+  const titoloCompleto = titoloBreve([p.titoloCompleto || (p.percorso === '/' ? `${sito.nome}: ${p.titolo}` : `${p.titolo} | ${sito.nome}`), p.titolo, ...(p.titoliBrevi || [])]);
   // canonico: percorso della pagina principale quando questa è una copia (scioperi identici); di norma la pagina stessa.
   const canonical = `${sito.urlBase}${p.canonico || p.percorso}`;
   const immagine = `${sito.urlBase}${p.ogImmagine || '/og/predefinita.png'}`;

@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from '../scripts/build.mjs';
-import { chiBreve, sindacatoBreve, etichetteDistintive, compatto } from '../scripts/lib/presenta.mjs';
+import { chiBreve, sindacatoBreve, etichetteDistintive, compatto, titoliPagina, titoloPagina, quandoBreve } from '../scripts/lib/presenta.mjs';
 import { rappresentanti } from '../src/js/elenchi.mjs';
 import { elabora, feedCon, itemFinto } from './aiuto.mjs';
 import { archivioVuoto } from '../scripts/lib/archivio.mjs';
@@ -20,6 +20,23 @@ test('chiBreve e sindacatoBreve: poche parole intere, senza «Personale» e senz
   assert.equal(sindacatoBreve({ sindacati: 'OSR FILT-CGIL/FIT-CISL/UILT-UIL' }), 'FILT-CGIL e altri');
   assert.equal(sindacatoBreve({ sindacati: 'RSA UILT-UIL' }), 'UILT-UIL');
   assert.equal(sindacatoBreve({ sindacati: null }), '');
+  assert.ok(sindacatoBreve({ sindacati: 'USB LAVORO PRIVATO/ORSA TPL/FAISA-CONFAIL' }, 25).length <= 25, 'con «e altri» resta nel limite');
+});
+
+test('quandoBreve e titoliPagina: versioni sempre più corte, con l\'etichetta e la data che restano', () => {
+  const s = { settore: 'Trasporto aereo', settore_slug: 'aerei', zona_tipo: 'nazionale', inizio: '2027-01-15', fine: '2027-01-15' };
+  assert.equal(quandoBreve(s), '15 gennaio 2027');
+  assert.equal(quandoBreve(s, false), '15 gennaio');
+  assert.equal(quandoBreve({ inizio: '2026-12-16', fine: '2026-12-17' }), '16-17 dicembre 2026');
+  assert.equal(quandoBreve({ inizio: '2026-11-30', fine: '2026-12-01' }), '30 novembre - 1 dicembre 2026');
+  assert.equal(quandoBreve({ inizio: '2026-12-31', fine: '2027-01-01' }), '31 dicembre 2026 - 1 gennaio 2027');
+  const titoli = titoliPagina(s, 'ENAV aeroporto Linate');
+  assert.equal(titoli[0], `${titoloPagina(s)} (ENAV aeroporto Linate)`, 'il primo è il titolo completo di sempre');
+  for (let i = 1; i < titoli.length; i++) assert.ok(titoli[i].length < titoli[i - 1].length, titoli[i]);
+  assert.ok(titoli.every((x) => x.endsWith('(ENAV aeroporto Linate)') && x.includes('15 gennaio')), 'etichetta e data in ogni versione');
+  assert.ok(titoli.some((x) => !x.includes('in tutta Italia')), 'per gli scioperi nazionali si può togliere «in tutta Italia»');
+  const locale = titoliPagina({ ...s, settore: 'Trasporto pubblico locale', settore_slug: 'bus-metro', zona_tipo: 'provincia', provincia: 'Bari', regione: 'Puglia' });
+  assert.ok(locale.every((x) => x.includes('a Bari')), 'il luogo di uno sciopero locale resta sempre');
 });
 
 test('etichetteDistintive: la pagina principale resta com\'è, le altre prendono la prima voce che le distingue', () => {
