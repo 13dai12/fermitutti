@@ -20,7 +20,8 @@ export function accorcia(t, max = 110) {
   if (!t || t.length <= max) return t;
   const taglio = t.slice(0, max);
   const spazio = taglio.lastIndexOf(' ');
-  return `${taglio.slice(0, spazio > 60 ? spazio : max).replace(/[\s,;:.-]+$/, '')}…`;
+  // A una parola intera se lo spazio non è troppo indietro (con max 110, come sempre, dopo il 60° carattere).
+  return `${taglio.slice(0, spazio > max * 0.55 ? spazio : max).replace(/[\s,;:.-]+$/, '')}…`;
 }
 
 export function statoMostrato(s, oggi) {
@@ -92,4 +93,22 @@ export function schedaModello(s, oggi, { giorno = null } = {}) {
     note,
     link,
   };
+}
+
+/**
+ * Modello di una riga breve (scioperi nazionali lontani nelle pagine di città, regioni e settori): { id, classe, url,
+ * titolo, dettagli, stato }. Stessi testi della scheda (schedaModello), in una riga sola: il dettaglio è nella pagina
+ * dello sciopero, a un clic. stato è l'etichetta { testo, classe } solo se lo sciopero non è confermato (Revocato, Rinviato...).
+ */
+export function voceBreveModello(s, oggi, { giorno = null } = {}) {
+  const m = schedaModello(s, oggi, { giorno });
+  const stato = statoMostrato(s, oggi);
+  // Solo l'orario già letto (non il testo grezzo della modalità) e chi sciopera in breve: il resto è nella pagina.
+  const dettagli = [m.orario, accorcia(m.chi, 60)].filter(Boolean).join(' · ');
+  return { id: m.id, classe: `breve stato-${(STATI[stato] || STATI.confermato).classe}`, url: m.url, titolo: m.titolo, dettagli, stato: stato === 'confermato' ? null : m.etichette[0] };
+}
+
+/** Il sommario dell'elenco apribile degli scioperi che di norma non toccano chi viaggia. */
+export function testoAltri(n) {
+  return n === 1 ? 'Un altro sciopero che di norma non tocca chi viaggia' : `Altri ${n} scioperi che di norma non toccano chi viaggia`;
 }

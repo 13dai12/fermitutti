@@ -3,7 +3,7 @@
 import { oggiRoma, dataMedia, dataOraRoma } from './date.mjs';
 import { costruisciElenchi } from './elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from './risposta.mjs';
-import { schedaModello, testoProclamazioni } from './schede.mjs';
+import { schedaModello, voceBreveModello, testoAltri, testoProclamazioni } from './schede.mjs';
 import { hrefSicuro } from './filtri.mjs';
 import { controlloRecente } from './stato.mjs';
 
@@ -136,14 +136,31 @@ function nodoScheda(m, livello) {
       el('ul', {}, m.proclamazioni.map((p) => el('li', {}, el('a', { href: p.url }, p.testo))))) : null);
 }
 
+/** Riga breve (stessa struttura di htmlVoceBreve in scripts/lib/pagine.mjs). */
+function nodoBreve(m) {
+  return el('li', { class: m.classe, 'data-id': m.id },
+    el('a', { href: m.url }, m.titolo),
+    m.stato ? ' ' : null, m.stato ? el('span', { class: `pill ${m.stato.classe}` }, m.stato.testo) : null,
+    m.dettagli ? ' ' : null, m.dettagli ? el('span', { class: 'breve-dettagli' }, m.dettagli) : null);
+}
+
+function nodoBrevi(lista, oggi, giorno) {
+  return lista && lista.length ? el('ul', { class: 'elenco-brevi' }, lista.map((s) => nodoBreve(voceBreveModello(s, oggi, { giorno })))) : null;
+}
+
 function nodiGruppo(g, oggi, livello) {
   const nodi = [];
-  if (!g.principali.length) nodi.push(el('p', { class: 'nessuno' }, 'Nessuno sciopero per chi viaggia.'));
-  else nodi.push(el('ul', { class: 'elenco-schede' }, g.principali.map((s) => nodoScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello))));
-  if (g.altri.length) {
+  const brevi = g.brevi || [];
+  const altriBrevi = g.altriBrevi || [];
+  if (!g.principali.length && !brevi.length) nodi.push(el('p', { class: 'nessuno' }, 'Nessuno sciopero per chi viaggia.'));
+  else if (g.principali.length) nodi.push(el('ul', { class: 'elenco-schede' }, g.principali.map((s) => nodoScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello))));
+  const righe = nodoBrevi(brevi, oggi, g.giorno);
+  if (righe) nodi.push(righe);
+  if (g.altri.length || altriBrevi.length) {
     nodi.push(el('details', { class: 'altri' },
-      el('summary', null, g.altri.length === 1 ? 'Un altro sciopero che di norma non tocca chi viaggia' : `Altri ${g.altri.length} scioperi che di norma non toccano chi viaggia`),
-      el('ul', { class: 'elenco-schede' }, g.altri.map((s) => nodoScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello)))));
+      el('summary', null, testoAltri(g.altri.length + altriBrevi.length)),
+      g.altri.length ? el('ul', { class: 'elenco-schede' }, g.altri.map((s) => nodoScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello))) : null,
+      nodoBrevi(altriBrevi, oggi, g.giorno)));
   }
   return nodi;
 }
@@ -232,7 +249,9 @@ async function ridisegna({ zona = null, settori = null, forza = false, dove = ''
   let dati;
   try { dati = await scioperi(); } catch { return; }
   const giorni = Number(contenitore.dataset.giorni) || 7;
-  const elenchi = costruisciElenchi(dati.scioperi, oggi, { zona, settori, giorniAvanti: giorni });
+  const n = Number(contenitore.dataset.dettaglio);
+  const dettaglio = contenitore.dataset.dettaglio && Number.isFinite(n) ? n : null;
+  const elenchi = costruisciElenchi(dati.scioperi, oggi, { zona, settori, giorniAvanti: giorni, dettaglio });
   disegnaElenchi(contenitore, elenchi, oggi);
   aggiornaRisposta(dati.scioperi, oggi, { zona, settori, dove, domanda });
   // Segnale per chi controlla la pagina (anche le prove con il browser): quale zona è disegnata adesso.
@@ -263,7 +282,10 @@ function avviaZona() {
   if (b.zonaTipo === 'citta') zona = { tipo: 'citta', provincia: b.zonaProvincia, regione: b.zonaRegione };
   else if (b.zonaTipo === 'regione') zona = { tipo: 'regione', regione: b.zonaRegione };
   const settori = b.settore ? [b.settore] : null;
-  // Le pagine di zona contengono già i dati della zona: si ridisegna solo se la data è cambiata.
+  // Le pagine di zona contengono già i dati della zona: si ridisegna solo se la data è cambiata. Una pagina costruita oggi
+  // è già giusta: nessun download dei dati (una richiesta in meno a ogni visita, anche per i motori che disegnano la pagina).
+  const elenchi = document.getElementById('elenchi');
+  if (elenchi && elenchi.dataset.oggi === oggiRoma()) return;
   scioperi().then((dati) => { if (dati.stato.oggi_build !== oggiRoma()) ridisegna({ zona, settori, forza: true, dove: b.dove || '' }); }).catch(() => {});
 }
 

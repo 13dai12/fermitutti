@@ -171,6 +171,15 @@ img, svg { max-width: 100%; }
 
 /* Schede degli scioperi: tutta la scheda porta alla pagina dello sciopero. */
 .elenco-schede { list-style: none; padding: 0; margin: 0; display: grid; gap: .65rem; }
+/* Righe brevi: gli scioperi nazionali lontani nelle pagine di città, regioni e settori. Il dettaglio è nella pagina dello sciopero. */
+.elenco-brevi { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--bordo); }
+.elenco-schede + .elenco-brevi, .altri .elenco-brevi { margin-top: .65rem; }
+.breve { padding: .6rem .1rem; border-bottom: 1px solid var(--bordo); overflow-wrap: anywhere; }
+.breve > a { font-weight: 700; color: var(--testo); }
+.breve > a:hover { color: var(--link); }
+.breve .pill { vertical-align: .08em; }
+.breve-dettagli { display: block; margin-top: .1rem; font-size: .92rem; color: var(--testo-2); }
+.breve.stato-revocato > a, .breve.stato-concluso > a { text-decoration-line: underline line-through; text-decoration-thickness: 1.5px; }
 .scheda {
   --barra: var(--accento);
   position: relative; padding: .9rem 1rem .9rem 1.2rem; border-radius: var(--raggio);
@@ -236,6 +245,7 @@ details summary { cursor: pointer; font-weight: 700; min-height: 44px; padding: 
 .fonte-fasce { margin: .2rem 0 .4rem; }
 .fonte-fasce summary { min-height: 40px; padding: .35rem 0; font-size: .9rem; color: var(--link); }
 .fonte { font-size: .88rem; color: var(--testo-2); }
+.fonte-breve { display: block; margin-top: .15rem; font-size: .88rem; color: var(--testo-2); }
 blockquote.citazione { margin: .3rem 0; padding: .4rem .8rem; border-left: 3px solid var(--bordo-forte); color: var(--testo); font-style: italic; overflow-wrap: anywhere; }
 .riquadro-affiliato { box-shadow: inset 4px 0 0 var(--link), var(--ombra); }
 .affiliato-eti { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--testo-2); font-weight: 700; }

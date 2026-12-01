@@ -1,14 +1,14 @@
 // Modelli delle pagine. Ogni valore variabile passa da e() o urlSicuro().
 import { e, urlSicuro, pagina } from './html.mjs';
 import { dataLunga, dataMedia, dataBreve, dataOraRoma, aggiungiGiorni } from './date.mjs';
-import { schedaModello, STATI, statoMostrato, testoProclamazioni } from '../../src/js/schede.mjs';
-import { costruisciElenchi, contaTesto } from '../../src/js/elenchi.mjs';
+import { schedaModello, voceBreveModello, testoAltri, STATI, statoMostrato, testoProclamazioni } from '../../src/js/schede.mjs';
+import { costruisciElenchi, contaTesto, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTAGLIO } from '../../src/js/elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from '../../src/js/risposta.mjs';
 import { titoloPagina, titoliPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto } from './presenta.mjs';
 import { prefissoTitolo } from './contesto.mjs';
 import { infoSettore } from './normalizza.mjs';
 import { cittaDaProvincia, cittaDellaRegione, regioneDaNome } from './luoghi.mjs';
-import { fascePerSciopero, htmlFasce, ferroviariePer, tplPerCitta, aeree, tplTutte, TUTTE as TUTTE_FASCE, testoFasce, linkFonte } from './fasce.mjs';
+import { fascePerSciopero, htmlFasce, ferroviariePer, tplPerCitta, tplPerRegione, aeree, tplTutte, TUTTE as TUTTE_FASCE, testoFasce, linkFonte } from './fasce.mjs';
 import { htmlDirittiVolo, htmlAlternative, htmlPubblicita, LINK_UE_DIRITTI_AEREI } from './affiliati.mjs';
 
 const MIT_PAGINA = 'https://scioperi.mit.gov.it/mit2/public/scioperi';
@@ -31,12 +31,24 @@ ${m.note.map((n) => `<p class="scheda-nota">${e(n)}</p>`).join('')}${m.link ? `<
 </li>`;
 }
 
+/** Riga breve di uno sciopero lontano: titolo con il link alla sua pagina, stato se non è confermato, orari e chi sciopera. */
+export function htmlVoceBreve(m) {
+  return `<li class="${e(m.classe)}" data-id="${e(m.id)}"><a href="${urlSicuro(m.url)}">${e(m.titolo)}</a>${m.stato ? ` <span class="pill ${e(m.stato.classe)}">${e(m.stato.testo)}</span>` : ''}${m.dettagli ? ` <span class="breve-dettagli">${e(m.dettagli)}</span>` : ''}</li>`;
+}
+
+function htmlBrevi(lista, oggi, giorno) {
+  return lista && lista.length ? `<ul class="elenco-brevi">${lista.map((s) => htmlVoceBreve(voceBreveModello(s, oggi, { giorno }))).join('')}</ul>` : '';
+}
+
 function htmlGruppo(g, oggi, livello) {
+  const brevi = g.brevi || [];
+  const altriBrevi = g.altriBrevi || [];
   const principali = g.principali.map((s) => htmlScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello)).join('\n');
-  const altri = g.altri.length ? `<details class="altri"><summary>${g.altri.length === 1 ? 'Un altro sciopero che di norma non tocca chi viaggia' : `Altri ${g.altri.length} scioperi che di norma non toccano chi viaggia`}</summary>
-<ul class="elenco-schede">${g.altri.map((s) => htmlScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello)).join('\n')}</ul></details>` : '';
-  const vuoto = !g.principali.length ? '<p class="nessuno">Nessuno sciopero per chi viaggia.</p>' : '';
-  return `${vuoto}${principali ? `<ul class="elenco-schede">${principali}</ul>` : ''}${altri}`;
+  const nAltri = g.altri.length + altriBrevi.length;
+  const altri = nAltri ? `<details class="altri"><summary>${e(testoAltri(nAltri))}</summary>
+${g.altri.length ? `<ul class="elenco-schede">${g.altri.map((s) => htmlScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello)).join('\n')}</ul>` : ''}${htmlBrevi(altriBrevi, oggi, g.giorno)}</details>` : '';
+  const vuoto = !g.principali.length && !brevi.length ? '<p class="nessuno">Nessuno sciopero per chi viaggia.</p>' : '';
+  return `${vuoto}${principali ? `<ul class="elenco-schede">${principali}</ul>` : ''}${htmlBrevi(brevi, oggi, g.giorno)}${altri}`;
 }
 
 /** Sezioni Oggi / Domani / Prossimi (HTML statico; il browser le ricostruisce con la data del telefono). */
@@ -392,7 +404,8 @@ ${storia.length ? `<section aria-labelledby="storia-titolo"><h2 id="storia-titol
 <p class="nota">Le informazioni possono cambiare fino all'ultimo momento: prima di partire verifica con la tua azienda di trasporto.</p>
 </article>
 ${htmlPubblicita(ctx.aff)}`;
-  const vecchioSciopero = statoMostrato(c, ctx.oggi) === 'concluso' || ((stato === 'revocato' || stato === 'rimosso') && (s.giorno_a || s.fine) < ctx.oggi);
+  // Passato: concluso, oppure revocato, tolto o rinviato con una data già trascorsa. Fuori dagli indici, come nella sitemap.
+  const vecchioSciopero = statoMostrato(c, ctx.oggi) === 'concluso' || ((stato === 'revocato' || stato === 'rimosso' || stato === 'differito') && (s.giorno_a || s.fine) < ctx.oggi);
   // Titolo unico tra le pagine (etichetta) e, per le copie identiche ancora indicizzabili, canonical verso il rappresentante.
   // Il <title> è il primo di titoli che sta nel limite dei motori di ricerca (versioni corte: vedi titoliPagina).
   const etichetta = ctx.etichette?.get(s.slug);
@@ -415,11 +428,20 @@ ${htmlPubblicita(ctx.aff)}`;
   });
 }
 
+/**
+ * Treni nelle pagine di città e regione: Trenitalia e Italo valgono in tutta Italia, quindi qui sono in forma breve (orari,
+ * fonte e link alla pagina dei treni con il testo ufficiale intero); le regole regionali (Trenord, Trenitalia Tper) restano
+ * intere. Così le pagine di città e regione non ripetono tutte lo stesso testo (Bing scarta le pagine quasi uguali).
+ */
+function gruppoTreni(regione) {
+  return { titolo: 'Treni regionali', voci: ferroviariePer(regione), aperto: true, breve: (v) => v.ambito === 'nazionale', dettagli: () => ({ url: '/settore/treni/', testo: 'scioperi dei treni' }) };
+}
+
 function htmlFasceCitta(c) {
   const gruppi = [];
   const tpl = tplPerCitta(c.nome);
   if (tpl.length) gruppi.push({ titolo: 'Bus, tram e metro', voci: tpl, aperto: true });
-  gruppi.push({ titolo: 'Treni regionali', voci: ferroviariePer(c.regione), aperto: true });
+  gruppi.push(gruppoTreni(c.regione));
   return htmlFasce(gruppi, { titolo: `Fasce garantite a ${c.nome}`, intro: 'Durante uno sciopero alcuni servizi restano garantiti per legge in alcune fasce orarie. Ecco quelle pubblicate dalle aziende.' });
 }
 
@@ -429,10 +451,11 @@ function htmlFasceCitta(c) {
  * @param {object} p - dove: "a Verona", "in Veneto", "dei treni"; domanda: la domanda del riquadro; senza: la fine del titolo
  *   quando oggi e domani non ci sono scioperi, come elenco di voci (le versioni corte del titolo tolgono le ultime);
  *   conFasce: la pagina mostra le fasce garantite; faqProssimi: la domanda sui
- *   prossimi scioperi; faqFasce: { domanda, testo } facoltativa; coda: la fine della descrizione.
+ *   prossimi scioperi; faqFasce: { domanda, testo } facoltativa; coda: la fine della descrizione; giorniAvanti e dettaglio:
+ *   i giorni degli elenchi e quelli con le schede intere (vedi GIORNI_ZONA in src/js/elenchi.mjs).
  */
-function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, fasceHtml, feed, briciole, extra = '', dove, domanda, senza, conFasce, faqProssimi, faqFasce = null, coda }) {
-  const elenchi = costruisciElenchi(ctx.compatti, ctx.oggi, { zona, settori, giorniAvanti: 60 });
+function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, fasceHtml, feed, briciole, extra = '', dove, domanda, senza, conFasce, faqProssimi, faqFasce = null, coda, giorniAvanti = GIORNI_ZONA, dettaglio = GIORNI_DETTAGLIO }) {
+  const elenchi = costruisciElenchi(ctx.compatti, ctx.oggi, { zona, settori, giorniAvanti, dettaglio });
   const r = rispostaDomani(ctx.compatti, ctx.oggi, { zona, settori, dove });
   const prossimi = prossimiScioperi(ctx.compatti, ctx.oggi, { zona, settori });
   const faq = [{ domanda, testo: r.testo }, { domanda: faqProssimi, testo: testoProssimi(prossimi, dove), html: htmlProssimi(prossimi, dove) }];
@@ -443,7 +466,7 @@ function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, 
 <p class="sotto">${intro} ${aggiornatoTesto(ctx)}</p>
 ${htmlRisposta(r, domanda)}
 ${htmlRiepilogo(elenchi.conteggi, 'più avanti')}
-<div id="elenchi" data-giorni="60" data-oggi="${e(ctx.oggi)}">
+<div id="elenchi" data-giorni="${giorniAvanti}" data-dettaglio="${dettaglio}" data-oggi="${e(ctx.oggi)}">
 ${htmlElenchi(elenchi, ctx.oggi)}
 </div>
 ${fasceHtml || ''}
@@ -500,7 +523,14 @@ export function paginaRegione(ctx, r) {
   const extra = citta.length ? `<section aria-labelledby="citta-reg-titolo"><h2 id="citta-reg-titolo">Città della regione</h2>
 <ul class="griglia-link">${citta.map((x) => `<li><a href="/citta/${e(x.slug)}/">${e(x.nome)}</a></li>`).join('')}</ul></section>` : '';
   const treni = ferroviariePer(r.nome);
-  const gruppi = [{ titolo: 'Treni regionali', voci: treni, aperto: true }];
+  // Le fasce di bus, tram e metro di ogni città della regione, in breve con il link alla pagina della città (che ha il
+  // testo ufficiale): è il contenuto proprio della pagina della regione.
+  const tpl = tplPerRegione(r.nome);
+  const paginaCittaDi = (nome) => citta.find((x) => x.nome === nome);
+  const gruppi = [
+    ...(tpl.length ? [{ titolo: 'Bus, tram e metro nelle città', voci: tpl, aperto: true, breve: () => true, dettagli: (v) => (paginaCittaDi(v.citta) ? { url: `/citta/${paginaCittaDi(v.citta).slug}/`, testo: `scioperi a ${v.citta}` } : null) }] : []),
+    gruppoTreni(r.nome),
+  ];
   return paginaZona(ctx, {
     percorso: `/regione/${r.slug}/`,
     dove: `in ${r.nome}`,
@@ -514,7 +544,7 @@ export function paginaRegione(ctx, r) {
     faqFasce: { domanda: `Quali treni sono garantiti in ${r.nome} durante uno sciopero?`, testo: `${riassuntoFasce(treni)} Per bus, tram e metro le fasce cambiano da città a città: le trovi nelle pagine delle città. ${AVVERTENZA_FASCE}` },
     zona: { tipo: 'regione', regione: r.nome },
     attributi: { 'zona-tipo': 'regione', 'zona-regione': r.nome, 'zona-nome': r.nome },
-    fasceHtml: htmlFasce(gruppi, { titolo: `Fasce garantite in ${r.nome}`, intro: 'Per bus, tram e metro le fasce cambiano da città a città: le trovi nelle pagine delle città.' }),
+    fasceHtml: htmlFasce(gruppi, { titolo: `Fasce garantite in ${r.nome}`, intro: tpl.length ? 'Durante uno sciopero alcuni servizi restano garantiti in fasce orarie. Ecco quelle pubblicate dalle aziende della regione: il testo ufficiale è nelle pagine delle città e dei treni.' : 'Per bus, tram e metro le fasce cambiano da città a città: le trovi nelle pagine delle città.' }),
     feed: { nome: `regione-${r.slug}`, titolo: `Scioperi in ${r.nome}` },
     briciole: [['Home', '/'], ['Città', '/citta/'], [r.nome, null]],
     extra,
@@ -548,6 +578,8 @@ export function paginaSettore(ctx, st) {
     fasceHtml: htmlFasce(gruppi.filter((g) => g.voci.length), { titolo: 'Fasce garantite' }),
     feed: { nome: `settore-${st.slug}`, titolo: `Scioperi: ${st.nome.toLowerCase()}` },
     briciole: [['Home', '/'], ['Settori', '/settore/'], [st.nome, null]],
+    giorniAvanti: GIORNI_SETTORE,
+    dettaglio: GIORNI_ZONA,
   });
 }
 
@@ -797,7 +829,10 @@ export function paginaStato(ctx) {
   const fonte = st.fonte_guasta_dal
     ? `<p class="avviso avviso-errore">La fonte ufficiale non risponde, o manda dati anomali, dal ${tempo(st.fonte_guasta_dal)}. Il sito mostra i dati dell'ultima verifica riuscita e li aggiornerà appena la fonte tornerà a funzionare.</p>`
     : '<p class="avviso avviso-ok">La fonte ufficiale funziona regolarmente.</p>';
+  // Pagina tecnica, collegata da ogni pagina e diversa a ogni controllo: fuori dagli indici dei motori (Bing chiede di
+  // togliere le pagine di poco valore, che consumano la scansione). Chi la cerca la trova dal piè di pagina.
   return paginaTesto(ctx, {
+    noindex: true,
     percorso: '/stato/', titolo: 'Stato degli aggiornamenti',
     descrizione: 'Quando abbiamo controllato per l\'ultima volta il calendario ufficiale degli scioperi e se la fonte funziona.',
     corpo: `<div id="stato-fonte">${fonte}</div>

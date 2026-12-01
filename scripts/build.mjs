@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import configSito from '../config/sito.mjs';
 import configAffiliati from '../config/affiliati.mjs';
-import { oggiRoma, dataLunga } from './lib/date.mjs';
+import { oggiRoma, dataLunga, aggiungiGiorni, istanteRoma } from './lib/date.mjs';
 import { CITTA, REGIONI } from './lib/luoghi.mjs';
 import { titoloScheda } from './lib/presenta.mjs';
 import { validaFasce, validaAziendeCitta, perAssistente, TUTTE as FASCE } from './lib/fasce.mjs';
@@ -24,7 +24,8 @@ import { validaArchivio } from './lib/valida-archivio.mjs';
 import { creaContesto, testiEvento, datiAnteprima } from './lib/contesto.mjs';
 import * as P from './lib/pagine.mjs';
 import { jsSenzaCommenti, cssSenzaCommenti } from './lib/compatta.mjs';
-import { improntaCommit } from './lib/indexnow.mjs';
+import { improntaCommit, pagineDiZona } from './lib/indexnow.mjs';
+import { ultimaModificaZona, lastmodSitemap } from './lib/lastmod.mjs';
 
 export { validaArchivio };
 
@@ -125,17 +126,24 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
     if (sitemap) pagine.push({ percorso, lastmod });
   };
 
+  // Data dell'ultima modifica vera di ogni pagina di zona (vedi scripts/lib/lastmod.mjs): Bing ignora i lastmod che
+  // cambiano tutti insieme. Fino alla fine del giorno di costruzione, così la build è ripetibile con OGGI.
+  const modificati = new Map(archivio.scioperi.map((s) => [s.id, s.modificato_il]));
+  const fineOggi = istanteRoma(aggiungiGiorni(oggi, 1));
+  const opzioniZona = new Map(pagineDiZona().map((p) => [p.percorso, p]));
+  const lastmodZona = (percorso) => ultimaModificaZona(compatti, modificati, oggi, fineOggi, opzioniZona.get(percorso)) || stato.ultima_modifica_dati;
+
   // Pagine
-  scriviPagina('/', P.paginaHome(ctx), { lastmod: stato.ultima_modifica_dati });
+  scriviPagina('/', P.paginaHome(ctx), { lastmod: lastmodZona('/') });
   for (const s of archivio.scioperi) {
     const c = compattiPerId.get(s.id);
     const vecchio = s.giorno_a < oggi;
     // Le copie identiche (canonical verso il rappresentante) restano fuori dalla sitemap: lì vanno solo le pagine principali.
     scriviPagina(`/sciopero/${s.slug}/`, P.paginaSciopero(ctx, s), { sitemap: !vecchio && c.stato !== 'rimosso' && !ctx.canonici.has(s.slug), lastmod: s.modificato_il });
   }
-  for (const c of CITTA) scriviPagina(`/citta/${c.slug}/`, P.paginaCitta(ctx, c), { lastmod: stato.ultima_modifica_dati });
-  for (const r of REGIONI) scriviPagina(`/regione/${r.slug}/`, P.paginaRegione(ctx, r), { lastmod: stato.ultima_modifica_dati });
-  for (const st of settori) scriviPagina(`/settore/${st.slug}/`, P.paginaSettore(ctx, st), { lastmod: stato.ultima_modifica_dati });
+  for (const c of CITTA) scriviPagina(`/citta/${c.slug}/`, P.paginaCitta(ctx, c), { lastmod: lastmodZona(`/citta/${c.slug}/`) });
+  for (const r of REGIONI) scriviPagina(`/regione/${r.slug}/`, P.paginaRegione(ctx, r), { lastmod: lastmodZona(`/regione/${r.slug}/`) });
+  for (const st of settori) scriviPagina(`/settore/${st.slug}/`, P.paginaSettore(ctx, st), { lastmod: lastmodZona(`/settore/${st.slug}/`) });
   scriviPagina('/citta/', P.paginaElencoCitta(ctx));
   scriviPagina('/settore/', P.paginaElencoSettori(ctx));
   scriviPagina('/calendario/', P.paginaCalendario(ctx));
@@ -230,7 +238,7 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   }
 
   // Sitemap
-  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pagine.map((p) => `<url><loc>${sito.urlBase}${p.percorso}</loc>${p.lastmod ? `<lastmod>${new Date(p.lastmod).toISOString().slice(0, 10)}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
+  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pagine.map((p) => `<url><loc>${sito.urlBase}${p.percorso}</loc>${p.lastmod && lastmodSitemap(p.lastmod) ? `<lastmod>${lastmodSitemap(p.lastmod)}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
   scrivi(join(uscita, 'sitemap.xml'), sitemap);
 
   // Immagini di anteprima

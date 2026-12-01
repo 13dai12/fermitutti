@@ -63,12 +63,41 @@ function contaNelGiorno(lista, giorno) {
 }
 
 /**
+ * Giorni degli elenchi nelle pagine di zona. Città e regioni: 60, con le schede intere per i primi GIORNI_DETTAGLIO giorni
+ * e poi gli scioperi nazionali in righe brevi (vedi costruisciElenchi): sono gli stessi in tutte le città e regioni.
+ * Settori: schede intere per 60 giorni, come prima, e poi righe brevi per tutti gli scioperi in calendario, così ogni
+ * pagina di sciopero della sitemap ha almeno un link interno (Bing chiede link normali verso ogni pagina importante).
+ * Li usano scripts/lib/pagine.mjs e scripts/lib/indexnow.mjs (pagineDiZona); il browser li legge da data-giorni e data-dettaglio.
+ */
+export const GIORNI_ZONA = 60;
+export const GIORNI_SETTORE = 400;
+export const GIORNI_DETTAGLIO = 7;
+
+/**
+ * Oltre `dettaglio` giorni gli scioperi nazionali diventano righe brevi (brevi, altriBrevi) con il link alla loro pagina,
+ * mentre quelli della zona (regionali e locali) restano schede intere. I nazionali sono gli stessi in tutte le pagine di
+ * città e regione: ripeterli per intero rendeva quelle pagine quasi uguali tra loro, e Bing scarta le pagine simili.
+ */
+function separaBrevi(g, oltre) {
+  if (!oltre) return { ...g, brevi: [], altriBrevi: [] };
+  const locale = (s) => s.zona !== 'nazionale';
+  return {
+    ...g,
+    principali: g.principali.filter(locale),
+    altri: g.altri.filter(locale),
+    brevi: g.principali.filter((s) => !locale(s)),
+    altriBrevi: g.altri.filter((s) => !locale(s)),
+  };
+}
+
+/**
  * @param {Array} scioperi - oggetti compatti
  * @param {string} oggi - YYYY-MM-DD (fuso di Roma)
- * @param {object} opzioni - { zona, settori, giorniAvanti: 7 per la home, 60 per le altre pagine }
- * @returns {{ sezioni: Array, conteggi: { oggi, domani, prossimi } }}
+ * @param {object} opzioni - { zona, settori, giorniAvanti: 7 per la home, 60 per città e regioni, di più per i settori,
+ *   dettaglio: giorni con le schede intere per tutti; oltre, i nazionali in righe brevi (null: sempre schede intere) }
+ * @returns {{ sezioni: Array, conteggi: { oggi, domani, prossimi } }} ogni giorno: { giorno, principali, altri, brevi, altriBrevi }
  */
-export function costruisciElenchi(scioperi, oggi, { zona = null, settori = null, giorniAvanti = 7 } = {}) {
+export function costruisciElenchi(scioperi, oggi, { zona = null, settori = null, giorniAvanti = 7, dettaglio = null } = {}) {
   const pertinenti = scioperi.filter((s) => toccaZona(s, zona) && toccaSettore(s, settori));
   const principale = principaleDi(settori);
   const domani = aggiungiGiorni(oggi, 1);
@@ -89,10 +118,11 @@ export function costruisciElenchi(scioperi, oggi, { zona = null, settori = null,
   }
   // I conteggi restano per singolo sciopero, come nel calendario ufficiale; le schede invece raggruppano quelli identici.
   const giorniInteri = [...gruppi.keys()].sort().map((g) => ({ giorno: g, ...dividi(gruppi.get(g), principale) }));
-  const giorniProssimi = giorniInteri.map((g) => ({ giorno: g.giorno, ...raggruppati(g) }));
+  const limite = dettaglio == null ? null : aggiungiGiorni(oggi, dettaglio);
+  const giorniProssimi = giorniInteri.map((g) => separaBrevi({ giorno: g.giorno, ...raggruppati(g) }, limite != null && g.giorno > limite));
   const sezioni = [
-    { id: 'oggi', titolo: 'Oggi', data: dataMedia(oggi), giorni: [{ giorno: oggi, ...raggruppati(diOggi) }], vuoto: 'Nessuno sciopero in calendario per oggi.' },
-    { id: 'domani', titolo: 'Domani', data: dataMedia(domani), giorni: [{ giorno: domani, ...raggruppati(diDomani) }], vuoto: 'Nessuno sciopero in calendario per domani.' },
+    { id: 'oggi', titolo: 'Oggi', data: dataMedia(oggi), giorni: [separaBrevi({ giorno: oggi, ...raggruppati(diOggi) }, false)], vuoto: 'Nessuno sciopero in calendario per oggi.' },
+    { id: 'domani', titolo: 'Domani', data: dataMedia(domani), giorni: [separaBrevi({ giorno: domani, ...raggruppati(diDomani) }, false)], vuoto: 'Nessuno sciopero in calendario per domani.' },
     {
       id: 'prossimi',
       titolo: giorniAvanti <= 7 ? 'Prossimi 7 giorni' : 'Più avanti',

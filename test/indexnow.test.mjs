@@ -29,13 +29,19 @@ test('stessi dati e stesso giorno: nessuna pagina da segnalare', () => {
 });
 
 test('un giorno nuovo senza dati nuovi: solo le pagine in cui uno sciopero cambia posto', () => {
-  const p = pagineCambiate(prima(), { archivio: archivioDiProva(), oggi: '2026-11-12' });
-  // Il 13/11 ci sono i bus di Venezia e della Lombardia: dal 12 sono «domani».
-  for (const x of ['/', '/citta/venezia/', '/regione/veneto/', '/citta/milano/', '/regione/lombardia/', '/settore/bus-metro/']) assert.ok(p.includes(x), x);
-  // Ad Aosta oggi e domani non succede niente, né l'11 né il 12: la pagina non cambia e non si segnala.
-  assert.ok(!p.includes('/citta/aosta/'));
-  assert.ok(!p.includes('/regione/sardegna/'));
-  assert.ok(p.length < pagineDiZona().length / 2, `segnalate ${p.length} pagine`);
+  const a = archivioDiProva();
+  const giorno = (prima, dopo) => pagineCambiate({ archivio: a, oggi: prima }, { archivio: a, oggi: dopo }).sort();
+  // Il 26/11 c'è il bus di Roma (9003): il 25 diventa «domani». Nessuno sciopero nazionale entra nei 7 giorni delle schede intere.
+  assert.deepEqual(giorno('2026-11-24', '2026-11-25'), ['/', '/citta/roma/', '/regione/lazio/', '/settore/bus-metro/']);
+  // Un giorno in cui non cambia niente: nessuna pagina da segnalare.
+  assert.deepEqual(giorno('2026-11-23', '2026-11-24'), []);
+});
+
+test('uno sciopero nazionale che entra nei 7 giorni: tutte le pagine di città e regione cambiano (da riga breve a scheda intera)', () => {
+  const a = archivioDiProva();
+  const p = pagineCambiate({ archivio: a, oggi: '2026-12-06' }, { archivio: a, oggi: '2026-12-07' });
+  const zone = pagineDiZona().map((x) => x.percorso).filter((x) => x.startsWith('/citta/') || x.startsWith('/regione/'));
+  assert.deepEqual(zone.filter((x) => !p.includes(x)), [], 'il 14/12 (aerei) entra nei 7 giorni: ogni città e regione ora mostra la scheda intera');
   assert.ok(!p.some((x) => x.startsWith('/sciopero/')), 'le pagine degli scioperi non cambiano');
 });
 
@@ -64,8 +70,10 @@ test('uno sciopero revocato o tolto dall\'archivio: si segnala la sua pagina con
 
 test('la firma di una pagina non cambia solo perché è cambiata la data', () => {
   const aosta = pagineDiZona().find((p) => p.percorso === '/citta/aosta/');
-  assert.equal(firmaZona(compattiDiProva(), '2026-11-11', aosta), firmaZona(compattiDiProva(), '2026-11-12', aosta));
+  assert.equal(firmaZona(compattiDiProva(), '2026-11-23', aosta), firmaZona(compattiDiProva(), '2026-11-24', aosta));
   assert.notEqual(firmaZona(compattiDiProva(), '2026-11-11', aosta), firmaZona(compattiDiProva(), '2026-11-19', aosta));
+  // Uno sciopero nazionale passa da riga breve a scheda intera: la pagina cambia davvero.
+  assert.notEqual(firmaZona(compattiDiProva(), '2026-12-06', aosta), firmaZona(compattiDiProva(), '2026-12-07', aosta));
 });
 
 test('sitemap: si segnalano solo indirizzi del sito', () => {

@@ -265,6 +265,46 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
   - Con i dati del 1/12, su 158 titoli 37 sono rimasti uguali e 82 hanno perso solo «| Fermi Tutti». Lo sciopero del 4/12 (CUB) ha perso solo quello. Ho controllato con le build del 1, 3, 4 e 15 dicembre e del 14 gennaio: nessun titolo supera 65 caratteri, nessuno è ripetuto, nessuno è tagliato.
   - **Seconda causa probabile, non ancora affrontata:** le pagine di città e regioni si somigliano molto. Lazio e Molise sono uguali al 92%, Roma e Milano al 66%, contando le sequenze di 5 parole del `<main>`. Ogni pagina ripete l'elenco «Più avanti» degli scioperi nazionali, circa 700 parole, e le fasce dei treni, circa 200. Proposta: elenco nazionale in forma breve con i link, solo 1-2 scioperi per esteso, parte locale più in alto, città e aziende della regione nelle pagine regionali. Da fare solo dopo il 4/12/2026 e con il sì del proprietario, perché su Google queste pagine funzionano già.
 
+### Struttura per le linee guida di Bing (1 dicembre 2026, notte)
+- **Richiesta:** il proprietario ha chiesto di leggere le condizioni di Bing per l'indicizzazione e di adattare il sito senza rompere niente per Google, nella settimana dello sciopero generale del 4/12.
+- **Fonti lette:**
+  - le Bing Webmaster Guidelines ufficiali. La pagina si carica con JavaScript: il testo si legge da `https://www.bing.com/webmasters/api/help/htmlcontent?ArticleId=30fba23a`, e `.../help/categorytree` dà gli altri ArticleId;
+  - «Why is my site not in the index?» (`2141dfab`);
+  - URL Inspection (`55a30305`), IndexNow (`0z209wby`), Sitemaps (`3b5cf6ed`);
+  - i blog di Bing su `lastmod`, febbraio 2023 e luglio 2025.
+- **Punti delle linee guida che riguardano il sito:**
+  - «Duplicate Content Across Multiple URLs», cioè contenuto uguale o molto simile su molti indirizzi. Va risolto alla fonte, il canonical non basta;
+  - «Automatically Generated Content at Scale … may be excluded from indexing»;
+  - «Excessive low-value URLs … can directly limit indexing»;
+  - ogni pagina importante raggiungibile con normali `<a href>`;
+  - sitemap con solo indirizzi canonici e `lastmod` veritiero. Le date che cambiano sempre vengono ignorate;
+  - ETag;
+  - niente richieste HTTP superflue per disegnare la pagina;
+  - Bing non garantisce l'indicizzazione dei siti nuovi: «we still need to crawl and assess it».
+- **Cosa è cambiato:**
+  - **Righe brevi** (`GIORNI_DETTAGLIO` = 7 in `src/js/elenchi.mjs`): nelle pagine di città e regione gli scioperi *nazionali* oltre i 7 giorni sono una riga con titolo, orario, chi sciopera in breve e link alla loro pagina. Quelli locali e regionali restano schede intere. Le righe brevi sono generate da `voceBreveModello`, che il server e il browser condividono. Le pagine dei settori hanno schede intere per 60 giorni, come prima, e righe brevi fino a 400 giorni (`GIORNI_SETTORE`): così le 3 pagine di scioperi di febbraio, prima senza nessun link interno, ora ne hanno uno. IndexNow (`pagineDiZona`, `firmaZona`) usa gli stessi valori. Quando uno sciopero nazionale entra nei 7 giorni cambiano davvero tutte le 74 pagine di città e regione, che vengono quindi segnalate.
+  - **Treni**: nelle città e nelle regioni Trenitalia e Italo sono in forma breve, con orari, fonte e link a `/settore/treni/`, che conserva il testo ufficiale intero. Le regole regionali, come Trenord e Trenitalia Tper, restano intere. La forma breve vale solo per le voci con `origine: regola` e orari letti: le voci prese da un avviso restano intere, perché senza la spiegazione i loro orari sembrerebbero una regola.
+  - **Regioni**: nuova sezione «Bus, tram e metro nelle città» (`tplPerRegione`), con le fasce di ogni città della regione e il link alla sua pagina.
+  - **`lastmod` pagina per pagina** (`scripts/lib/lastmod.mjs`). Per ogni pagina conta l'ultimo `modificato_il` degli scioperi che la riguardano e i giorni in cui uno di loro entra negli elenchi, diventa scheda intera, diventa «domani» o «oggi», oppure finisce. Il formato è W3C con data e ora, `+00:00`. Prima tutte le pagine di zona avevano la data dell'ultimo cambio dei dati. Con i dati del 1/12 ci sono 23 date diverse.
+  - **`noindex`** per `/stato/`, pagina tecnica collegata da ogni pagina, e per le pagine dei rinvii con data già passata, come gli scioperi conclusi.
+  - **Browser**: una pagina di zona costruita oggi non scarica più `/dati/scioperi.json` solo per controllare la data. Se è di un giorno prima lo scarica e la ridisegna come prima.
+- **ETag**: Cloudflare Pages non manda l'ETag sull'HTML, mentre i file CSS e la sitemap hanno un ETag debole. Cloudflare non modifica l'HTML: la pagina online è uguale alla build. Con `_headers` non si può rimediare, perché il limite è di 100 regole e le pagine sono più di 150, e l'ETag dovrebbe cambiare con il contenuto. Restano `lastmod` e IndexNow.
+- **Prove fatte prima di pubblicare:**
+  - 356 prove automatiche, nuove in `test/indicizzazione.test.mjs` e `test/lastmod.test.mjs`;
+  - confronto con la versione online sulle 134 pagine della sitemap: identici titolo, H1, canonical, robots, JSON-LD, riquadro della risposta, sezioni Oggi e Domani e FAQ. Le schede del 3 e del 4 dicembre sono identiche byte per byte;
+  - Chromium: gli elenchi ridisegnati dal browser sono identici a quelli della build su città, regioni e settori, senza errori JavaScript;
+  - schermate a 390 px, in chiaro e in scuro, senza scorrimento orizzontale.
+- **Somiglianza tra pagine** (sequenze di 5 parole del `<main>`), prima → dopo:
+
+  | Pagine | Prima | Dopo |
+  |---|---|---|
+  | Roma e Milano | 66% | 58% |
+  | Bologna e Torino | 70% | 60% |
+  | Lombardia e Veneto | 85% | 52% |
+  | Lazio e Molise | 92% | 71% |
+
+  - **Resta da fare:** 16 città non hanno dati locali sui bus e sono ancora simili tra loro all'85% circa. Sono L'Aquila, Potenza, Reggio Calabria, Cosenza, Catanzaro, Ferrara, Como, Varese, Campobasso, Siracusa, Prato, Pisa, Lucca, Aosta, Vicenza e Treviso. Anche le 4 regioni senza dati restano simili, all'89% circa: Basilicata, Calabria, Molise e Valle d'Aosta. Per renderle uniche bisogna trovare le fasce ufficiali delle loro aziende dei bus, con la fonte, come per le altre città. Niente dati inventati.
+
 ### Aspetto (rifatto il 12 novembre 2026)
 - **Colori di stato con un significato:** rosso = sciopero confermato, ambra = rinviato, verde = revocato, grigio = concluso o tolto. Prima «Confermato» era verde, cioè sembrava una buona notizia. Gli stessi colori valgono per le schede, la pagina dello sciopero, le immagini di anteprima e il widget.
 - **Carattere:** Atkinson Hyperlegible, pensato per chi vede poco, servito dal sito stesso in WOFF2 ridotto ai caratteri latini (`src/caratteri/`, circa 15 KB per peso, con la licenza OFL accanto). Le cifre sono escluse dal file, quindi i numeri usano il carattere di sistema: lo zero barrato di Atkinson nei numeri grandi sembrava il simbolo dell'insieme vuoto. `font-display: optional` con precaricamento del peso normale: nessuno spostamento della pagina.

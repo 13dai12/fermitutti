@@ -187,9 +187,23 @@ export function perAssistente(voci = TUTTE) {
   }));
 }
 
-function htmlVoce(v) {
+/**
+ * Una voce delle fasce garantite. Intera: orari, testo ufficiale citato e fonte. Breve ({ breve: true }): orari, link alla
+ * fonte ufficiale e, se c'è, a una pagina del sito con il testo intero (dettagli: { url, testo }). La forma breve serve
+ * dove la stessa voce comparirebbe identica in molte pagine (Trenitalia e Italo in ogni città e regione). Le voci prese
+ * da un avviso o senza orari letti restano sempre intere.
+ */
+function htmlVoce(v, { breve = false, dettagli = null } = {}) {
   const nome = v.tipo === 'tpl' ? `${v.azienda} (${v.citta})` : v.azienda;
   const t = testoFasce(v);
+  // Solo per le regole fisse con orari già letti: un avviso vale per un solo sciopero e senza la sua spiegazione
+  // (forma intera) i suoi orari sembrerebbero una regola.
+  if (breve && v.fasce_testo && v.origine !== 'avviso' && t) {
+    const fonte = linkFonte(v);
+    const link = fonte ? `Fonte: <a href="${urlSicuro(fonte)}" rel="noopener">${e(v.fonte_titolo || 'fonte ufficiale')}</a>` : '';
+    const altro = dettagli ? `${link ? '; ' : ''}testo ufficiale e dettagli: <a href="${urlSicuro(dettagli.url)}">${e(dettagli.testo)}</a>` : '';
+    return `<li><strong>${e(nome)}</strong>: ${e(t)}.${link || altro ? ` <span class="fonte-breve">${link}${altro}.</span>` : ''}</li>`;
+  }
   const verificato = `verificato il ${dataLunga(v.verificato_il).replace(/^\S+ /, '')}`;
   const linkAvvisi = v.pagina_scioperi_url ? `<a href="${urlSicuro(v.pagina_scioperi_url)}" rel="noopener">avvisi ufficiali${v.tipo === 'tpl' ? ` di ${e(v.azienda.replace(/ \(.*\)$/, ''))}` : ' sugli scioperi'}</a>` : '';
   if (!v.fasce_testo) {
@@ -212,11 +226,14 @@ function htmlVoce(v) {
 </details></li>`;
 }
 
-/** Blocco HTML con i gruppi di fasce. */
+/**
+ * Sezione delle fasce garantite. gruppi: [{ titolo, voci, aperto, breve?: (voce) => boolean, dettagli?: (voce) => { url, testo } | null }]:
+ * breve e dettagli scelgono, voce per voce, la forma breve con il link alla pagina che ha il testo intero (vedi htmlVoce).
+ */
 export function htmlFasce(gruppi, { titolo = 'Cosa resta garantito', intro = '' } = {}) {
   if (!gruppi.length) return '';
   const corpo = gruppi.map((g) => {
-    const lista = `<ul class="elenco-fasce">${g.voci.map(htmlVoce).join('')}</ul>`;
+    const lista = `<ul class="elenco-fasce">${g.voci.map((v) => htmlVoce(v, { breve: Boolean(g.breve && g.breve(v)), dettagli: g.dettagli ? g.dettagli(v) : null })).join('')}</ul>`;
     if (g.aperto) return `<h3>${e(g.titolo)}</h3>${lista}`;
     return `<details><summary>${e(g.titolo)}</summary>${lista}</details>`;
   }).join('');

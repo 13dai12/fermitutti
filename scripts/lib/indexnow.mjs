@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { CITTA, REGIONI } from './luoghi.mjs';
 import { elencoSettori } from './normalizza.mjs';
 import { compatto } from './presenta.mjs';
-import { costruisciElenchi } from '../../src/js/elenchi.mjs';
+import { costruisciElenchi, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTAGLIO } from '../../src/js/elenchi.mjs';
 import { rispostaDomani, prossimiScioperi } from '../../src/js/risposta.mjs';
 
 /**
@@ -20,10 +20,10 @@ export function improntaCommit(commit) {
 /** Le pagine di zona (home, città, regioni, settori) con i filtri dei loro elenchi, come in scripts/lib/pagine.mjs. */
 export function pagineDiZona() {
   return [
-    { percorso: '/', zona: null, settori: null, giorniAvanti: 7 },
-    ...CITTA.map((c) => ({ percorso: `/citta/${c.slug}/`, zona: { tipo: 'citta', provincia: c.provincia, regione: c.regione }, settori: null, giorniAvanti: 60 })),
-    ...REGIONI.map((r) => ({ percorso: `/regione/${r.slug}/`, zona: { tipo: 'regione', regione: r.nome }, settori: null, giorniAvanti: 60 })),
-    ...elencoSettori().map((s) => ({ percorso: `/settore/${s.slug}/`, zona: null, settori: [s.slug], giorniAvanti: 60 })),
+    { percorso: '/', zona: null, settori: null, giorniAvanti: 7, dettaglio: null },
+    ...CITTA.map((c) => ({ percorso: `/citta/${c.slug}/`, zona: { tipo: 'citta', provincia: c.provincia, regione: c.regione }, settori: null, giorniAvanti: GIORNI_ZONA, dettaglio: GIORNI_DETTAGLIO })),
+    ...REGIONI.map((r) => ({ percorso: `/regione/${r.slug}/`, zona: { tipo: 'regione', regione: r.nome }, settori: null, giorniAvanti: GIORNI_ZONA, dettaglio: GIORNI_DETTAGLIO })),
+    ...elencoSettori().map((s) => ({ percorso: `/settore/${s.slug}/`, zona: null, settori: [s.slug], giorniAvanti: GIORNI_SETTORE, dettaglio: GIORNI_ZONA })),
   ];
 }
 
@@ -32,12 +32,12 @@ export function pagineDiZona() {
  * pagina mostra gli stessi scioperi negli stessi posti e dà la stessa risposta, anche se è passato un giorno.
  * Così una pagina si manda quando cambia qualcosa (uno sciopero arriva a domani, viene revocato...), non ogni notte.
  */
-export function firmaZona(compatti, oggi, { zona, settori, giorniAvanti }) {
+export function firmaZona(compatti, oggi, { zona, settori, giorniAvanti, dettaglio = null }) {
   const id = (s) => `${s.id}:${s.stato}:${s.gruppo ? s.gruppo.length : 1}`;
-  const elenchi = costruisciElenchi(compatti, oggi, { zona, settori, giorniAvanti });
+  const elenchi = costruisciElenchi(compatti, oggi, { zona, settori, giorniAvanti, dettaglio });
   const r = rispostaDomani(compatti, oggi, { zona, settori });
   return JSON.stringify({
-    sezioni: elenchi.sezioni.map((sez) => sez.giorni.map((g) => [sez.id === 'prossimi' ? g.giorno : sez.id, g.principali.map(id), g.altri.map(id)])),
+    sezioni: elenchi.sezioni.map((sez) => sez.giorni.map((g) => [sez.id === 'prossimi' ? g.giorno : sez.id, g.principali.map(id), g.altri.map(id), g.brevi.map(id), g.altriBrevi.map(id)])),
     risposta: [r.oggi, r.domani, r.parziale, r.link && r.link.url],
     prossimi: prossimiScioperi(compatti, oggi, { zona, settori }).map((g) => [g.giorno, g.voci.map((v) => v.url + v.dopo)]),
   });
