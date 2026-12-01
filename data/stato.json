@@ -1,16 +1,16 @@
 {
- "ultima_verifica_riuscita": "2026-11-30T22:07:48.334Z",
- "ultimo_tentativo": "2026-11-30T22:07:48.334Z",
+ "ultima_verifica_riuscita": "2026-12-01T00:55:53.897Z",
+ "ultimo_tentativo": "2026-12-01T00:55:53.897Z",
  "ultima_modifica_dati": "2026-11-30T10:07:47.946Z",
- "ultima_pubblicazione": "2026-11-30T22:07:48.334Z",
+ "ultima_pubblicazione": "2026-12-01T00:55:53.897Z",
  "fonte_guasta_dal": null,
  "ultimo_errore": {
   "quando": "2026-11-21T12:47:29.150Z",
   "messaggio": "l'ultima verifica riuscita della fonte è di 13 ore fa: il computer in Italia che aggiorna i dati è spento o bloccato, oppure il calendario del Ministero non risponde",
   "risolto_il": "2026-11-21T18:07:48.051Z"
  },
- "fonte_aggiornata_al": "30/11/2026",
- "impronta_feed": "7d0af3e9b4ede8af",
+ "fonte_aggiornata_al": "01/12/2026",
+ "impronta_feed": "23c00b6312d802c2",
  "scioperi_in_archivio": 56,
  "scioperi_nel_feed": 32,
  "avvisi": []
