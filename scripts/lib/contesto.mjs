@@ -1,16 +1,27 @@
 // Contesto comune alla build e alla prova di costruzione: oggetti compatti, testi dei calendari e delle anteprime.
-import { compatto, titoloScheda, leggibile, orarioTesto, luogoTesto } from './presenta.mjs';
+import { compatto, titoloScheda, titoloPagina, leggibile, orarioTesto, luogoTesto, etichetteDistintive } from './presenta.mjs';
 import { elencoSettori, infoSettore } from './normalizza.mjs';
 import { REGIONI, CITTA } from './luoghi.mjs';
 import { fasceInUnaRiga } from './fasce.mjs';
 import { dataLunga, dataMedia } from './date.mjs';
-import { STATI } from '../../src/js/schede.mjs';
+import { STATI, statoMostrato } from '../../src/js/schede.mjs';
+import { rappresentanti } from '../../src/js/elenchi.mjs';
 
 export function creaContesto({ archivio, stato = {}, oggi, sito, aff, versione }) {
   const perSlug = new Map(archivio.scioperi.map((s) => [s.slug, s]));
   const compatti = archivio.scioperi.map((s) => compatto(s, perSlug));
   const compattiPerId = new Map(compatti.map((c) => [c.id, c]));
-  return { sito, versione, oggi, stato, aff, archivio, scioperi: archivio.scioperi, compatti, compattiPerId, perSlug, REGIONI, CITTA, settori: elencoSettori() };
+  // Pagine doppie degli scioperi. canonici: le copie identiche per chi viaggia (stesso sciopero, sindacati diversi) rimandano
+  // con il canonical alla pagina del rappresentante, lo stesso delle schede. etichette: le pagine con lo stesso titolo
+  // prendono una parola che le distingue (Bing chiede titoli unici).
+  const canonici = rappresentanti(compatti);
+  const etichette = etichetteDistintive(archivio.scioperi, (s) => `${prefissoTitolo(statoMostrato(compattiPerId.get(s.id), oggi))}${titoloPagina(s)}`, canonici);
+  return { sito, versione, oggi, stato, aff, archivio, scioperi: archivio.scioperi, compatti, compattiPerId, perSlug, REGIONI, CITTA, settori: elencoSettori(), canonici, etichette };
+}
+
+/** «REVOCATO: » o «RINVIATO: » davanti al titolo della pagina di uno sciopero, secondo lo stato mostrato. */
+export function prefissoTitolo(stato) {
+  return stato === 'revocato' ? 'REVOCATO: ' : (stato === 'differito' ? 'RINVIATO: ' : '');
 }
 
 /** Testi di un evento del calendario. */

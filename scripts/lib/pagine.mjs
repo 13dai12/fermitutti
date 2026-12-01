@@ -5,6 +5,7 @@ import { schedaModello, STATI, statoMostrato, testoProclamazioni } from '../../s
 import { costruisciElenchi, contaTesto } from '../../src/js/elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from '../../src/js/risposta.mjs';
 import { titoloPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto } from './presenta.mjs';
+import { prefissoTitolo } from './contesto.mjs';
 import { infoSettore } from './normalizza.mjs';
 import { cittaDaProvincia, cittaDellaRegione, regioneDaNome } from './luoghi.mjs';
 import { fascePerSciopero, htmlFasce, ferroviariePer, tplPerCitta, aeree, tplTutte, TUTTE as TUTTE_FASCE, testoFasce, linkFonte } from './fasce.mjs';
@@ -380,11 +381,16 @@ ${storia.length ? `<section aria-labelledby="storia-titolo"><h2 id="storia-titol
 </article>
 ${htmlPubblicita(ctx.aff)}`;
   const vecchioSciopero = statoMostrato(c, ctx.oggi) === 'concluso' || ((stato === 'revocato' || stato === 'rimosso') && (s.giorno_a || s.fine) < ctx.oggi);
+  // Titolo unico tra le pagine (etichetta) e, per le copie identiche ancora indicizzabili, canonical verso il rappresentante.
+  const etichetta = ctx.etichette?.get(s.slug);
+  const titoloUnico = etichetta ? `${titolo} (${etichetta})` : titolo;
+  const rappresentante = vecchioSciopero ? null : ctx.canonici?.get(s.slug);
   return pagina({
     sito: ctx.sito, versione: ctx.versione, percorso: `/sciopero/${s.slug}/`, tipoPagina: 'sciopero',
-    titolo: `${stato === 'revocato' ? 'REVOCATO: ' : (stato === 'differito' ? 'RINVIATO: ' : '')}${titolo}`,
+    canonico: rappresentante ? `/sciopero/${rappresentante}/` : null,
+    titolo: `${prefissoTitolo(stato)}${titoloUnico}`,
     // Chi sciopera può essere lungo: prima l'esclusione dei trasporti, che con le descrizioni brevi (160 caratteri) andrebbe persa.
-    descrizione: `${info.testo}. ${titolo}${orario ? `, ${orario}` : ''}. ${s.esclude_trasporti ? 'Esclude i trasporti, che non dovrebbero fermarsi. ' : ''}${leggibile(s.categoria)}. Fasce garantite, calendario e aggiornamenti dai dati ufficiali.`,
+    descrizione: `${info.testo}. ${titoloUnico}${orario ? `, ${orario}` : ''}. ${s.esclude_trasporti ? 'Esclude i trasporti, che non dovrebbero fermarsi. ' : ''}${leggibile(s.categoria)}. Fasce garantite, calendario e aggiornamenti dai dati ufficiali.`,
     corpo,
     ogImmagine: `/og/${s.slug}.png`,
     ogAlt: `${info.testo}: ${titolo}`,

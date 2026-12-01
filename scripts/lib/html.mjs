@@ -61,7 +61,7 @@ export const MAX_DESCRIZIONE = 160;
 export function descrizioneBreve(testo, max = MAX_DESCRIZIONE) {
   const t = String(testo || '').replace(/\s+/g, ' ').trim();
   if (t.length <= max) return t;
-  const pezzo = t.slice(0, max);
+  const pezzo = t.slice(0, max + 1); // anche il carattere dopo: una frase può finire proprio al limite
   const frase = pezzo.lastIndexOf('. ');
   if (frase >= Math.floor(max * 0.6)) return t.slice(0, frase + 1);
   const inciso = Math.max(pezzo.lastIndexOf(', '), pezzo.lastIndexOf(': '), pezzo.lastIndexOf('; '));
@@ -71,12 +71,13 @@ export function descrizioneBreve(testo, max = MAX_DESCRIZIONE) {
 
 /**
  * Impaginazione comune a tutte le pagine.
- * @param {object} p - { sito, versione, titolo, titoloCompleto, descrizione, percorso, corpo, ogImmagine, ogAlt, ogTipo, jsonLd, noindex, tipoPagina, attributi }
+ * @param {object} p - { sito, versione, titolo, titoloCompleto, descrizione, percorso, canonico, corpo, ogImmagine, ogAlt, ogTipo, jsonLd, noindex, tipoPagina, attributi }
  */
 export function pagina(p) {
   const { sito } = p;
   const titoloCompleto = p.titoloCompleto || (p.percorso === '/' ? `${sito.nome}: ${p.titolo}` : `${p.titolo} | ${sito.nome}`);
-  const canonical = `${sito.urlBase}${p.percorso}`;
+  // canonico: percorso della pagina principale quando questa è una copia (scioperi identici); di norma la pagina stessa.
+  const canonical = `${sito.urlBase}${p.canonico || p.percorso}`;
   const immagine = `${sito.urlBase}${p.ogImmagine || '/og/predefinita.png'}`;
   const v = p.versione ? `?v=${p.versione}` : '';
   const jsonLd = p.jsonLd ? `<script type="application/ld+json">${jsonPerScript(p.jsonLd)}</script>\n` : '';

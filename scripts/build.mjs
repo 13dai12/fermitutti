@@ -130,7 +130,8 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   for (const s of archivio.scioperi) {
     const c = compattiPerId.get(s.id);
     const vecchio = s.giorno_a < oggi;
-    scriviPagina(`/sciopero/${s.slug}/`, P.paginaSciopero(ctx, s), { sitemap: !vecchio && c.stato !== 'rimosso', lastmod: s.modificato_il });
+    // Le copie identiche (canonical verso il rappresentante) restano fuori dalla sitemap: lì vanno solo le pagine principali.
+    scriviPagina(`/sciopero/${s.slug}/`, P.paginaSciopero(ctx, s), { sitemap: !vecchio && c.stato !== 'rimosso' && !ctx.canonici.has(s.slug), lastmod: s.modificato_il });
   }
   for (const c of CITTA) scriviPagina(`/citta/${c.slug}/`, P.paginaCitta(ctx, c), { lastmod: stato.ultima_modifica_dati });
   for (const r of REGIONI) scriviPagina(`/regione/${r.slug}/`, P.paginaRegione(ctx, r), { lastmod: stato.ultima_modifica_dati });

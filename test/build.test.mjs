@@ -130,6 +130,30 @@ test('ogni pagina ha titolo, descrizione, canonical, lingua e un solo h1', async
   assert.ok(titoli.size > pagine.length * 0.6, 'titoli in gran parte diversi');
 });
 
+test('le pagine indicizzabili hanno titoli e descrizioni unici; un canonical verso un\'altra pagina porta a una pagina della sitemap', async () => {
+  const { uscita } = await buildDiProva();
+  const sitemap = readFileSync(join(uscita, 'sitemap.xml'), 'utf8');
+  const titoli = new Map();
+  const descrizioni = new Map();
+  for (const f of tuttiIFile(uscita).filter((x) => x.endsWith('.html') && !x.includes('/widget/'))) {
+    const t = readFileSync(f, 'utf8');
+    if (/<meta name="robots" content="noindex/.test(t)) continue;
+    const nome = relative(uscita, f);
+    const titolo = /<title>([^<]+)<\/title>/.exec(t)[1];
+    const descrizione = /<meta name="description" content="([^"]*)">/.exec(t)[1];
+    assert.ok(!titoli.has(titolo), `${nome}: stesso titolo di ${titoli.get(titolo)}`);
+    assert.ok(!descrizioni.has(descrizione), `${nome}: stessa descrizione di ${descrizioni.get(descrizione)}`);
+    titoli.set(titolo, nome);
+    descrizioni.set(descrizione, nome);
+    const canonical = /<link rel="canonical" href="([^"]+)">/.exec(t)[1];
+    const proprio = `${BASE}/${nome.replace(/index\.html$/, '').replace(/^404\.html$/, '404.html')}`;
+    if (canonical !== proprio && !nome.endsWith('404.html')) {
+      assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), `${nome}: il canonical ${canonical} è nella sitemap`);
+      assert.ok(!sitemap.includes(`<loc>${proprio}</loc>`), `${nome}: una copia non va nella sitemap`);
+    }
+  }
+});
+
 test('dati strutturati schema.org Event sulle pagine degli scioperi', async () => {
   const { uscita } = await buildDiProva();
   const a = archivioDiProva();
@@ -193,6 +217,8 @@ test('descrizioneBreve: entro 160 caratteri, finisce a una frase, a un inciso o 
   const corta = 'No. Domani non c\'è sciopero a Roma.';
   assert.equal(descrizioneBreve(corta), corta);
   assert.equal(descrizioneBreve('  spazi   in   più  '), 'spazi in più');
+  const alLimite = `${'a'.repeat(100)}. ${'b'.repeat(57)}. ${'c'.repeat(30)}`;
+  assert.equal(descrizioneBreve(alLimite), `${'a'.repeat(100)}. ${'b'.repeat(57)}.`, 'una frase che finisce proprio a 160 caratteri resta intera');
   const frase = `${'a'.repeat(100)}. ${'b'.repeat(100)}.`;
   assert.equal(descrizioneBreve(frase), `${'a'.repeat(100)}.`);
   const inciso = `${'a'.repeat(50)}. ${'b'.repeat(90)}, ${'c'.repeat(40)}`;

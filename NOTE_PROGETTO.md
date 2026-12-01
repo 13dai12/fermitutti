@@ -248,6 +248,16 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
   - `descrizioneBreve` in `scripts/lib/html.mjs` accorcia tutte le descrizioni in `pagina()`, sia `description` sia `og:description`. Si ferma alla fine di una frase se resta almeno il 60% dello spazio. Altrimenti si ferma alla fine di un inciso, se resta almeno l'85%. Altrimenti si ferma a una parola intera e mette «…». La risposta resta sempre all'inizio.
   - Nelle pagine degli scioperi che escludono i trasporti l'esclusione viene subito dopo la data: con il taglio andava persa.
   - Una prova controlla tutte le pagine.
+- **Titoli unici e copie (1 dicembre 2026, sera):** tra le regole di Bing ci sono «titolo non unico» e una sola pagina per ogni contenuto. Bing invece non indica più un massimo per la lunghezza dei titoli (SortSite lo ha tolto a marzo 2023), quindi i titoli lunghi restano come sono. Prima della correzione 16 pagine di scioperi avevano lo stesso titolo, in 6 gruppi: per esempio i sei scioperi ENAV del 15/1/2027 e i due scioperi generali del 4/12.
+  - **Copie identiche**: stesso sciopero per chi viaggia, con sindacati diversi o registrato due volte dal Ministero (ANM 15/1, codici 8660 e 8661). È la stessa `firma` che nelle schede dà «Proclamato N volte». `rappresentanti()` in `src/js/elenchi.mjs` sceglie il rappresentante come le schede, cioè il codice più basso. Le copie hanno il canonical verso il rappresentante e restano fuori dalla sitemap. Le pagine noindex invece tengono il proprio canonical, per non dare a Bing due segnali in contrasto.
+  - **Stesso titolo, scioperi diversi**: `etichetteDistintive()` in `scripts/lib/presenta.mjs` aggiunge una voce tra parentesi solo nel `<title>`, nella descrizione e in `og:title`. L'H1 non cambia. La pagina principale del gruppo resta senza voce: prima quella che riguarda i trasporti, poi quella che non è una copia, poi la prima per indirizzo. Le altre prendono la prima voce che le distingue:
+    1. «esclusi i trasporti»;
+    2. chi sciopera in breve (`chiBreve`), ma non per gli scioperi generali;
+    3. il sindacato (`sindacatoBreve`);
+    4. altrimenti «codice N».
+
+    Esempio: «Sciopero generale in tutta Italia, venerdì 4 dicembre 2026 (esclusi i trasporti)». La pagina principale del 4/12 (CUB) non cambia.
+  - Le prove sono in `test/doppioni.test.mjs`. In `test/build.test.mjs` un'altra prova controlla che le pagine indicizzabili abbiano titoli e descrizioni unici.
   - **Seconda causa probabile, non ancora affrontata:** le pagine di città e regioni si somigliano molto. Lazio e Molise sono uguali al 92%, Roma e Milano al 66%, contando le sequenze di 5 parole del `<main>`. Ogni pagina ripete l'elenco «Più avanti» degli scioperi nazionali, circa 700 parole, e le fasce dei treni, circa 200. Proposta: elenco nazionale in forma breve con i link, solo 1-2 scioperi per esteso, parte locale più in alto, città e aziende della regione nelle pagine regionali. Da fare solo dopo il 4/12/2026 e con il sì del proprietario, perché su Google queste pagine funzionano già.
 
 ### Aspetto (rifatto il 12 novembre 2026)

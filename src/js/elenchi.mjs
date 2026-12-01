@@ -26,6 +26,22 @@ export function raggruppa(lista) {
   return uscita.map((v) => (v.gruppo.length > 1 ? v : v.gruppo[0]));
 }
 
+/**
+ * Per ogni sciopero identico a un altro per chi viaggia (stessa firma, sindacati diversi), lo slug del rappresentante:
+ * lo stesso delle schede, cioè il primo in ordinaScioperi (a parità di tutto, il codice del Ministero più basso).
+ * Serve alla build per il canonical delle pagine doppie. @returns {Map<string, string>} slug -> slug del rappresentante
+ */
+export function rappresentanti(lista) {
+  const perFirma = new Map();
+  const uscita = new Map();
+  for (const s of ordinaScioperi(lista)) {
+    const k = firma(s);
+    const primo = perFirma.get(k);
+    if (primo) uscita.set(s.slug, primo.slug); else perFirma.set(k, s);
+  }
+  return uscita;
+}
+
 const raggruppati = (g) => ({ principali: raggruppa(g.principali), altri: raggruppa(g.altri) });
 
 /**

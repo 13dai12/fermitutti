@@ -123,6 +123,69 @@ export function titoloPagina(s) {
   return `Sciopero ${inf.breve} ${doveTesto(s)}, ${quando}`;
 }
 
+/** Testo accorciato a una parola intera, senza parentesi lasciate aperte né parole vuote in fondo («di», «e»...). */
+function accorciaEtichetta(testo, max) {
+  let t = String(testo ?? '').replace(/\s+/g, ' ').trim();
+  if (t.length > max) t = t.slice(0, max + 1).replace(/\s+\S*$/, '');
+  return t.replace(/\s*\([^)]*$/, '').replace(/[\s,;:–-]+$/, '')
+    .replace(/\s+(?:di|del|della|dello|dei|degli|delle|e|ed|a|al|alla|ai|in|per|con|da|su)$/i, '').trim();
+}
+
+/** Chi sciopera in poche parole, per distinguere due titoli: «Personale ENAV aeroporto Bari» -> «ENAV aeroporto Bari». */
+export function chiBreve(s, max = 40) {
+  const t = leggibile(s.categoria).replace(/^sciopero generale\s+/i, '')
+    .replace(/^personale\s+(?:(?:dipendente|addett[oaie])\s+)?(?:(?:al|alla|allo|ai|agli|alle|del|della|dello|dei|degli|delle|di)\s+|(?:all|dell)['’])?/i, '');
+  return accorciaEtichetta(t, max);
+}
+
+/** Il primo sindacato, senza le sigle di rappresentanza (OSR, RSA...), con «e altri» se sono di più. */
+export function sindacatoBreve(s, max = 40) {
+  const parti = String(s.sindacati ?? '').split('/')
+    .map((x) => x.replace(/\s+/g, ' ').trim().replace(/^(?:OSR|OSP|OST|RSA|RSU)\s+/i, '')).filter(Boolean);
+  if (!parti.length) return '';
+  const primo = accorciaEtichetta(parti[0], max);
+  return parti.length > 1 ? `${primo} e altri` : primo;
+}
+
+/**
+ * Etichette per le pagine di scioperi che altrimenti avrebbero lo stesso titolo (stesso settore, luogo e giorni: per
+ * esempio sei scioperi ENAV del 15 gennaio). Bing chiede un titolo diverso per ogni pagina.
+ * In ogni gruppo una pagina resta senza etichetta. Si sceglie prima quella che riguarda i trasporti, poi quella che non
+ * rimanda a un'altra (canonici), poi la prima per indirizzo. Le altre prendono la prima voce che le distingue:
+ * «esclusi i trasporti», chi sciopera in breve (non per gli scioperi generali), il sindacato, altrimenti il codice del Ministero.
+ * @param {Array} scioperi - scioperi del modello interno
+ * @param {(s: object) => string} titolo - il titolo della pagina senza etichetta, con «REVOCATO: » o «RINVIATO: » davanti
+ * @param {Map<string, string>} canonici - slug -> slug della pagina principale, per gli scioperi identici
+ * @returns {Map<string, string>} slug -> etichetta, solo per le pagine che ne hanno bisogno
+ */
+export function etichetteDistintive(scioperi, titolo, canonici = new Map()) {
+  const gruppi = new Map();
+  for (const s of scioperi) {
+    const k = titolo(s);
+    if (!gruppi.has(k)) gruppi.set(k, []);
+    gruppi.get(k).push(s);
+  }
+  const etichette = new Map();
+  for (const membri of gruppi.values()) {
+    if (membri.length < 2) continue;
+    const [principale, ...altri] = [...membri].sort((a, b) => Number(Boolean(a.esclude_trasporti)) - Number(Boolean(b.esclude_trasporti))
+      || Number(canonici.has(a.slug)) - Number(canonici.has(b.slug)) || a.slug.localeCompare(b.slug));
+    const usate = new Set();
+    for (const s of altri) {
+      const generale = s.settore_slug === 'generale' || s.settore_slug === 'piu-settori';
+      const candidate = [
+        s.esclude_trasporti && !principale.esclude_trasporti ? 'esclusi i trasporti' : '',
+        !generale && chiBreve(s) !== chiBreve(principale) ? chiBreve(s) : '',
+        sindacatoBreve(s) !== sindacatoBreve(principale) ? sindacatoBreve(s) : '',
+      ];
+      const scelta = candidate.find((x) => x && !usate.has(x)) || `codice ${s.id}`;
+      usate.add(scelta);
+      etichette.set(s.slug, scelta);
+    }
+  }
+  return etichette;
+}
+
 export function elencoSettoriTesto(slugs) {
   return slugs.map((x) => nomeBreve[x] || x).join(', ');
 }
