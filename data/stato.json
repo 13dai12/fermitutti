@@ -1,8 +1,8 @@
 {
- "ultima_verifica_riuscita": "2026-12-01T10:07:53.281Z",
- "ultimo_tentativo": "2026-12-01T10:07:53.281Z",
+ "ultima_verifica_riuscita": "2026-12-01T16:07:53.658Z",
+ "ultimo_tentativo": "2026-12-01T16:07:53.658Z",
  "ultima_modifica_dati": "2026-12-01T10:07:53.281Z",
- "ultima_pubblicazione": "2026-12-01T10:07:53.281Z",
+ "ultima_pubblicazione": "2026-12-01T16:07:53.658Z",
  "fonte_guasta_dal": null,
  "ultimo_errore": {
   "quando": "2026-11-21T12:47:29.150Z",
@@ -10,7 +10,7 @@
   "risolto_il": "2026-11-21T18:07:48.051Z"
  },
  "fonte_aggiornata_al": "01/12/2026",
- "impronta_feed": "9282d6dd86ec0f58",
+ "impronta_feed": "b6c0789a582a146b",
  "scioperi_in_archivio": 59,
  "scioperi_nel_feed": 35,
  "avvisi": []
