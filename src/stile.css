@@ -138,6 +138,19 @@ img, svg { max-width: 100%; }
 .scegli .nota { margin: 0; }
 .nota { font-size: .9rem; color: var(--testo-2); }
 
+/* Risposta diretta in alto: «C'è sciopero domani?». Barra rossa se c'è uno sciopero oggi o domani, verde se no. */
+.risposta { --barra-risposta: var(--ok); margin: .4rem 0 1rem; padding: .9rem 1rem .9rem 1.2rem; border-radius: var(--raggio); background: var(--superficie); border: 1px solid var(--bordo); box-shadow: inset 5px 0 0 var(--barra-risposta), var(--ombra); }
+.risposta-si { --barra-risposta: var(--accento); }
+.risposta h2 { margin: 0 0 .35rem; font-size: 1.15rem; }
+.risposta p { margin: 0; }
+.risposta p + p { margin-top: .5rem; }
+
+/* Domande frequenti in fondo alle pagine di zona */
+.faq h3 { font-size: 1.05rem; margin: 1.1rem 0 .35rem; }
+.faq p { margin: 0; }
+.elenco-prossimi { margin: 0; padding-left: 1.2rem; }
+.elenco-prossimi li + li { margin-top: .3rem; }
+
 /* Riepilogo: tre numeri grandi */
 .riepilogo { display: grid; gap: .5rem; grid-template-columns: repeat(3, 1fr); margin: 0 0 .5rem; }
 .riepilogo a { display: flex; flex-direction: column; gap: .15rem; padding: .7rem .8rem; border-radius: var(--raggio); background: var(--superficie); border: 1px solid var(--bordo); box-shadow: var(--ombra); text-decoration: none; color: var(--testo); }

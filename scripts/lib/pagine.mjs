@@ -1,8 +1,9 @@
 // Modelli delle pagine. Ogni valore variabile passa da e() o urlSicuro().
 import { e, urlSicuro, pagina } from './html.mjs';
-import { dataLunga, dataMedia, dataOraRoma, aggiungiGiorni } from './date.mjs';
+import { dataLunga, dataMedia, dataBreve, dataOraRoma, aggiungiGiorni } from './date.mjs';
 import { schedaModello, STATI, statoMostrato, testoProclamazioni } from '../../src/js/schede.mjs';
 import { costruisciElenchi, contaTesto } from '../../src/js/elenchi.mjs';
+import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from '../../src/js/risposta.mjs';
 import { titoloPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto } from './presenta.mjs';
 import { infoSettore } from './normalizza.mjs';
 import { cittaDaProvincia, cittaDellaRegione, regioneDaNome } from './luoghi.mjs';
@@ -143,6 +144,81 @@ function htmlBriciole(voci) {
   return `<nav class="percorso" aria-label="Sei qui"><ol>${voci.map(([testo, url]) => (url ? `<li><a href="${urlSicuro(url)}">${e(testo)}</a></li>` : `<li aria-current="page">${e(testo)}</li>`)).join('')}</ol></nav>`;
 }
 
+/**
+ * Riquadro con la risposta diretta a «c'è sciopero domani?»: è quello che cerca chi arriva da un motore di ricerca.
+ * Il browser lo rifà con gli stessi testi (src/js/risposta.mjs) se il giorno è cambiato o se si sceglie un'altra città.
+ */
+export function htmlRisposta(r, domanda) {
+  return `<section class="risposta ${r.oggi || r.domani || r.parziale ? 'risposta-si' : 'risposta-no'}" id="risposta" aria-labelledby="risposta-titolo">
+<h2 id="risposta-titolo">${e(domanda)}</h2>
+<p id="risposta-testo">${e(r.testo)}</p>
+<p id="risposta-link"${r.link ? '' : ' hidden'}>${r.link ? `<a href="${urlSicuro(r.link.url)}">${e(r.link.testo)}</a>` : ''}</p>
+</section>`;
+}
+
+/** Prossimi scioperi per giorno, con lo stesso testo dei dati strutturati (testoProssimi). Il browser lo rifà con nodoProssimi. */
+function htmlProssimi(gruppi, dove) {
+  if (!gruppi.length) return `<p id="faq-prossimi">${e(testoProssimi([], dove))}</p>`;
+  return `<ul id="faq-prossimi" class="elenco-prossimi">${gruppi.map((g) => `<li><strong>${e(g.etichetta)}</strong>: ${g.voci.map((v) => `<a href="${urlSicuro(v.url)}">${e(v.testo)}</a>${e(v.dopo)}`).join('; ')}.</li>`).join('')}</ul>`;
+}
+
+/**
+ * Le fasce garantite in poche frasi, dalle stesse voci del riquadro con le citazioni: orari solo se la fonte li scrive come
+ * garantiti, altrimenti la citazione testuale o il rimando agli avvisi (mai orari ricavati per differenza).
+ */
+export function riassuntoFasce(voci) {
+  return voci.map((v) => {
+    const t = testoFasce(v);
+    const avviso = v.origine === 'avviso' && v.avviso_del ? `avviso dell'azienda per lo sciopero di ${dataLunga(v.avviso_del)}` : null;
+    const nome = v.tipo === 'tpl' && !v.azienda.includes('(') ? `${v.azienda} (bus e tram)` : v.azienda;
+    if (t) return `${nome}: ${t}${avviso ? `, secondo l'${avviso}` : ''}.`;
+    if (v.fasce_testo) return `${nome}: ${avviso ? `nell'${avviso}` : 'nella fonte ufficiale'} si legge «${v.fasce_testo}»`;
+    if (v.tipo === 'tpl') return `${nome}: non abbiamo trovato le fasce su una pagina ufficiale, controlla gli avvisi dell'azienda.`;
+    return v.note || `${nome}: non abbiamo trovato le fasce su una pagina ufficiale.`;
+  }).join(' ');
+}
+
+const AVVERTENZA_FASCE = "Le fasce possono cambiare da sciopero a sciopero: fanno fede gli avvisi dell'azienda.";
+
+/** Due giorni vicini in breve: "3 e 4 dicembre", "30 novembre e 1 dicembre". */
+function dueGiorni(a, b) {
+  return a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)} e ${dataBreve(b)}` : `${dataBreve(a)} e ${dataBreve(b)}`;
+}
+
+/**
+ * Titolo di una pagina di zona o di settore. Con uno sciopero oggi o domani porta la data esatta, così un titolo rimasto
+ * qualche giorno nei risultati di ricerca non inganna nessuno. Senza scioperi fa una domanda e non afferma nulla:
+ * un «nessuno sciopero domani» rimasto vecchio nei risultati sarebbe pericoloso.
+ */
+export function titoloZona({ dove, r, oggi, conFasce, senza }) {
+  const qui = dove ? ` ${dove}` : '';
+  const domani = aggiungiGiorni(oggi, 1);
+  const coda = conFasce ? 'orari e fasce garantite' : 'orari e dettagli';
+  if (r.oggi && r.domani) return `Sciopero${qui} oggi e domani (${dueGiorni(oggi, domani)}): ${coda}`;
+  if (r.domani) return `Sciopero${qui} domani (${dataBreve(domani)}): ${coda}`;
+  if (r.oggi) return `Sciopero${qui} oggi (${dataBreve(oggi)}): ${coda}`;
+  return `Sciopero${qui} oggi e domani? ${senza}`;
+}
+
+/** Descrizione per i motori di ricerca: prima la risposta, poi cosa offre la pagina. Tagliata a una parola intera. */
+function descrizioneZona(r, coda) {
+  const t = `${r.testo} ${coda}`;
+  if (t.length <= 300) return t;
+  return `${t.slice(0, 297).replace(/\s+\S*$/, '')}…`;
+}
+
+/** Dati strutturati delle pagine di zona: percorso (BreadcrumbList) e domande frequenti (FAQPage), con i testi visibili nella pagina. */
+function jsonLdZona(ctx, percorso, briciole, faq) {
+  const base = ctx.sito.urlBase;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'BreadcrumbList', itemListElement: briciole.map(([nome, url], i) => ({ '@type': 'ListItem', position: i + 1, name: nome, item: `${base}${url || percorso}` })) },
+      { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.domanda, acceptedAnswer: { '@type': 'Answer', text: f.testo } })) },
+    ],
+  };
+}
+
 function aggiornatoTesto(ctx) {
   const t = ctx.stato.ultima_verifica_riuscita;
   // Senza "X minuti fa" aggiunto da JavaScript: allungherebbe il paragrafo dopo il caricamento e sposterebbe la pagina.
@@ -160,6 +236,7 @@ export function paginaHome(ctx) {
 <p class="sotto">Treni, aerei, bus e metro in tutta Italia, dal calendario ufficiale del Ministero dei Trasporti. ${aggiornatoTesto(ctx)}</p>
 </section>
 ${htmlSceltaLuogo(ctx)}
+${htmlRisposta(rispostaDomani(ctx.compatti, ctx.oggi), domandaPerLuogo())}
 ${htmlRiepilogo(elenchi.conteggi)}
 <div id="elenchi" data-giorni="7" data-oggi="${e(ctx.oggi)}">
 ${htmlElenchi(elenchi, ctx.oggi)}
@@ -326,20 +403,43 @@ function htmlFasceCitta(c) {
   return htmlFasce(gruppi, { titolo: `Fasce garantite a ${c.nome}`, intro: 'Durante uno sciopero alcuni servizi restano garantiti per legge in alcune fasce orarie. Ecco quelle pubblicate dalle aziende.' });
 }
 
-function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, fasceHtml, feed, briciole, descrizione, titolo, extra = '' }) {
+/**
+ * Pagina di una città, di una regione o di un settore. In alto la risposta a «c'è sciopero domani?», in fondo le domande
+ * frequenti: tutti i testi vengono dai dati e sono gli stessi dei dati strutturati (FAQPage).
+ * @param {object} p - dove: "a Verona", "in Veneto", "dei treni"; domanda: la domanda del riquadro; senza: la fine del titolo
+ *   quando oggi e domani non ci sono scioperi; conFasce: la pagina mostra le fasce garantite; faqProssimi: la domanda sui
+ *   prossimi scioperi; faqFasce: { domanda, testo } facoltativa; coda: la fine della descrizione.
+ */
+function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, fasceHtml, feed, briciole, extra = '', dove, domanda, senza, conFasce, faqProssimi, faqFasce = null, coda }) {
   const elenchi = costruisciElenchi(ctx.compatti, ctx.oggi, { zona, settori, giorniAvanti: 60 });
+  const r = rispostaDomani(ctx.compatti, ctx.oggi, { zona, settori, dove });
+  const prossimi = prossimiScioperi(ctx.compatti, ctx.oggi, { zona, settori });
+  const faq = [{ domanda, testo: r.testo }, { domanda: faqProssimi, testo: testoProssimi(prossimi, dove), html: htmlProssimi(prossimi, dove) }];
+  if (faqFasce) faq.push({ ...faqFasce, html: `<p>${e(faqFasce.testo)}</p>` });
+  // La prima domanda è il riquadro in alto: in fondo si ripetono solo le altre.
   const corpo = `${htmlBriciole(briciole)}
 <h1>${e(titoloH1)}</h1>
 <p class="sotto">${intro} ${aggiornatoTesto(ctx)}</p>
+${htmlRisposta(r, domanda)}
 ${htmlRiepilogo(elenchi.conteggi, 'più avanti')}
 <div id="elenchi" data-giorni="60" data-oggi="${e(ctx.oggi)}">
 ${htmlElenchi(elenchi, ctx.oggi)}
 </div>
 ${fasceHtml || ''}
+<section class="faq" aria-labelledby="faq-titolo">
+<h2 id="faq-titolo">Domande frequenti</h2>
+${faq.slice(1).map((f) => `<h3>${e(f.domanda)}</h3>\n${f.html}`).join('\n')}
+</section>
 ${htmlIscrizioneBreve(ctx, feed.nome, `${feed.titolo} nel tuo calendario: compaiono da soli e si aggiornano se vengono revocati.`)}
 ${extra}
 ${htmlPubblicita(ctx.aff)}`;
-  return pagina({ sito: ctx.sito, versione: ctx.versione, percorso, tipoPagina: 'zona', titolo, descrizione, corpo, attributi });
+  return pagina({
+    sito: ctx.sito, versione: ctx.versione, percorso, tipoPagina: 'zona', corpo,
+    titolo: titoloZona({ dove, r, oggi: ctx.oggi, conFasce, senza }),
+    descrizione: descrizioneZona(r, coda),
+    attributi: { ...attributi, dove },
+    jsonLd: jsonLdZona(ctx, percorso, briciole, faq),
+  });
 }
 
 export function paginaCitta(ctx, c) {
@@ -348,12 +448,21 @@ export function paginaCitta(ctx, c) {
   const extra = `<section aria-labelledby="vicine-titolo"><h2 id="vicine-titolo">Vicino a ${e(c.nome)}</h2>
 <ul class="griglia-link"><li><a href="/regione/${e(regione.slug)}/">Tutta la regione ${e(regione.nome)}</a></li>${altre.map((x) => `<li><a href="/citta/${e(x.slug)}/">${e(x.nome)}</a></li>`).join('')}</ul>
 <p><a href="/incorpora/">Metti i prossimi scioperi di ${e(c.nome)} sul sito della tua scuola o azienda</a></p></section>`;
+  const azienda = c.azienda_bus || null;
+  const tpl = tplPerCitta(c.nome);
+  const fasceBus = tpl.length ? riassuntoFasce(tpl) : `Per bus e tram di ${c.nome} non abbiamo ancora trovato una fonte ufficiale con le fasce.`;
+  const a = aCitta(c.nome);
   return paginaZona(ctx, {
     percorso: `/citta/${c.slug}/`,
-    titolo: `Scioperi a ${c.nome} oggi e domani: treni, bus, metro, aerei`,
-    titoloH1: `Scioperi a ${c.nome}`,
-    intro: `Scioperi che toccano ${e(c.nome)}: quelli locali, quelli della regione ${e(c.regione)} e quelli nazionali.`,
-    descrizione: `Scioperi a ${c.nome} oggi, domani e nei prossimi giorni: bus, tram, metro, treni e aerei. Fasce garantite e calendario da aggiungere al telefono, dai dati ufficiali.`,
+    dove: a,
+    domanda: domandaPerLuogo(a),
+    senza: `${azienda || 'Bus'}, treni e aerei`,
+    conFasce: true,
+    titoloH1: `Scioperi ${a} oggi e domani`,
+    intro: `Scioperi che toccano ${e(c.nome)}: quelli locali, quelli della regione ${e(c.regione)} e quelli nazionali, per ${azienda ? `bus e tram ${e(azienda)}` : 'bus e tram'}, treni e aerei.`,
+    coda: `Orari, fasce garantite ${azienda ? `di ${azienda} e dei treni` : 'dei treni'}, calendario per il telefono: dati ufficiali del Ministero dei Trasporti.`,
+    faqProssimi: `Quali sono i prossimi scioperi ${a}?`,
+    faqFasce: { domanda: `Quali sono le fasce garantite ${a} durante uno sciopero?`, testo: `${fasceBus} ${riassuntoFasce(ferroviariePer(c.regione))} ${AVVERTENZA_FASCE}` },
     zona: { tipo: 'citta', provincia: c.provincia, regione: c.regione },
     attributi: { 'zona-tipo': 'citta', 'zona-provincia': c.provincia, 'zona-regione': c.regione, 'zona-nome': c.nome },
     fasceHtml: htmlFasceCitta(c),
@@ -367,13 +476,19 @@ export function paginaRegione(ctx, r) {
   const citta = cittaDellaRegione(r);
   const extra = citta.length ? `<section aria-labelledby="citta-reg-titolo"><h2 id="citta-reg-titolo">Città della regione</h2>
 <ul class="griglia-link">${citta.map((x) => `<li><a href="/citta/${e(x.slug)}/">${e(x.nome)}</a></li>`).join('')}</ul></section>` : '';
-  const gruppi = [{ titolo: 'Treni regionali', voci: ferroviariePer(r.nome), aperto: true }];
+  const treni = ferroviariePer(r.nome);
+  const gruppi = [{ titolo: 'Treni regionali', voci: treni, aperto: true }];
   return paginaZona(ctx, {
     percorso: `/regione/${r.slug}/`,
-    titolo: `Scioperi in ${r.nome} oggi e domani`,
-    titoloH1: `Scioperi in ${r.nome}`,
+    dove: `in ${r.nome}`,
+    domanda: domandaPerLuogo(`in ${r.nome}`),
+    senza: 'Treni, bus e aerei',
+    conFasce: true,
+    titoloH1: `Scioperi in ${r.nome} oggi e domani`,
     intro: `Scioperi che toccano la regione ${e(r.nome)}: locali, regionali e nazionali.`,
-    descrizione: `Scioperi in ${r.nome} oggi, domani e nei prossimi giorni: treni, bus, metro, aerei e traghetti, dai dati ufficiali del Ministero.`,
+    coda: 'Orari, fasce garantite dei treni e calendario per il telefono: dati ufficiali del Ministero dei Trasporti.',
+    faqProssimi: `Quali sono i prossimi scioperi in ${r.nome}?`,
+    faqFasce: { domanda: `Quali treni sono garantiti in ${r.nome} durante uno sciopero?`, testo: `${riassuntoFasce(treni)} Per bus, tram e metro le fasce cambiano da città a città: le trovi nelle pagine delle città. ${AVVERTENZA_FASCE}` },
     zona: { tipo: 'regione', regione: r.nome },
     attributi: { 'zona-tipo': 'regione', 'zona-regione': r.nome, 'zona-nome': r.nome },
     fasceHtml: htmlFasce(gruppi, { titolo: `Fasce garantite in ${r.nome}`, intro: 'Per bus, tram e metro le fasce cambiano da città a città: le trovi nelle pagine delle città.' }),
@@ -389,12 +504,21 @@ export function paginaSettore(ctx, st) {
     { titolo: 'Treni regionali con regole proprie', voci: TUTTE_FASCE.filter((v) => v.tipo === 'ferroviario' && v.mostra !== false && v.ambito !== 'nazionale'), aperto: true }];
   if (st.slug === 'aerei') gruppi = [{ titolo: 'Aerei', voci: aeree(), aperto: true }];
   if (st.slug === 'bus-metro') gruppi = [{ titolo: 'Città per città', voci: tplTutte(), aperto: false }];
+  const conFasce = gruppi.some((g) => g.voci.length);
+  let faqFasce = null;
+  if (st.slug === 'treni') faqFasce = { domanda: 'Quali treni sono garantiti durante uno sciopero?', testo: `${riassuntoFasce(ferroviariePer(null))} Alcune regioni hanno regole proprie, per esempio Trenord in Lombardia: le trovi qui sopra. ${AVVERTENZA_FASCE}` };
+  if (st.slug === 'aerei') faqFasce = { domanda: 'Quali voli sono garantiti durante uno sciopero?', testo: `${riassuntoFasce(aeree())} ${AVVERTENZA_FASCE}` };
   return paginaZona(ctx, {
     percorso: `/settore/${st.slug}/`,
-    titolo: `Scioperi ${st.breve} oggi e domani`,
-    titoloH1: `Scioperi: ${st.nome.toLowerCase()}`,
+    dove: st.di,
+    domanda: `C'è sciopero ${st.di} domani?`,
+    senza: conFasce ? 'Calendario e fasce garantite' : 'Calendario e orari',
+    conFasce,
+    titoloH1: `${st.titolo} oggi e domani`,
     intro: `${e(st.descrizione)} Sono inclusi anche gli scioperi generali e di più settori che lo riguardano.`,
-    descrizione: `Scioperi ${st.breve} in Italia oggi, domani e nei prossimi giorni, con fasce garantite e calendario, dai dati ufficiali del Ministero.`,
+    coda: `Orari${conFasce ? ', fasce garantite' : ''} e calendario per il telefono: dati ufficiali del Ministero dei Trasporti.`,
+    faqProssimi: `Quali sono i prossimi ${st.titolo.toLowerCase()}?`,
+    faqFasce,
     zona: null,
     settori: [st.slug],
     attributi: { settore: st.slug },

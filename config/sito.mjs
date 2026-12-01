@@ -29,4 +29,9 @@ export default {
   // si attivano nel pannello di Cloudflare e qui si mette true, così il sito permette lo script di Cloudflare
   // e la pagina della privacy lo dichiara.
   statisticheCloudflare: false,
+
+  // Chiave IndexNow: con questa il sito avvisa Bing e gli altri motori che usano IndexNow quando una pagina cambia
+  // (scripts/indexnow.mjs, avviato da GitHub a ogni invio). Non è un segreto: la build la pubblica in /<chiave>.txt,
+  // dove i motori la leggono per verificare che gli avvisi arrivino davvero dal sito. Vuota = nessun avviso.
+  indexNow: 'c93f88293131bdc91a8e0b5acad3bb94',
 };

@@ -16,7 +16,7 @@ import configAffiliati from '../config/affiliati.mjs';
 import { oggiRoma, dataLunga } from './lib/date.mjs';
 import { CITTA, REGIONI } from './lib/luoghi.mjs';
 import { titoloScheda } from './lib/presenta.mjs';
-import { validaFasce, perAssistente, TUTTE as FASCE } from './lib/fasce.mjs';
+import { validaFasce, validaAziendeCitta, perAssistente, TUTTE as FASCE } from './lib/fasce.mjs';
 import { preparaAffiliati } from './lib/affiliati.mjs';
 import { evento, calendario } from './lib/ics.mjs';
 import { toccaZona, toccaSettore, perPasseggeri } from '../src/js/filtri.mjs';
@@ -24,6 +24,7 @@ import { validaArchivio } from './lib/valida-archivio.mjs';
 import { creaContesto, testiEvento, datiAnteprima } from './lib/contesto.mjs';
 import * as P from './lib/pagine.mjs';
 import { jsSenzaCommenti, cssSenzaCommenti } from './lib/compatta.mjs';
+import { improntaCommit } from './lib/indexnow.mjs';
 
 export { validaArchivio };
 
@@ -65,6 +66,12 @@ export function titolareDaAmbiente(sito, ambiente = process.env) {
   return sito;
 }
 
+/** La chiave IndexNow ha da 8 a 128 caratteri tra lettere, cifre e trattini (regole del protocollo): diventa un nome di file. */
+export function chiaveIndexNow(chiave) {
+  if (typeof chiave !== 'string' || !/^[a-zA-Z0-9-]{8,128}$/.test(chiave)) throw new Error('indexNow in config/sito.mjs non valida: da 8 a 128 lettere, cifre o trattini.');
+  return chiave;
+}
+
 function hash(testo) { return createHash('sha256').update(testo).digest('hex').slice(0, 10); }
 
 /**
@@ -93,6 +100,7 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   // Il codice AdSense va nella testata di ogni pagina (meta tag di verifica), che riceve solo l'oggetto del sito.
   sito.adsense = aff.adsense;
   validaFasce();
+  validaAziendeCitta();
   const archivio = leggiJson(join(dataDir, 'scioperi.json'));
   validaArchivio(archivio);
   const stato = existsSync(join(dataDir, 'stato.json')) ? leggiJson(join(dataDir, 'stato.json')) : {};
@@ -163,6 +171,8 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   // Gli archivi del web non copiano la pagina Privacy, che contiene il nome del titolare. Google invece deve poterla
   // leggere per vedere il noindex, quindi il gruppo «*» non la blocca.
   scrivi(join(uscita, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /widget/\n\nUser-agent: ia_archiver\nUser-agent: archive.org_bot\nDisallow: /widget/\nDisallow: /privacy/\n\nSitemap: ${sito.urlBase}/sitemap.xml\n`);
+  // Chiave IndexNow (vedi config/sito.mjs e scripts/indexnow.mjs): i motori leggono questo file per verificare gli avvisi.
+  if (sito.indexNow) scrivi(join(uscita, `${chiaveIndexNow(sito.indexNow)}.txt`), sito.indexNow);
   // ads.txt dice chi può vendere gli spazi del sito: solo l'account AdSense del titolare, nel formato indicato da Google.
   if (aff.adsense) scrivi(join(uscita, 'ads.txt'), `google.com, ${aff.adsense.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n`);
   const scadenza = new Date(Date.parse(`${oggi}T00:00:00Z`) + 180 * 86400000).toISOString().replace(/\.\d{3}Z$/, '.000Z');
@@ -176,6 +186,7 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
     ultimo_tentativo: stato.ultimo_tentativo ?? null,
     fonte_guasta_dal: stato.fonte_guasta_dal ?? null,
     fonte_aggiornata_al: stato.fonte_aggiornata_al ?? null,
+    impronta_commit: improntaCommit(ambiente.CF_PAGES_COMMIT_SHA),
     ore_avviso: sito.oreAvvisoDatiVecchi,
     costruito_il: new Date().toISOString(),
     oggi_build: oggi,

@@ -1,0 +1,35 @@
+# Avvisa Bing e gli altri motori che usano IndexNow quando il sito pubblicato cambia (Google non usa IndexNow: gli basta
+# la sitemap). Parte a ogni invio su main, compresi i dati del computer in Italia: scripts/indexnow.mjs sceglie le pagine
+# cambiate davvero, aspetta che Cloudflare le pubblichi e le manda. Avviato a mano, manda tutte le pagine della sitemap.
+# Sicurezza: solo lettura, nessun segreto (la chiave IndexNow è pubblica per definizione), nessuna dipendenza npm.
+name: Avvisa i motori di ricerca
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  avvisa:
+    name: Segnala a IndexNow le pagine cambiate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Scarica il repository con la storia
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepara Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Segnala le pagine cambiate
+        env:
+          PRIMA: ${{ github.event.before }}
+          DOPO: ${{ github.sha }}
+        run: node scripts/indexnow.mjs

@@ -2,7 +2,7 @@
 
 Questo file è la memoria del progetto. Contiene una voce per ogni decisione o lezione, sempre con il perché. Va letto all'inizio di ogni sessione di lavoro. Le voci esistenti si aggiornano: non si duplicano.
 
-Ultimo aggiornamento: 20 novembre 2026. La guida per il proprietario è `DEPLOY.md`; tutto il resto, sicurezza compresa, è qui.
+Ultimo aggiornamento: 1 dicembre 2026. La guida per il proprietario è `DEPLOY.md`; tutto il resto, sicurezza compresa, è qui.
 
 ## Comandi e struttura
 
@@ -20,6 +20,7 @@ Serve Node.js 22 o più recente.
 | `npm run verifica-online -- fermitutti.com` | Controlli dopo la pubblicazione: HTTPS, intestazioni, DNS, calendari |
 | `npm run stato` | Sul computer in Italia: come sta l'aggiornamento automatico, in parole semplici e con cosa fare |
 | `npm run controlla-fonti` | Link alle fonti delle fasce garantite che non funzionano più e fasce prese da avvisi vecchi |
+| `PRIMA=<commit> npm run indexnow -- --prova` | Quali pagine verrebbero segnalate a Bing (IndexNow) per i cambi da quel commit, senza mandare nulla |
 
 | Cartella o file | Contenuto |
 |---|---|
@@ -29,10 +30,11 @@ Serve Node.js 22 o più recente.
 | `scripts/aggiorna.mjs` | Aggiornamento dei dati, senza dipendenze esterne, e sorveglianza da GitHub |
 | `scripts/aggiorna-italia.sh` | Lo script che il timer del computer in Italia avvia ogni 30 minuti |
 | `scripts/build.mjs`, `scripts/lib/` | Generazione del sito: pagine, calendari, immagini, file serviti senza commenti |
+| `scripts/indexnow.mjs`, `scripts/lib/indexnow.mjs` | Avviso a Bing e agli altri motori IndexNow delle pagine cambiate, avviato da GitHub a ogni invio |
 | `src/` | CSS, intestazioni (`_headers`), caratteri e JavaScript del browser (`src/js/`, condiviso con la build) |
 | `functions/api/stato.js` | L'unica funzione di Cloudflare: passa al browser l'ora dell'ultimo controllo, presa dall'etichetta `stato` su GitHub |
 | `test/` | Prove automatiche (`node --test`) |
-| `.github/workflows/` | Sorveglianza dell'aggiornamento, verifica del codice, controllo online |
+| `.github/workflows/` | Sorveglianza dell'aggiornamento, verifica del codice, controllo online, avviso IndexNow |
 
 I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (licenza CC BY 3.0 IT), rielaborati. Il sito non è ufficiale.
 
@@ -172,7 +174,7 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
 - **Perché:** è corretto anche se una build salta, e non provoca spostamenti della pagina, che peggiorerebbero l'esperienza e il punteggio di Lighthouse.
 
 ### Logica condivisa tra build e browser
-- **Decisione:** `src/js/{date,filtri,schede,elenchi,assistente}.mjs` non usano né il DOM né il file system. La build li importa per l'HTML statico; il browser li usa per ridisegnare. La build li copia in `public/js/` come `.js`, aggiungendo la versione agli import.
+- **Decisione:** `src/js/{date,filtri,schede,elenchi,risposta,assistente}.mjs` non usano né il DOM né il file system. La build li importa per l'HTML statico; il browser li usa per ridisegnare. La build li copia in `public/js/` come `.js`, aggiungendo la versione agli import.
 - **Perché:** stesse regole e stessi testi in tutti e due i casi; un solo posto da correggere.
 
 ### Lavoro con permesso di scrittura senza dipendenze
@@ -208,6 +210,40 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
 ### Pagine e SEO
 - **Decisione:** una pagina per ogni sciopero (`/sciopero/AAAA-MM-GG-settore-zona-azienda/`), per ogni città (54) e regione (20), per ogni settore. Gli scioperi conclusi restano 60 giorni con `noindex`, così i link condivisi non si rompono, e poi vengono tolti. Dati strutturati schema.org `Event`, con `EventCancelled` e `EventRescheduled`. Un rinvio porta sempre `previousStartDate`, come chiede Google. Nel rinvio con nuovo codice l'evento rinviato è la pagina nuova, mentre la vecchia resta senza `Event`, per non avere un doppione (avviso di Search Console del 29/11/2026). Sitemap senza scioperi passati.
 - **Perché:** ogni pagina ha dati veri: scioperi della zona, fasce ufficiali, calendario. Niente testo riempitivo.
+
+### Risposta diretta, titoli e domande frequenti (1 dicembre 2026)
+- **Richiesta:** il proprietario ha girato i consigli di Meta AI per salire su Google con «sciopero [città] domani» e per farsi trovare da Bing.
+- **Decisione** (`src/js/risposta.mjs`, condiviso tra build e browser):
+  - in alto nella home e nelle pagine di città, regioni e settori c'è il riquadro «C'è sciopero domani a …?». Risponde in una frase «Sì», «No» o «In parte», sempre con la data esatta: gli scioperi di domani e di oggi, revoche e rinvii di domani, il prossimo sciopero con il link. Il browser lo rifà quando la pagina è di un giorno prima, o quando nella home si sceglie una città;
+  - con uno sciopero oggi o domani il titolo è «Sciopero a Verona domani (4 dicembre): orari e fasce garantite». Senza scioperi è una domanda: «Sciopero a Verona oggi e domani? ATV, treni e aerei»;
+  - mai «nessuno sciopero» nel titolo, perché un titolo resta nei risultati di Google per giorni e un «no» vecchio farebbe perdere un treno. La data esatta rende innocuo un titolo vecchio. La descrizione comincia con la risposta;
+  - H1 «Scioperi a Verona oggi e domani» («ad Ancona», «ad Aosta»). Per i settori le frasi stanno in `data/settori.json` (`di`, `titolo`);
+  - in fondo alle pagine ci sono le «Domande frequenti»: i prossimi scioperi, per giorno ufficiale, e le fasce garantite in poche frasi. Le fasce vengono dalle stesse voci delle citazioni: orari solo se la fonte li scrive, altrimenti la citazione o il rimando agli avvisi;
+  - dati strutturati `FAQPage` e `BreadcrumbList` con gli stessi testi visibili nella pagina, e una prova lo controlla;
+  - il nome dell'azienda dei bus va nei titoli (`azienda_bus` in `data/luoghi.json`, 38 città). `validaAziendeCitta` ferma la build se il nome non è quello di un'azienda della stessa città già presente in `data/fasce_garanzia.json` con una fonte ufficiale.
+- **Giorni «in parte»:** il Ministero dà un solo giorno di inizio per tutto lo sciopero (`giorno_da`), senza dire quale settore anticipa. Per esempio lo sciopero generale del 4/12/2026 comincia il 3 alle 21 per i treni e alle 22 per le autostrade, mentre gli aerei scioperano solo il 4. Un giorno toccato solo da un anticipo o da una coda non è mai «Sì» e non va nel titolo: la risposta dice «In parte» e rimanda agli orari.
+- **Consigli di Meta AI scartati, e perché:**
+  - indirizzi `/scioperi/[città]/` e `/sciopero-[città]--treni-bus/`. Le pagine sono `/citta/[città]/` e sono già indicizzate: cambiarle avrebbe fatto perdere per settimane quello che Google ha già imparato, per un guadagno minimo. In più, indirizzi senza data si sarebbero scontrati tra scioperi della stessa città;
+  - «Restano garantiti bus … fascia 6-9 e 12-15 e treni Trenitalia» quando non c'è sciopero. Senza sciopero non c'è nessuna fascia da garantire, perché circola tutto, e per molte città le fasce non sono note o vengono da avvisi vecchi. Una prova controlla che la risposta non parli mai di servizi garantiti;
+  - «Nessuno sciopero a [Città] domani» nel titolo: vedi sopra;
+  - la data di domani sempre nel titolo: cambierebbe ogni notte anche senza notizie;
+  - `FAQPage`: Google non mostra più i risultati FAQ dal 7 maggio 2026, come dice il registro delle modifiche di Search Central (maggio e giugno 2026). I dati strutturati restano perché non costano nulla e possono servire a Bing e agli altri motori. Il valore vero però è il testo visibile, con le domande scritte come le scrive la gente.
+- **Correzioni collegate:**
+  - i conteggi «N scioperi domani» e l'assistente contavano uno sciopero rinviato con lo stesso codice anche nel giorno da cui era stato spostato. Ora c'è `attivoTra` in `src/js/filtri.mjs`;
+  - nelle pagine dei settori merci e servizi ferroviari, gli scioperi di quel settore sono schede principali invece di stare tra gli «altri scioperi»: sono proprio quelli che cerca chi apre la pagina.
+
+### Bing e IndexNow (1 dicembre 2026)
+- **Situazione:** il 1/12/2026 Bing non aveva nessuna pagina del sito: la ricerca `site:fermitutti.com` dava solo risultati estranei. Eppure robots.txt permette tutto a tutti, tranne `/widget/`. Su Google invece il sito ha già impressioni e clic (dati di Search Console riferiti dal proprietario il 21/11).
+- **Decisione:** IndexNow, il protocollo con cui Bing, Yandex, Seznam, Naver e Yep ricevono gli indirizzi cambiati (Google non lo usa). Il workflow «Avvisa i motori di ricerca» (`.github/workflows/indexnow.yml`) parte a ogni invio su main e avvia `scripts/indexnow.mjs`:
+  - con un cambio di codice, o di fasce, luoghi e settori, segnala tutte le pagine della sitemap;
+  - con soli dati segnala solo le pagine il cui contenuto è cambiato davvero (`firmaZona` in `scripts/lib/indexnow.mjs`: stessi scioperi negli stessi posti, senza contare le date relative), più le pagine degli scioperi nuovi, cambiati, appena finiti o tolti. Una notte tranquilla segnala 4 o 5 pagine; un controllo senza novità, nessuna;
+  - prima di segnalare aspetta, al massimo 12 minuti, che Cloudflare abbia pubblicato quel commit. Per saperlo la build scrive in `/dati/stato.json` l'impronta `impronta_commit` (SHA-256 del commit, 16 cifre). Non scrive il commit stesso, che porterebbe al repository: il sito non lo nomina, per scelta del proprietario;
+  - la chiave sta in `config/sito.mjs` (`indexNow`) e la build la pubblica in `/<chiave>.txt`. Non è un segreto: serve ai motori per verificare che gli avvisi vengano dal sito;
+  - avviato a mano da GitHub (Actions › Avvisa i motori di ricerca › Run workflow), segnala tutte le pagine della sitemap;
+  - errori di rete e risposte 429 o 5xx sono solo avvisi. Le risposte 400, 403 e 422 fanno fallire il lavoro, perché vanno corrette.
+- **Perché non Crawler Hints di Cloudflare:** decide da solo in base alla cache, non è chiaro se funzioni con Pages e non si vede che cosa manda. Il workflow invece si legge nei registri di GitHub ed è coperto da prove (`test/indexnow.test.mjs`).
+- **Sicurezza:** sola lettura, nessun segreto, nessuna dipendenza npm, valori passati con variabili d'ambiente. Le regole di `test/workflow.test.mjs` valgono anche per questo workflow.
+- **Resta al proprietario:** Bing Webmaster Tools, cioè import da Search Console, sitemap e richiesta di indicizzazione. Vedi `DEPLOY.md`, passo 16.
 
 ### Aspetto (rifatto il 12 novembre 2026)
 - **Colori di stato con un significato:** rosso = sciopero confermato, ambra = rinviato, verde = revocato, grigio = concluso o tolto. Prima «Confermato» era verde, cioè sembrava una buona notizia. Gli stessi colori valgono per le schede, la pagina dello sciopero, le immagini di anteprima e il widget.

@@ -16,7 +16,8 @@
     "test": "node --test \"test/**/*.test.mjs\"",
     "servi": "node scripts/servi.mjs",
     "screenshot": "node scripts/screenshot.mjs",
-    "verifica-online": "node scripts/verifica-online.mjs"
+    "verifica-online": "node scripts/verifica-online.mjs",
+    "indexnow": "node scripts/indexnow.mjs"
   },
   "dependencies": {
     "@resvg/resvg-wasm": "2.6.2"

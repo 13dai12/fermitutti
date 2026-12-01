@@ -39,6 +39,24 @@ export function validaFasce(voci = dati.fasce) {
   return true;
 }
 
+/**
+ * Il nome dell'azienda che compare nei titoli delle città (azienda_bus in data/luoghi.json) deve essere quello di
+ * un'azienda di bus e tram della stessa città raccolta in data/fasce_garanzia.json, con la sua fonte ufficiale:
+ * nessun nome inventato. Lancia un errore leggibile.
+ */
+export function validaAziendeCitta(voci = dati.fasce, citta = CITTA) {
+  const parole = (t) => ` ${String(t).replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+  const errori = [];
+  for (const c of citta) {
+    if (c.azienda_bus === undefined) continue;
+    const ok = typeof c.azienda_bus === 'string' && /^[\p{L}\d ]{2,30}$/u.test(c.azienda_bus)
+      && voci.some((v) => v.tipo === 'tpl' && v.citta === c.nome && v.mostra !== false && parole(v.azienda).includes(parole(c.azienda_bus)));
+    if (!ok) errori.push(`${c.nome}: azienda_bus non corrisponde a un'azienda di bus della città in data/fasce_garanzia.json`);
+  }
+  if (errori.length) throw new Error(`data/luoghi.json non valido:\n- ${errori.join('\n- ')}`);
+  return true;
+}
+
 export const TUTTE = dati.fasce;
 
 function oraLeggibile(o) {

@@ -2,6 +2,7 @@
 // I dati arrivano da /dati/*.json (stesso sito). Le preferenze restano in localStorage.
 import { oggiRoma, dataMedia, dataOraRoma } from './date.mjs';
 import { costruisciElenchi } from './elenchi.mjs';
+import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from './risposta.mjs';
 import { schedaModello, testoProclamazioni } from './schede.mjs';
 import { hrefSicuro } from './filtri.mjs';
 import { controlloRecente } from './stato.mjs';
@@ -181,6 +182,40 @@ function aggiornaRiepilogo(conteggi) {
   });
 }
 
+/** I prossimi scioperi in fondo alle pagine di zona: stessa struttura di htmlProssimi in scripts/lib/pagine.mjs. */
+function nodoProssimi(gruppi, dove) {
+  if (!gruppi.length) return el('p', { id: 'faq-prossimi' }, testoProssimi([], dove));
+  return el('ul', { id: 'faq-prossimi', class: 'elenco-prossimi' }, gruppi.map((g) => el('li', null,
+    el('strong', null, g.etichetta), ': ',
+    g.voci.flatMap((v, i) => [i ? '; ' : null, el('a', { href: v.url }, v.testo), v.dopo || null]), '.')));
+}
+
+/** Riquadro «C'è sciopero domani?» e prossimi scioperi, rifatti con gli stessi testi della build (src/js/risposta.mjs). */
+function aggiornaRisposta(scioperiCompatti, oggi, { zona, settori, dove, domanda }) {
+  const box = document.getElementById('risposta');
+  if (box) {
+    const r = rispostaDomani(scioperiCompatti, oggi, { zona, settori, dove });
+    box.className = `risposta ${r.oggi || r.domani || r.parziale ? 'risposta-si' : 'risposta-no'}`;
+    const titolo = document.getElementById('risposta-titolo');
+    if (titolo && domanda) titolo.textContent = domanda;
+    const testo = document.getElementById('risposta-testo');
+    if (testo) testo.textContent = r.testo;
+    const link = document.getElementById('risposta-link');
+    if (link) {
+      link.replaceChildren(...(r.link ? [el('a', { href: r.link.url }, r.link.testo)] : []));
+      link.hidden = !r.link;
+    }
+  }
+  const prossimi = document.getElementById('faq-prossimi');
+  if (prossimi) prossimi.replaceWith(nodoProssimi(prossimiScioperi(scioperiCompatti, oggi, { zona, settori }), dove));
+}
+
+/** "a Milano", "in Lombardia" oppure "" (tutta Italia). */
+function doveDi(zona) {
+  if (!zona || !zona.nome) return '';
+  return zona.tipo === 'citta' ? aCitta(zona.nome) : `in ${zona.nome}`;
+}
+
 function zonaDaOpzione(opt) {
   if (!opt || !opt.value) return null;
   if (opt.dataset.tipo === 'citta') return { tipo: 'citta', provincia: opt.dataset.provincia, regione: opt.dataset.regione, nome: opt.dataset.nome };
@@ -188,7 +223,7 @@ function zonaDaOpzione(opt) {
   return null;
 }
 
-async function ridisegna({ zona = null, settori = null, forza = false } = {}) {
+async function ridisegna({ zona = null, settori = null, forza = false, dove = '', domanda = null } = {}) {
   const contenitore = document.getElementById('elenchi');
   if (!contenitore) return;
   const oggi = oggiRoma();
@@ -199,6 +234,7 @@ async function ridisegna({ zona = null, settori = null, forza = false } = {}) {
   const giorni = Number(contenitore.dataset.giorni) || 7;
   const elenchi = costruisciElenchi(dati.scioperi, oggi, { zona, settori, giorniAvanti: giorni });
   disegnaElenchi(contenitore, elenchi, oggi);
+  aggiornaRisposta(dati.scioperi, oggi, { zona, settori, dove, domanda });
   // Segnale per chi controlla la pagina (anche le prove con il browser): quale zona è disegnata adesso.
   contenitore.dataset.vista = zona ? (zona.nome || '') : 'tutta Italia';
   aggiornaRiepilogo(elenchi.conteggi);
@@ -214,7 +250,8 @@ function avviaHome() {
   const applica = (forza) => {
     const opt = sel.options[sel.selectedIndex];
     const zona = zonaDaOpzione(opt);
-    ridisegna({ zona, forza });
+    const dove = doveDi(zona);
+    ridisegna({ zona, forza, dove, domanda: domandaPerLuogo(dove) });
   };
   sel.addEventListener('change', () => { memoria('luogo', sel.value || null); applica(true); });
   applica(Boolean(sel.value));
@@ -227,7 +264,7 @@ function avviaZona() {
   else if (b.zonaTipo === 'regione') zona = { tipo: 'regione', regione: b.zonaRegione };
   const settori = b.settore ? [b.settore] : null;
   // Le pagine di zona contengono già i dati della zona: si ridisegna solo se la data è cambiata.
-  scioperi().then((dati) => { if (dati.stato.oggi_build !== oggiRoma()) ridisegna({ zona, settori, forza: true }); }).catch(() => {});
+  scioperi().then((dati) => { if (dati.stato.oggi_build !== oggiRoma()) ridisegna({ zona, settori, forza: true, dove: b.dove || '' }); }).catch(() => {});
 }
 
 // ---------- calendario e widget ----------

@@ -7,7 +7,7 @@ const cartella = new URL('../.github/workflows/', import.meta.url);
 const workflow = readdirSync(cartella).filter((f) => f.endsWith('.yml')).map((f) => ({ nome: f, testo: readFileSync(new URL(f, cartella), 'utf8') }));
 
 test('ci sono i workflow attesi', () => {
-  assert.deepEqual(workflow.map((w) => w.nome).sort(), ['aggiorna.yml', 'controllo-online.yml', 'verifica.yml']);
+  assert.deepEqual(workflow.map((w) => w.nome).sort(), ['aggiorna.yml', 'controllo-online.yml', 'indexnow.yml', 'verifica.yml']);
 });
 
 for (const { nome, testo } of workflow) {
@@ -54,6 +54,14 @@ test('il lavoro con permesso di scrittura non installa dipendenze npm', () => {
   const prova = t.slice(t.indexOf('  prova-build:'), t.indexOf('  segnala:'));
   assert.match(prova, /contents: read/);
   assert.match(prova, /npm ci --omit=dev --ignore-scripts/);
+});
+
+test('l\'avviso a IndexNow legge soltanto: nessun permesso di scrittura, nessun segreto, nessuna dipendenza npm', () => {
+  const t = workflow.find((w) => w.nome === 'indexnow.yml').testo;
+  assert.match(t, /contents: read/);
+  assert.doesNotMatch(t, /: write|secrets\.|npm (ci|install)|npx /);
+  assert.match(t, /run: node scripts\/indexnow\.mjs/);
+  assert.match(t, /PRIMA: \$\{\{ github\.event\.before \}\}/, 'i valori passano dalle variabili d\'ambiente');
 });
 
 test('Dependabot controlla npm e le azioni di GitHub', () => {

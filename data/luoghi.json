@@ -1,5 +1,5 @@
 {
- "_commento": "Regioni e città principali. 'provincia' è il nome della provincia usato dal Ministero; 'alias' sono varianti del nome (almeno 3 lettere) usate dall'assistente e per abbinare i dati.",
+ "_commento": "Regioni e città principali. 'provincia' è il nome della provincia usato dal Ministero; 'alias' sono varianti del nome (almeno 3 lettere) usate dall'assistente e per abbinare i dati. 'azienda_bus' è il nome dell'azienda di bus e tram della città, solo se compare in data/fasce_garanzia.json con una fonte ufficiale: va nei titoli delle pagine.",
  "regioni": [
   {
    "nome": "Abruzzo",
@@ -129,6 +129,7 @@
    "slug": "roma",
    "provincia": "Roma",
    "regione": "Lazio",
+   "azienda_bus": "ATAC",
    "alias": []
   },
   {
@@ -136,6 +137,7 @@
    "slug": "milano",
    "provincia": "Milano",
    "regione": "Lombardia",
+   "azienda_bus": "ATM",
    "alias": []
   },
   {
@@ -143,6 +145,7 @@
    "slug": "napoli",
    "provincia": "Napoli",
    "regione": "Campania",
+   "azienda_bus": "ANM",
    "alias": []
   },
   {
@@ -150,6 +153,7 @@
    "slug": "torino",
    "provincia": "Torino",
    "regione": "Piemonte",
+   "azienda_bus": "GTT",
    "alias": []
   },
   {
@@ -157,6 +161,7 @@
    "slug": "palermo",
    "provincia": "Palermo",
    "regione": "Sicilia",
+   "azienda_bus": "AMAT",
    "alias": []
   },
   {
@@ -164,6 +169,7 @@
    "slug": "genova",
    "provincia": "Genova",
    "regione": "Liguria",
+   "azienda_bus": "AMT",
    "alias": []
   },
   {
@@ -171,6 +177,7 @@
    "slug": "bologna",
    "provincia": "Bologna",
    "regione": "Emilia-Romagna",
+   "azienda_bus": "TPER",
    "alias": []
   },
   {
@@ -178,6 +185,7 @@
    "slug": "firenze",
    "provincia": "Firenze",
    "regione": "Toscana",
+   "azienda_bus": "Autolinee Toscane",
    "alias": []
   },
   {
@@ -185,6 +193,7 @@
    "slug": "bari",
    "provincia": "Bari",
    "regione": "Puglia",
+   "azienda_bus": "AMTAB",
    "alias": []
   },
   {
@@ -192,6 +201,7 @@
    "slug": "catania",
    "provincia": "Catania",
    "regione": "Sicilia",
+   "azienda_bus": "AMTS",
    "alias": []
   },
   {
@@ -199,6 +209,7 @@
    "slug": "venezia",
    "provincia": "Venezia",
    "regione": "Veneto",
+   "azienda_bus": "ACTV",
    "alias": [
     "mestre"
    ]
@@ -208,6 +219,7 @@
    "slug": "verona",
    "provincia": "Verona",
    "regione": "Veneto",
+   "azienda_bus": "ATV",
    "alias": []
   },
   {
@@ -215,6 +227,7 @@
    "slug": "messina",
    "provincia": "Messina",
    "regione": "Sicilia",
+   "azienda_bus": "ATM",
    "alias": []
   },
   {
@@ -222,6 +235,7 @@
    "slug": "padova",
    "provincia": "Padova",
    "regione": "Veneto",
+   "azienda_bus": "Busitalia",
    "alias": []
   },
   {
@@ -229,6 +243,7 @@
    "slug": "trieste",
    "provincia": "Trieste",
    "regione": "Friuli-Venezia Giulia",
+   "azienda_bus": "Trieste Trasporti",
    "alias": []
   },
   {
@@ -236,6 +251,7 @@
    "slug": "brescia",
    "provincia": "Brescia",
    "regione": "Lombardia",
+   "azienda_bus": "Brescia Mobilità",
    "alias": []
   },
   {
@@ -243,6 +259,7 @@
    "slug": "taranto",
    "provincia": "Taranto",
    "regione": "Puglia",
+   "azienda_bus": "Kyma",
    "alias": []
   },
   {
@@ -250,6 +267,7 @@
    "slug": "parma",
    "provincia": "Parma",
    "regione": "Emilia-Romagna",
+   "azienda_bus": "TEP",
    "alias": []
   },
   {
@@ -264,6 +282,7 @@
    "slug": "modena",
    "provincia": "Modena",
    "regione": "Emilia-Romagna",
+   "azienda_bus": "SETA",
    "alias": []
   },
   {
@@ -280,6 +299,7 @@
    "slug": "reggio-emilia",
    "provincia": "Reggio Emilia",
    "regione": "Emilia-Romagna",
+   "azienda_bus": "SETA",
    "alias": [
     "reggio nell'emilia",
     "reggio nell emilia"
@@ -290,6 +310,7 @@
    "slug": "perugia",
    "provincia": "Perugia",
    "regione": "Umbria",
+   "azienda_bus": "Busitalia",
    "alias": []
   },
   {
@@ -297,6 +318,7 @@
    "slug": "livorno",
    "provincia": "Livorno",
    "regione": "Toscana",
+   "azienda_bus": "Autolinee Toscane",
    "alias": []
   },
   {
@@ -304,6 +326,7 @@
    "slug": "cagliari",
    "provincia": "Cagliari",
    "regione": "Sardegna",
+   "azienda_bus": "CTM",
    "alias": []
   },
   {
@@ -311,6 +334,7 @@
    "slug": "foggia",
    "provincia": "Foggia",
    "regione": "Puglia",
+   "azienda_bus": "ATAF",
    "alias": []
   },
   {
@@ -318,6 +342,7 @@
    "slug": "salerno",
    "provincia": "Salerno",
    "regione": "Campania",
+   "azienda_bus": "Busitalia",
    "alias": []
   },
   {
@@ -325,6 +350,7 @@
    "slug": "bergamo",
    "provincia": "Bergamo",
    "regione": "Lombardia",
+   "azienda_bus": "ATB",
    "alias": []
   },
   {
@@ -332,6 +358,7 @@
    "slug": "pescara",
    "provincia": "Pescara",
    "regione": "Abruzzo",
+   "azienda_bus": "TUA",
    "alias": []
   },
   {
@@ -339,6 +366,7 @@
    "slug": "trento",
    "provincia": "Trento",
    "regione": "Trentino-Alto Adige",
+   "azienda_bus": "Trentino Trasporti",
    "alias": []
   },
   {
@@ -346,6 +374,7 @@
    "slug": "bolzano",
    "provincia": "Bolzano",
    "regione": "Trentino-Alto Adige",
+   "azienda_bus": "SASA",
    "alias": [
     "bozen"
    ]
@@ -355,6 +384,7 @@
    "slug": "ancona",
    "provincia": "Ancona",
    "regione": "Marche",
+   "azienda_bus": "Conerobus",
    "alias": []
   },
   {
@@ -362,6 +392,7 @@
    "slug": "lecce",
    "provincia": "Lecce",
    "regione": "Puglia",
+   "azienda_bus": "SGM",
    "alias": []
   },
   {
@@ -369,6 +400,7 @@
    "slug": "monza",
    "provincia": "Monza e della Brianza",
    "regione": "Lombardia",
+   "azienda_bus": "NET",
    "alias": [
     "monza brianza",
     "monza e brianza",
@@ -380,6 +412,7 @@
    "slug": "udine",
    "provincia": "Udine",
    "regione": "Friuli-Venezia Giulia",
+   "azienda_bus": "Arriva",
    "alias": []
   },
   {
@@ -387,6 +420,7 @@
    "slug": "rimini",
    "provincia": "Rimini",
    "regione": "Emilia-Romagna",
+   "azienda_bus": "Start Romagna",
    "alias": []
   },
   {
@@ -401,6 +435,7 @@
    "slug": "sassari",
    "provincia": "Sassari",
    "regione": "Sardegna",
+   "azienda_bus": "ATP",
    "alias": []
   },
   {
@@ -408,6 +443,7 @@
    "slug": "latina",
    "provincia": "Latina",
    "regione": "Lazio",
+   "azienda_bus": "CSC",
    "alias": []
   },
   {
@@ -415,6 +451,7 @@
    "slug": "novara",
    "provincia": "Novara",
    "regione": "Piemonte",
+   "azienda_bus": "SUN",
    "alias": []
   },
   {
@@ -422,6 +459,7 @@
    "slug": "ravenna",
    "provincia": "Ravenna",
    "regione": "Emilia-Romagna",
+   "azienda_bus": "Start Romagna",
    "alias": []
   },
   {

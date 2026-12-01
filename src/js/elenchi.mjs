@@ -1,6 +1,6 @@
 // Costruzione delle sezioni "Oggi", "Domani", "Prossimi giorni" (condivisa tra build e browser).
 import { aggiungiGiorni, dataMedia } from './date.mjs';
-import { toccaZona, toccaSettore, toccaGiorno, ordinaScioperi, perPasseggeri, contaAttivi } from './filtri.mjs';
+import { toccaZona, toccaSettore, toccaGiorno, ordinaScioperi, perPasseggeri, attivoTra } from './filtri.mjs';
 
 /** Chiave di uno sciopero per chi viaggia: due scioperi con la stessa chiave si distinguono solo per i sindacati. */
 function firma(s) {
@@ -28,9 +28,22 @@ export function raggruppa(lista) {
 
 const raggruppati = (g) => ({ principali: raggruppa(g.principali), altri: raggruppa(g.altri) });
 
-function dividi(lista) {
+/**
+ * Gli scioperi principali di una pagina: quelli che fermano chi viaggia. Nella pagina di un settore contano anche gli
+ * scioperi di quel settore che di norma non fermano i passeggeri (merci, servizi in appalto): sono quelli che cerca chi la apre.
+ */
+export function principaleDi(settori) {
+  return (s) => perPasseggeri(s) || Boolean(settori && settori.includes(s.settore));
+}
+
+function dividi(lista, principale) {
   const ordinata = ordinaScioperi(lista);
-  return { principali: ordinata.filter(perPasseggeri), altri: ordinata.filter((s) => !perPasseggeri(s)) };
+  return { principali: ordinata.filter(principale), altri: ordinata.filter((s) => !principale(s)) };
+}
+
+/** Quanti scioperi della lista si svolgono davvero nel giorno indicato (non quelli spostati da quel giorno). */
+function contaNelGiorno(lista, giorno) {
+  return lista.filter((s) => attivoTra(s, giorno)).length;
 }
 
 /**
@@ -41,10 +54,11 @@ function dividi(lista) {
  */
 export function costruisciElenchi(scioperi, oggi, { zona = null, settori = null, giorniAvanti = 7 } = {}) {
   const pertinenti = scioperi.filter((s) => toccaZona(s, zona) && toccaSettore(s, settori));
+  const principale = principaleDi(settori);
   const domani = aggiungiGiorni(oggi, 1);
   const fine = aggiungiGiorni(oggi, giorniAvanti);
-  const diOggi = dividi(pertinenti.filter((s) => toccaGiorno(s, oggi)));
-  const diDomani = dividi(pertinenti.filter((s) => toccaGiorno(s, domani)));
+  const diOggi = dividi(pertinenti.filter((s) => toccaGiorno(s, oggi)), principale);
+  const diDomani = dividi(pertinenti.filter((s) => toccaGiorno(s, domani)), principale);
   // Prossimi giorni: solo ciò che non è già nelle sezioni di oggi e domani, raggruppato per primo giorno.
   const giaMostrati = new Set([...diOggi.principali, ...diOggi.altri, ...diDomani.principali, ...diDomani.altri].map((s) => s.id));
   const gruppi = new Map();
@@ -58,7 +72,7 @@ export function costruisciElenchi(scioperi, oggi, { zona = null, settori = null,
     gruppi.get(primo).push(s);
   }
   // I conteggi restano per singolo sciopero, come nel calendario ufficiale; le schede invece raggruppano quelli identici.
-  const giorniInteri = [...gruppi.keys()].sort().map((g) => ({ giorno: g, ...dividi(gruppi.get(g)) }));
+  const giorniInteri = [...gruppi.keys()].sort().map((g) => ({ giorno: g, ...dividi(gruppi.get(g), principale) }));
   const giorniProssimi = giorniInteri.map((g) => ({ giorno: g.giorno, ...raggruppati(g) }));
   const sezioni = [
     { id: 'oggi', titolo: 'Oggi', data: dataMedia(oggi), giorni: [{ giorno: oggi, ...raggruppati(diOggi) }], vuoto: 'Nessuno sciopero in calendario per oggi.' },
@@ -72,9 +86,9 @@ export function costruisciElenchi(scioperi, oggi, { zona = null, settori = null,
     },
   ];
   const conteggi = {
-    oggi: contaAttivi(diOggi.principali),
-    domani: contaAttivi(diDomani.principali),
-    prossimi: giorniInteri.reduce((n, g) => n + contaAttivi(g.principali), 0),
+    oggi: contaNelGiorno(diOggi.principali, oggi),
+    domani: contaNelGiorno(diDomani.principali, domani),
+    prossimi: giorniInteri.reduce((n, g) => n + contaNelGiorno(g.principali, g.giorno), 0),
   };
   return { sezioni, conteggi };
 }

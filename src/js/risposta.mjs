@@ -1,0 +1,156 @@
+// Risposta diretta a «c'è sciopero domani?» e prossimi scioperi, per una città, una regione, un settore o tutta Italia.
+// Condivisa tra la build (HTML statico, titoli, descrizioni, dati strutturati) e il browser, che la rifà quando il giorno
+// è cambiato o quando si sceglie un'altra città. Solo dati del calendario ufficiale: nessuna previsione, nessun orario.
+// Ogni frase porta la data esatta: un testo rimasto per qualche giorno nei risultati di ricerca non inganna nessuno.
+//
+// Giorni pieni e giorni «in parte»: alcuni scioperi per qualche settore cominciano prima del giorno ufficiale o finiscono
+// dopo (per esempio i treni dalle 21 della sera prima). Il Ministero dà un solo giorno di inizio per tutto lo sciopero,
+// senza dire quale settore anticipa, quindi quei giorni non si presentano mai come giorni di sciopero pieni: la risposta
+// dice «in parte» e rimanda agli orari, e i titoli non li nominano.
+import { aggiungiGiorni, dataMedia, dataBreve } from './date.mjs';
+import { toccaZona, toccaSettore, ordinaScioperi, attivo, attivoTra } from './filtri.mjs';
+import { raggruppa, principaleDi } from './elenchi.mjs';
+
+const minuscola = (t) => (t ? t[0].toLowerCase() + t.slice(1) : '');
+const maiuscola = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
+
+/** Gli scioperi che contano per la pagina: zona e settore giusti, e principali come negli elenchi (principaleDi). */
+function pertinenti(scioperi, zona, settori) {
+  const principale = principaleDi(settori);
+  return scioperi.filter((s) => toccaZona(s, zona) && toccaSettore(s, settori) && principale(s));
+}
+
+/** Il giorno è tra quelli ufficiali dello sciopero. */
+const pieno = (s, g) => attivo(s) && s.inizio <= g && g <= s.fine;
+/** Il giorno è toccato solo da un anticipo o da una coda dello sciopero, per alcuni settori. */
+const parziale = (s, g) => attivoTra(s, g) && !(s.inizio <= g && g <= s.fine);
+
+/** Scioperi del giorno secondo la prova indicata, già raggruppati come le schede. */
+function nelGiorno(lista, giorno, prova) {
+  return raggruppa(ordinaScioperi(lista.filter((s) => prova(s, giorno))));
+}
+
+/** Elenco breve, senza ripetere lo stesso testo: i titoli contengono virgole, quindi si separano con il punto e virgola. */
+function elencoTesti(testi, max = 3) {
+  const unici = [...new Set(testi)];
+  const primi = unici.slice(0, max).join('; ');
+  const resto = unici.length - max;
+  if (resto <= 0) return primi;
+  return `${primi} (più ${resto === 1 ? 'un altro' : `altri ${resto}`})`;
+}
+
+const elenco = (lista) => elencoTesti(lista.map((s) => minuscola(s.titolo)));
+
+/** "comincia già lo sciopero del 4 dicembre (sciopero generale in tutta Italia)" oppure "continua lo sciopero del 3 dicembre (…)". */
+function inParte(lista, giorno) {
+  return elencoTesti(lista.map((s) => `${giorno < s.inizio ? 'comincia già' : 'continua'} lo sciopero del ${dataBreve(s.inizio)} (${minuscola(s.titolo)})`));
+}
+
+/** Per gli scioperi che in alcuni settori cominciano prima del giorno ufficiale (per esempio i treni la sera prima). */
+function giaDal(s) {
+  return s.da < s.inizio ? `, per alcuni settori già dal ${dataBreve(s.da)}` : '';
+}
+
+/** "a Verona", "ad Ancona". */
+export function aCitta(nome) {
+  return /^[aA]/.test(nome) ? `ad ${nome}` : `a ${nome}`;
+}
+
+/** "C'è sciopero domani a Verona?" (dove: "a Verona", "in Veneto", "" per tutta Italia). */
+export function domandaPerLuogo(dove = '') {
+  return `C'è sciopero domani${dove ? ` ${dove}` : ''}?`;
+}
+
+/**
+ * Risposta a «c'è sciopero domani?».
+ * @param {Array} scioperi - oggetti compatti
+ * @param {string} oggi - YYYY-MM-DD (fuso di Roma)
+ * @param {object} p - { zona, settori, dove }: dove è "a Verona", "in Veneto", "dei treni" oppure "" (tutta Italia)
+ * @returns {{ oggi: boolean, domani: boolean, parziale: boolean, testo: string, link: { testo: string, url: string } | null }}
+ *   oggi e domani: c'è almeno uno sciopero attivo in un suo giorno ufficiale; parziale: oggi o domani sono toccati solo
+ *   in parte; link: il prossimo sciopero, quando domani non ce n'è.
+ */
+export function rispostaDomani(scioperi, oggi, { zona = null, settori = null, dove = '' } = {}) {
+  const domani = aggiungiGiorni(oggi, 1);
+  const lista = pertinenti(scioperi, zona, settori);
+  const oggiPieni = nelGiorno(lista, oggi, pieno);
+  const oggiParziali = nelGiorno(lista, oggi, parziale);
+  const domaniPieni = nelGiorno(lista, domani, pieno);
+  const domaniParziali = nelGiorno(lista, domani, parziale);
+  const qui = dove ? ` ${dove}` : '';
+  const frasi = [];
+  let link = null;
+  if (domaniPieni.length) frasi.push(`Sì. Domani, ${dataMedia(domani)}, c'è sciopero${qui}: ${elenco(domaniPieni)}.`);
+  else if (domaniParziali.length) frasi.push(`In parte. Domani, ${dataMedia(domani)}, per alcuni settori ${inParte(domaniParziali, domani)}: guarda gli orari qui sotto.`);
+  else frasi.push(`No. Domani, ${dataMedia(domani)}, non c'è sciopero${qui} nel calendario ufficiale.`);
+  // Subito dopo la frase su domani, perché parlano di domani.
+  if (!domaniPieni.length) {
+    // Chi cerca «sciopero domani» spesso ha sentito parlare di uno sciopero poi revocato o spostato: lo si dice.
+    const revocati = lista.filter((s) => (s.stato === 'revocato' || s.stato === 'rimosso') && s.da <= domani && s.a >= domani);
+    if (revocati.length) frasi.push(`${new Set(revocati.map((s) => s.titolo)).size === 1 ? 'Risulta revocato' : 'Risultano revocati'}: ${elenco(revocati)}.`);
+    const rinvii = new Set();
+    for (const s of ordinaScioperi(lista.filter((x) => x.stato === 'differito' && !attivoTra(x, domani)
+      && (x.differito_a ? x.da <= domani && x.a >= domani : x.inizio_precedente === domani)))) {
+      const nuova = s.differito_a ? s.differito_a_data : s.inizio;
+      rinvii.add(`${nuova ? `Rinviato a ${dataMedia(nuova)}` : 'Rinviato'}: ${minuscola(s.titolo)}.`);
+    }
+    frasi.push(...rinvii);
+  }
+  if (oggiPieni.length) frasi.push(domaniPieni.length ? `Anche oggi, ${dataMedia(oggi)}: ${elenco(oggiPieni)}.` : `Oggi invece sì: ${elenco(oggiPieni)}.`);
+  else if (oggiParziali.length) {
+    frasi.push(oggiParziali.every((s) => s.inizio === domani)
+      ? `Per alcuni settori comincia già oggi, ${dataMedia(oggi)}: guarda gli orari qui sotto.`
+      : `Oggi, ${dataMedia(oggi)}, per alcuni settori ${inParte(oggiParziali, oggi)}.`);
+  }
+  if (!domaniPieni.length && !domaniParziali.length) {
+    const dopo = ordinaScioperi(lista.filter((s) => attivo(s) && s.da > domani)).sort((a, b) => a.da.localeCompare(b.da))[0];
+    if (dopo) {
+      frasi.push(`Il prossimo è ${dataMedia(dopo.inizio)}: ${minuscola(dopo.titolo)}${giaDal(dopo)}.`);
+      link = { testo: `Vai allo sciopero di ${dataMedia(dopo.inizio)}`, url: `/sciopero/${dopo.slug}/` };
+    } else {
+      frasi.push(`Per ora non c'è nessun altro sciopero${qui} in calendario.`);
+    }
+  }
+  return {
+    oggi: oggiPieni.length > 0,
+    domani: domaniPieni.length > 0,
+    parziale: oggiParziali.length > 0 || domaniParziali.length > 0,
+    testo: frasi.join(' '),
+    link,
+  };
+}
+
+/**
+ * I prossimi scioperi attivi, da oggi in poi, divisi per giorno ufficiale: [{ giorno, etichetta, voci: [{ testo, url, dopo }] }].
+ * Uno sciopero in corso sta sotto «oggi»; uno che per alcuni settori comincia prima sta sotto il suo giorno ufficiale,
+ * con l'avvertenza in `dopo`.
+ */
+export function prossimiScioperi(scioperi, oggi, { zona = null, settori = null, giorni = 4 } = {}) {
+  const lista = raggruppa(ordinaScioperi(pertinenti(scioperi, zona, settori).filter((s) => attivo(s) && s.a >= oggi)));
+  const perGiorno = new Map();
+  for (const s of lista) {
+    const g = s.inizio > oggi ? s.inizio : oggi;
+    if (!perGiorno.has(g)) perGiorno.set(g, []);
+    perGiorno.get(g).push(s);
+  }
+  const domani = aggiungiGiorni(oggi, 1);
+  return [...perGiorno.keys()].sort().slice(0, giorni).map((g) => {
+    const relativo = g === oggi ? 'Oggi, ' : (g === domani ? 'Domani, ' : '');
+    const visti = new Set();
+    const voci = [];
+    for (const s of perGiorno.get(g)) {
+      const testo = minuscola(s.titolo);
+      const dopo = s.inizio > oggi ? giaDal(s) : '';
+      if (visti.has(testo + dopo)) continue;
+      visti.add(testo + dopo);
+      voci.push({ testo, url: `/sciopero/${s.slug}/`, dopo });
+    }
+    return { giorno: g, etichetta: relativo ? `${relativo}${dataMedia(g)}` : maiuscola(dataMedia(g)), voci };
+  });
+}
+
+/** I prossimi scioperi come testo semplice (per i dati strutturati), uguale a quello mostrato nella pagina. */
+export function testoProssimi(gruppi, dove = '') {
+  if (!gruppi.length) return `Per ora non c'è nessuno sciopero${dove ? ` ${dove}` : ''} in calendario.`;
+  return gruppi.map((g) => `${g.etichetta}: ${g.voci.map((v) => `${v.testo}${v.dopo}`).join('; ')}.`).join(' ');
+}

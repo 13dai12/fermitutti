@@ -2,7 +2,7 @@
 // Funziona nel browser e in Node (per i test). Non tocca il DOM: restituisce un oggetto risposta
 // che l'interfaccia mostra SEMPRE come testo (mai come HTML).
 import { aggiungiGiorni, giornoSettimana, lunediDi, fineMese, componi, dataMedia, dataBreve, NOMI_MESI, differenzaGiorni } from './date.mjs';
-import { chiaveLuogo, toccaZona, toccaSettore, toccaPeriodo, ordinaScioperi, perPasseggeri, attivo } from './filtri.mjs';
+import { chiaveLuogo, toccaZona, toccaSettore, toccaPeriodo, ordinaScioperi, perPasseggeri, attivo, attivoTra } from './filtri.mjs';
 import { statoMostrato, STATI } from './schede.mjs';
 
 export const LUNGHEZZA_MASSIMA = 200;
@@ -314,10 +314,12 @@ export function creaAssistente({ scioperi, base }) {
     const zone = c.luoghi.map(zonaDi);
     const trovati = ordinaScioperi(scioperi.filter((s) => toccaPeriodo(s, periodo.dal, periodo.al)
       && (zone.length === 0 || zone.some((z) => toccaZona(s, z))) && toccaSettore(s, c.settori)));
-    const attivi = trovati.filter((s) => attivo(s));
+    // Attivi solo nei loro giorni veri: uno sciopero spostato a un'altra data non conta più nel giorno di prima.
+    const nelPeriodo = (s) => attivoTra(s, periodo.dal, periodo.al);
+    const attivi = trovati.filter(nelPeriodo);
     const perViaggiatori = attivi.filter(perPasseggeri);
     const altri = attivi.filter((s) => !perPasseggeri(s));
-    const annullati = trovati.filter((s) => !attivo(s));
+    const annullati = trovati.filter((s) => !nelPeriodo(s));
     const dove = testoLuoghi(zone);
     const settoreTesto = testoSettori(c.settori);
     const link = [];

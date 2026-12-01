@@ -302,18 +302,23 @@ Google trova i siti nuovi da solo, ma ci mette settimane. Con questi passi lo av
 5. Nel menu a sinistra apri **Sitemap**, scrivi `https://fermitutti.com/sitemap.xml` e premi *Invia*. Dopo qualche ora lo stato deve diventare «Operazione riuscita».
 6. In alto, nella barra *Controlla URL*, incolla `https://fermitutti.com/` e premi *Richiedi indicizzazione*. Fai lo stesso per due o tre pagine importanti, per esempio `https://fermitutti.com/citta/roma/` e `https://fermitutti.com/citta/milano/`. Google permette poche richieste al giorno: non servono per tutte le pagine, ci pensa la sitemap.
 
-### Bing (e i motori che usano Bing, come DuckDuckGo ed Ecosia)
+### Bing (e i motori che usano Bing, come DuckDuckGo, Ecosia e Yahoo)
 
-1. Apri https://www.bing.com/webmasters e accedi.
-2. Scegli **Importa** da Google Search Console e seleziona `fermitutti.com`. Bing copia la verifica e la sitemap.
+1. Apri https://www.bing.com/webmasters e accedi. Va bene anche l'account Google che usi per Search Console.
+2. Se il sito non c'è ancora, scegli **Importa** da Google Search Console e seleziona `fermitutti.com`: Bing copia la verifica e la sitemap.
+3. Se il sito c'è già, apri **Sitemap** e controlla che `https://fermitutti.com/sitemap.xml` sia nell'elenco e risulti letta. Se manca, premi *Invia sitemap* e incolla l'indirizzo.
+4. In **Controllo URL** incolla `https://fermitutti.com/citta/verona/` e premi *Richiedi indicizzazione*. Fai lo stesso con la home e con `https://fermitutti.com/citta/milano/`, `https://fermitutti.com/citta/roma/` e `https://fermitutti.com/settore/treni/`. Le pagine delle città iniziano con `/citta/`, non con `/scioperi/`.
 
-### Facoltativo: avvisi automatici a Bing quando cambia una pagina
+Al resto pensa il sito. A ogni pubblicazione il workflow «Avvisa i motori di ricerca», su GitHub, segnala a Bing con il protocollo IndexNow le pagine cambiate. Dopo un cambio di codice le segnala tutte. Gli indirizzi ricevuti compaiono in Bing Webmaster Tools, nella sezione **IndexNow**. Per segnalare di nuovo tutte le pagine: su GitHub *Actions › Avvisa i motori di ricerca › Run workflow*.
 
-Su Cloudflare, nel dominio, cerca **Crawler Hints** e attivalo. Quando una pagina cambia, Cloudflare avvisa Bing e gli altri motori che usano il protocollo IndexNow. Google non lo usa: per Google basta la sitemap.
+Bing con i domini nuovi è lento: le prime impressioni possono arrivare dopo una o più settimane.
+
+Crawler Hints di Cloudflare non serve più. Se lo hai acceso, puoi lasciarlo: non fa danni.
 
 ### Come capire se funziona
 
-- Dopo due o tre giorni cerca `site:fermitutti.com` su Google: compaiono le pagine già indicizzate.
+- Dopo due o tre giorni cerca `site:fermitutti.com` su Google: compaiono le pagine già indicizzate. Su Bing la stessa ricerca può restare vuota anche per qualche settimana.
+- Su GitHub, in *Actions › Avvisa i motori di ricerca*, ogni esecuzione dice quante pagine ha segnalato. Una croce rossa vuol dire che IndexNow ha rifiutato la richiesta: nel registro c'è il motivo.
 - In Search Console, la sezione **Pagine** mostra quante pagine sono indicizzate e perché alcune non lo sono. Sono escluse apposta le pagine `/widget/`, che servono solo dentro altri siti, e la pagina Privacy, che contiene il nome del titolare. Nei primi giorni è normale vedere molte pagine «rilevate» ma non ancora indicizzate.
 - Per controllare i dati strutturati di uno sciopero, incolla l'indirizzo della sua pagina in https://search.google.com/test/rich-results.
 

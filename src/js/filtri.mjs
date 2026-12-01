@@ -88,7 +88,10 @@ export function attivo(s) {
   return s.stato === 'confermato' || (s.stato === 'differito' && !s.differito_a);
 }
 
-/** Quanti scioperi attivi per chi viaggia ci sono in un giorno. */
-export function contaAttivi(lista) {
-  return lista.filter((s) => attivo(s) && perPasseggeri(s)).length;
+/**
+ * Vero se lo sciopero è attivo e si svolge davvero tra i due giorni indicati. A differenza di toccaGiorno e toccaPeriodo
+ * non conta il giorno da cui uno sciopero è stato spostato: lì la scheda «Rinviato» si mostra, ma lo sciopero non c'è.
+ */
+export function attivoTra(s, dal, al = dal) {
+  return attivo(s) && s.da <= al && s.a >= dal;
 }
