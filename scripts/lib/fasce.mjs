@@ -26,6 +26,15 @@ export function validaFasce(voci = dati.fasce) {
       if (!['feriali', 'festivi', 'tutti', 'sabato'].includes(f.giorni)) errori.push(`${v.id}: giorni non validi "${f.giorni}"`);
     }
     if ((v.fasce || []).length && !v.fasce_testo) errori.push(`${v.id}: ci sono orari ma manca la citazione della fonte`);
+    // Orari dello sciopero scritti dall'azienda nell'avviso di uno sciopero («le linee potrebbero non essere garantite dalle
+    // 8:45 alle 15»): solo per gli avvisi, con la citazione. Non diventano mai fasce garantite (niente orari per differenza).
+    if (v.sciopero_orari !== undefined) {
+      if (!Array.isArray(v.sciopero_orari) || !v.sciopero_orari.length) errori.push(`${v.id}: sciopero_orari deve essere un elenco di orari`);
+      else for (const o of v.sciopero_orari) {
+        if (!/^\d\d:\d\d$/.test(o.dalle) || !/^(\d\d:\d\d|fine servizio)$/.test(o.alle)) errori.push(`${v.id}: orario di sciopero non valido ${JSON.stringify(o)}`);
+      }
+      if (v.origine !== 'avviso' || !v.fasce_testo) errori.push(`${v.id}: sciopero_orari solo per un avviso, con la citazione`);
+    }
     // L'avviso di un singolo sciopero sparisce presto dal sito dell'azienda: serve anche la pagina stabile con tutti gli avvisi.
     if (v.origine === 'avviso') {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(v.avviso_del || '')) errori.push(`${v.id}: manca la data dello sciopero dell'avviso (avviso_del)`);
@@ -183,7 +192,7 @@ export function linkFonte(v) {
 export function perAssistente(voci = TUTTE) {
   return voci.filter((v) => v.mostra !== false).map((v) => ({
     id: v.id, tipo: v.tipo, citta: v.citta || null, regione: v.regione || (v.ambito !== 'nazionale' ? v.ambito : null), azienda: v.azienda,
-    fasce: v.fasce, citazione: v.fasce_testo, fonte: linkFonte(v), avvisi: v.pagina_scioperi_url, origine: v.origine, avviso_del: v.avviso_del, verificato_il: v.verificato_il, nota: v.note || null,
+    fasce: v.fasce, sciopero_orari: v.sciopero_orari || null, citazione: v.fasce_testo, fonte: linkFonte(v), avvisi: v.pagina_scioperi_url, origine: v.origine, avviso_del: v.avviso_del, verificato_il: v.verificato_il, nota: v.note || null,
   }));
 }
 

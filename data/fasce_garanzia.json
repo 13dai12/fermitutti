@@ -199,16 +199,26 @@
    "citta": "Milano",
    "regione": "Lombardia",
    "azienda": "ATM",
-   "fasce_testo": "Il servizio delle nostre linee potrebbe non essere garantito dalle 8:45 alle 15 e dopo le 18, fino al termine del servizio.",
+   "fasce_testo": "Le nostre linee potrebbero non essere garantite dalle 8:45 alle 15 e dopo le 18, fino al termine del servizio.",
    "fasce": [],
    "origine": "avviso",
-   "avviso_del": "2026-11-13",
-   "fonte_url": "https://www.atm.it/it/ViaggiaConNoi/InfoTraffico/Pagine/ScioperoannunciatodaALCobaseCONFIALTrasportivenerd%C3%AC13novembre.aspx",
-   "fonte_titolo": "Sciopero annunciato da AL Cobas e CONFIAL Trasporti venerdì 13 novembre",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.atm.it/it/ViaggiaConNoi/InfoTraffico/Pagine/Sciopero4dic.aspx",
+   "fonte_titolo": "Sciopero generale nazionale venerdì 4 dicembre",
    "pagina_scioperi_url": "https://www.atm.it/it/ViaggiaConNoi/InfoTraffico/Pagine/default2.aspx",
-   "verificato_il": "2026-11-11",
+   "verificato_il": "2026-12-02",
    "stato_verifica": "verificato",
-   "note": "L'avviso indica quando il servizio può fermarsi; ATM pubblica le modalità per ogni singolo sciopero."
+   "note": "L'avviso indica quando il servizio può fermarsi; ATM pubblica le modalità per ogni singolo sciopero.",
+   "sciopero_orari": [
+    {
+     "dalle": "08:45",
+     "alle": "15:00"
+    },
+    {
+     "dalle": "18:00",
+     "alle": "fine servizio"
+    }
+   ]
   },
   {
    "id": "monza-net",
@@ -261,7 +271,7 @@
    "citta": "Genova",
    "regione": "Liguria",
    "azienda": "AMT",
-   "fasce_testo": "il servizio sarà garantito nelle due fasce: dalle ore 6.00 alle ore 9.00 e dalle ore 17.30 alle ore 20.30",
+   "fasce_testo": "Il personale viaggiante e graduato si asterrà dal lavoro per l’intera giornata, il servizio sarà garantito nelle due fasce: dalle ore 6.00 alle ore 9.00 e dalle ore 17.30 alle ore 20.30",
    "fasce": [
     {
      "giorni": "tutti",
@@ -275,13 +285,13 @@
     }
    ],
    "origine": "avviso",
-   "avviso_del": "2026-10-03",
-   "fonte_url": "https://www.amt.genova.it/amt/sciopero-del-trasporto-pubblico-sabato-3-ottobre-2026-2/",
-   "fonte_titolo": "Sciopero del Trasporto Pubblico sabato 3 ottobre 2026",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.amt.genova.it/amt/sciopero-del-trasporto-pubblico-proclamato-da-cub-usb-e-o-r-s-a-per-venerdi-4-dicembre-2026/",
+   "fonte_titolo": "Sciopero del Trasporto Pubblico proclamato da CUB, Usb e O.r.S.A. per venerdì 4 dicembre 2026",
    "pagina_scioperi_url": "https://www.amt.genova.it/amt/-/notizie/",
-   "verificato_il": "2026-11-11",
+   "verificato_il": "2026-12-02",
    "stato_verifica": "verificato",
-   "note": "Fasce del trasporto urbano; il servizio provinciale ha orari diversi."
+   "note": "Orari del servizio urbano di Genova; per il servizio provinciale l'avviso indica dalle 6 alle 9 e dalle 17 alle 20. Per altri scioperi le fasce possono essere diverse."
   },
   {
    "id": "venezia-actv",
@@ -303,13 +313,13 @@
     }
    ],
    "origine": "avviso",
-   "avviso_del": "2026-10-30",
-   "fonte_url": "https://actv.avmspa.it/it/content/avmactv-informa-sciopero-generale-nazionale-24h-30-ottobre-2026",
-   "fonte_titolo": "AVM/Actv informa: sciopero generale nazionale 24h - 30 ottobre 2026",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://actv.avmspa.it/it/content/avmactv-informa-sciopero-generale-nazionale-24h-4-dicembre-2026",
+   "fonte_titolo": "AVM/Actv informa: sciopero generale nazionale 24h - 4 dicembre 2026",
    "pagina_scioperi_url": "https://actv.avmspa.it/it/news",
-   "verificato_il": "2026-11-11",
+   "verificato_il": "2026-12-02",
    "stato_verifica": "verificato",
-   "note": "Valgono per bus e tram; per la navigazione sono previsti solo collegamenti minimi."
+   "note": "Orari di bus e tram; per la navigazione l'avviso indica servizi minimi di collegamento. Per altri scioperi le fasce possono essere diverse."
   },
   {
    "id": "verona-atv",
@@ -681,7 +691,7 @@
    "citta": "Firenze",
    "regione": "Toscana",
    "azienda": "Autolinee Toscane",
-   "fasce_testo": "at ricorda ai propri clienti che le fasce orarie di garanzie in cui i servizi bus saranno garantiti sono: tra le ore 4.15 e le ore 8.14 e tra le ore 12.30 e le ore 14.29",
+   "fasce_testo": "Il servizio è garantito dalle 4.15 alle 8.14 e dalle 12.30 alle 14.29.",
    "fasce": [
     {
      "giorni": "tutti",
@@ -695,13 +705,13 @@
     }
    ],
    "origine": "avviso",
-   "avviso_del": "2026-10-30",
-   "fonte_url": "https://www.at-bus.it/it/livorno-lucca-massa-carrara-sciopero-24-ore-30-ottobre-2026",
-   "fonte_titolo": "Livorno, Lucca, Massa-Carrara sciopero di 24 ore il 30 ottobre 2026 | Autolinee Toscane",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.at-bus.it/it/sciopero",
+   "fonte_titolo": "Venerdì 4 dicembre, sciopero di 24 ore | Autolinee Toscane",
    "pagina_scioperi_url": "https://www.at-bus.it/it/viaggia/avvisi",
-   "verificato_il": "2026-11-11",
+   "verificato_il": "2026-12-02",
    "stato_verifica": "verificato",
-   "note": "L'avviso riguardava Livorno, Lucca e Massa-Carrara, con modalità indicate come uniche su tutto il territorio regionale."
+   "note": "L'avviso riguarda lo sciopero generale di 24 ore del 4 dicembre 2026 «su tutto il territorio regionale»; per altri scioperi le fasce possono essere diverse."
   },
   {
    "id": "livorno-autolinee-toscane",
@@ -709,7 +719,7 @@
    "citta": "Livorno",
    "regione": "Toscana",
    "azienda": "Autolinee Toscane",
-   "fasce_testo": "at ricorda ai propri clienti che le fasce orarie di garanzie in cui i servizi bus saranno garantiti sono: tra le ore 4.15 e le ore 8.14 e tra le ore 12.30 e le ore 14.29",
+   "fasce_testo": "Il servizio è garantito dalle 4.15 alle 8.14 e dalle 12.30 alle 14.29.",
    "fasce": [
     {
      "giorni": "tutti",
@@ -723,13 +733,13 @@
     }
    ],
    "origine": "avviso",
-   "avviso_del": "2026-10-30",
-   "fonte_url": "https://www.at-bus.it/it/livorno-lucca-massa-carrara-sciopero-24-ore-30-ottobre-2026",
-   "fonte_titolo": "Livorno, Lucca, Massa-Carrara sciopero di 24 ore il 30 ottobre 2026 | Autolinee Toscane",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.at-bus.it/it/sciopero",
+   "fonte_titolo": "Venerdì 4 dicembre, sciopero di 24 ore | Autolinee Toscane",
    "pagina_scioperi_url": "https://www.at-bus.it/it/viaggia/avvisi",
-   "verificato_il": "2026-11-11",
+   "verificato_il": "2026-12-02",
    "stato_verifica": "verificato",
-   "note": null
+   "note": "L'avviso riguarda lo sciopero generale di 24 ore del 4 dicembre 2026 «su tutto il territorio regionale»; per altri scioperi le fasce possono essere diverse."
   },
   {
    "id": "napoli-eav",
@@ -737,7 +747,7 @@
    "citta": "Napoli",
    "regione": "Campania",
    "azienda": "EAV (Circumvesuviana e bus regionali)",
-   "fasce_testo": "Il servizio automobilistico sull’intera rete aziendale sarà garantito nelle fasce di garanzia dalle ore 05:30 alle ore 8:30 e dalle ore 16:30 alle ore 19:30.",
+   "fasce_testo": "Servizio garantito dalle ore 05:30 alle ore 8:30 e dalle ore 16:30 alle ore 19:30",
    "fasce": [
     {
      "giorni": "tutti",
@@ -751,13 +761,13 @@
     }
    ],
    "origine": "avviso",
-   "avviso_del": "2026-10-30",
-   "fonte_url": "https://www.eavsrl.it/linee-automobilistiche-avviso-di-sciopero-generale-nazionale-di-24h-venerdi-30-ottobre-2026/",
-   "fonte_titolo": "Linee Automobilistiche: Avviso di sciopero generale nazionale di 24h venerdì 30 Ottobre 2026 - EAV srl",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.eavsrl.it/linee-vesuviane-avviso-di-sciopero-generale-nazionale-di-24-h-del-giorno-04-dicembre-2026/",
+   "fonte_titolo": "Linee Vesuviane: Avviso di sciopero generale nazionale di 24 h del giorno 04 dicembre 2026",
    "pagina_scioperi_url": "https://www.eavsrl.it/avvisi-di-sciopero/",
-   "verificato_il": "2026-11-11",
+   "verificato_il": "2026-12-02",
    "stato_verifica": "verificato",
-   "note": "Stesse fasce indicate per la Circumvesuviana nello stesso sciopero."
+   "note": "Dall'avviso per le linee Vesuviane (Circumvesuviana), che parla di servizi ferroviari e su gomma. Per altri scioperi le fasce possono essere diverse."
   },
   {
    "id": "bari-amtab",
@@ -1110,7 +1120,17 @@
    "pagina_scioperi_url": "https://www.tper.it/categoria-della-news/scioperi",
    "verificato_il": "2026-12-01",
    "stato_verifica": "verificato",
-   "note": "Per bus urbani, suburbani ed extraurbani del bacino di Bologna l'avviso garantisce solo le corse dal capolinea centrale verso la periferia, e viceversa, in partenza fino alle 8.15 al mattino e fino alle 19.15 alla sera. Per altri scioperi le modalità possono essere diverse."
+   "note": "Per bus urbani, suburbani ed extraurbani del bacino di Bologna l'avviso garantisce solo le corse dal capolinea centrale verso la periferia, e viceversa, in partenza fino alle 8.15 al mattino e fino alle 19.15 alla sera. Per altri scioperi le modalità possono essere diverse.",
+   "sciopero_orari": [
+    {
+     "dalle": "08:30",
+     "alle": "16:30"
+    },
+    {
+     "dalle": "19:30",
+     "alle": "fine servizio"
+    }
+   ]
   },
   {
    "id": "brescia-mobilita",
@@ -1313,7 +1333,17 @@
    "pagina_scioperi_url": "https://www.tper.it/categoria-della-news/scioperi",
    "verificato_il": "2026-12-01",
    "stato_verifica": "verificato",
-   "note": "Per bus urbani, extraurbani e Taxibus di Ferrara l'avviso garantisce solo le corse in partenza dai capilinea fino alle 8.15 al mattino e fino alle 19.15 alla sera. Per altri scioperi le modalità possono essere diverse."
+   "note": "Per bus urbani, extraurbani e Taxibus di Ferrara l'avviso garantisce solo le corse in partenza dai capilinea fino alle 8.15 al mattino e fino alle 19.15 alla sera. Per altri scioperi le modalità possono essere diverse.",
+   "sciopero_orari": [
+    {
+     "dalle": "08:30",
+     "alle": "16:30"
+    },
+    {
+     "dalle": "19:30",
+     "alle": "fine servizio"
+    }
+   ]
   },
   {
    "id": "como-asf-autolinee",

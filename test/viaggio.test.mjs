@@ -169,3 +169,20 @@ test('due aziende con fasce diverse: è garantito solo l\'orario garantito da tu
   assert.match(e.frasi[0], /ATAC e Altra devono garantire/);
   assert.equal(esitoViaggio({ scioperi: [GENERALE], fasce: [ATAC, altra], franchigie: FRANCHIGIE, oggi: '2026-12-02', giorno: '2026-12-04', ora: '08:15', mezzo: 'bus-metro', luogo: ROMA, dove: 'a Roma' }).stato, 'rischio');
 });
+
+test('orari dello sciopero scritti dall\'azienda (ATM): sciopero solo in quelle ore, mai fasce ricavate per differenza', () => {
+  const ATM = { id: 'milano-atm', tipo: 'tpl', citta: 'Milano', regione: 'Lombardia', azienda: 'ATM', fasce: [], sciopero_orari: [{ dalle: '08:45', alle: '15:00' }, { dalle: '18:00', alle: 'fine servizio' }], citazione: 'Le nostre linee potrebbero non essere garantite dalle 8:45 alle 15 e dopo le 18, fino al termine del servizio.', fonte: 'https://www.atm.it/', avvisi: 'https://www.atm.it/avvisi', origine: 'avviso', avviso_del: '2026-12-04' };
+  const MILANO = { tipo: 'citta', provincia: 'Milano', regione: 'Lombardia', nome: 'Milano' };
+  const g = giornata({ scioperi: [GENERALE], fasce: [ATM], giorno: '2026-12-04', mezzo: 'bus-metro', luogo: MILANO });
+  assert.deepEqual(g.segmenti, [{ da: 0, a: 525, stato: 'normale' }, { da: 525, a: 900, stato: 'sciopero' }, { da: 900, a: 1080, stato: 'normale' }, { da: 1080, a: 1440, stato: 'sciopero' }]);
+  const p = { scioperi: [GENERALE], fasce: [ATM], franchigie: FRANCHIGIE, oggi: '2026-12-02', giorno: '2026-12-04', mezzo: 'bus-metro', luogo: MILANO, dove: 'a Milano' };
+  const mattina = esitoViaggio({ ...p, ora: '07:30' });
+  assert.equal(mattina.stato, 'regolare');
+  assert.match(mattina.frasi[0], /dalle 8:45 alle 15:00 e dalle 18:00 a fine servizio, secondo l'avviso di ATM/);
+  const dieci = esitoViaggio({ ...p, ora: '10:00' });
+  assert.equal(dieci.stato, 'rischio');
+  assert.ok(dieci.frasi.some((f) => f === 'Il servizio dovrebbe tornare normale dalle 15:00.'));
+  // In un altro giorno (un altro sciopero) l'avviso del 4 dicembre non vale: tutto il giorno, orari non indicati.
+  const altro = { ...GENERALE, da: '2026-12-11', a: '2026-12-11', inizio: '2026-12-11', fine: '2026-12-11', finestre: { 'bus-metro': { tipo: 'incerto', dal: '2026-12-11', al: '2026-12-11', motivo: 'territoriali' } } };
+  assert.deepEqual(giornata({ scioperi: [altro], fasce: [ATM], giorno: '2026-12-11', mezzo: 'bus-metro', luogo: MILANO }).segmenti, [{ da: 0, a: 1440, stato: 'incerto' }]);
+});

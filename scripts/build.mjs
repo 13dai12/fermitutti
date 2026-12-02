@@ -115,7 +115,10 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   const fileJs = readdirSync(join(RADICE, 'src', 'js')).filter((f) => f.endsWith('.mjs'));
   const sorgenti = [readFileSync(join(RADICE, 'src', 'stile.css'), 'utf8'), readFileSync(join(RADICE, 'src', 'tema.js'), 'utf8'), readFileSync(join(RADICE, 'src', 'widget.css'), 'utf8'),
     ...fileJs.map((f) => readFileSync(join(RADICE, 'src', 'js', f), 'utf8'))];
-  const versione = hash(sorgenti.join('\n'));
+  // FORMATO_RISORSE cambia quando cambia il modo in cui la build riscrive questi file (per esempio gli import): la versione
+  // nel percorso (/r/<versione>/) deve cambiare con il contenuto, perché quei file restano in cache per un anno.
+  const FORMATO_RISORSE = 'r1';
+  const versione = hash([FORMATO_RISORSE, ...sorgenti].join('\n'));
 
   const ctx = creaContesto({ archivio, stato, oggi, sito, aff, versione });
   const { compatti, compattiPerId, settori } = ctx;

@@ -153,7 +153,7 @@ test('pagine di zona: riquadro della risposta, domande frequenti e dati struttur
   }
   // Le fasce per bus e tram vengono dalle fonti, con la data dell'avviso; dove non ci sono, lo si dice.
   const milano = testoVisibile(readFileSync(join(uscita, 'citta', 'milano', 'index.html'), 'utf8'));
-  assert.match(milano, /ATM \(bus e tram\): nell'avviso dell'azienda per lo sciopero di venerdì 13 novembre 2026 si legge «/);
+  assert.match(milano, /ATM \(bus e tram\): nell'avviso dell'azienda per lo sciopero di venerdì 4 dicembre 2026 si legge «/);
   assert.match(milano, /Trenord: nei giorni feriali dalle 6:00 alle 9:00/);
   assert.match(testoVisibile(readFileSync(join(uscita, 'citta', 'cosenza', 'index.html'), 'utf8')), /Per bus e tram di Cosenza non abbiamo ancora trovato una fonte ufficiale con le fasce\./);
 });

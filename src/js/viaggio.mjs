@@ -93,10 +93,10 @@ export function copertura(s, settore, giorno) {
   if (f.tipo === 'orario') {
     const a = Math.max(0, minutiNelGiorno(f.dal, giorno));
     const b = Math.min(1440, minutiNelGiorno(f.al, giorno));
-    return a < b ? { da: a, a: b, certo: true, tipo: 'orario', dal: f.dal, al: f.al } : null;
+    return a < b ? { da: a, a: b, intervalli: [[a, b]], certo: true, tipo: 'orario', dal: f.dal, al: f.al } : null;
   }
   if (giorno < f.dal || giorno > f.al) return null;
-  return { da: 0, a: 1440, certo: f.tipo === 'giornata', tipo: f.tipo, motivo: f.motivo || null };
+  return { da: 0, a: 1440, intervalli: [[0, 1440]], certo: f.tipo === 'giornata', tipo: f.tipo, motivo: f.motivo || null };
 }
 
 // ---------- fasce garantite ----------
@@ -150,14 +150,34 @@ function vociDelMezzo(fasce, m, luogo) {
  * sue (mai le fasce di un'azienda per lo sciopero di un'altra); uno sciopero locale che non ne nomina nessuna non ne usa.
  * Le fasce di un avviso valgono solo per lo sciopero di quell'avviso.
  */
+function aziendeDelloSciopero(voci, s, m) {
+  if (m.id !== 'bus-metro') return voci;
+  const nominate = voci.filter((v) => nomina(s, v));
+  if (nominate.length) return nominate;
+  return s.zona === 'provincia' && s.settore === 'bus-metro' ? [] : voci;
+}
+const valePer = (v, s) => v.origine !== 'avviso' || (v.avviso_del && s.da <= v.avviso_del && v.avviso_del <= s.a);
 function vociPerSciopero(voci, s, m) {
-  let scelte = voci;
-  if (m.id === 'bus-metro') {
-    const nominate = voci.filter((v) => nomina(s, v));
-    if (nominate.length) scelte = nominate;
-    else if (s.zona === 'provincia' && s.settore === 'bus-metro') scelte = [];
+  return aziendeDelloSciopero(voci, s, m).filter((v) => (v.fasce || []).length && valePer(v, s));
+}
+
+/**
+ * Gli orari dello sciopero scritti dall'azienda nell'avviso per quel giorno («le linee potrebbero non essere garantite
+ * dalle 8:45 alle 15 e dopo le 18»): restringono la copertura dello sciopero a quegli orari. Più aziende: l'unione.
+ * Non diventano fasce garantite: fuori da quegli orari si dice solo che a quell'ora non c'è sciopero per l'azienda.
+ */
+function copertureAzienda(voci, s, m, giorno, cop) {
+  const conOrari = aziendeDelloSciopero(voci, s, m).filter((v) => (v.sciopero_orari || []).length && v.origine === 'avviso' && v.avviso_del === giorno && valePer(v, s));
+  if (!conOrari.length) return cop;
+  const tutti = conOrari.flatMap((v) => v.sciopero_orari.map((o) => [minuti(o.dalle), minuti(o.alle)]))
+    .map(([a, b]) => [Math.max(a, cop.da), Math.min(b, cop.a)]).filter(([a, b]) => a < b).sort((x, y) => x[0] - y[0]);
+  const uniti = [];
+  for (const [a, b] of tutti) {
+    const ultimo = uniti[uniti.length - 1];
+    if (ultimo && a <= ultimo[1]) ultimo[1] = Math.max(ultimo[1], b); else uniti.push([a, b]);
   }
-  return scelte.filter((v) => (v.fasce || []).length && (v.origine !== 'avviso' || (v.avviso_del && s.da <= v.avviso_del && v.avviso_del <= s.a)));
+  if (!uniti.length) return null;
+  return { ...cop, da: uniti[0][0], a: uniti[uniti.length - 1][1], intervalli: uniti, certo: true, tipo: 'azienda', aziende: conOrari.map((v) => v.azienda) };
 }
 
 // ---------- scioperi del giorno ----------
@@ -198,8 +218,12 @@ function revocatiDelGiorno(scioperi, giorno, m, luogo) {
 export function giornata({ scioperi, fasce = [], giorno, mezzo, luogo = null }) {
   const m = mezzoDa(mezzo);
   if (!m) throw new Error(`mezzo sconosciuto: ${mezzo}`);
-  const rilevanti = scioperiDelGiorno(scioperi, giorno, m, luogo);
   const voci = vociDelMezzo(fasce, m, luogo);
+  const rilevanti = [];
+  for (const r of scioperiDelGiorno(scioperi, giorno, m, luogo)) {
+    const cop = m.id === 'bus-metro' ? copertureAzienda(voci, r.s, m, giorno, r.cop) : r.cop;
+    if (cop) rilevanti.push({ ...r, cop });
+  }
   const garantiti = [];
   const usate = [];
   for (const r of rilevanti) {
@@ -214,18 +238,18 @@ export function giornata({ scioperi, fasce = [], giorno, mezzo, luogo = null }) 
     }
     for (const [a, b] of comuni || []) {
       const voce = r.voci.find((v) => intervalliFasce(v, giorno).some(([x, y]) => x <= a && b <= y)) || r.voci[0];
-      garantiti.push({ da: Math.max(a, r.cop.da), a: Math.min(b, r.cop.a), voce, aziende: r.voci.map((v) => v.azienda) });
+      for (const [x, y] of r.cop.intervalli) garantiti.push({ da: Math.max(a, x), a: Math.min(b, y), voce, aziende: r.voci.map((v) => v.azienda) });
     }
   }
   const punti = new Set([0, 1440]);
-  for (const { cop } of rilevanti) { punti.add(cop.da); punti.add(cop.a); }
+  for (const { cop } of rilevanti) for (const [x, y] of cop.intervalli) { punti.add(x); punti.add(y); }
   for (const g of garantiti) if (g.da < g.a) { punti.add(g.da); punti.add(g.a); }
   const ordinati = [...punti].sort((x, y) => x - y);
   const segmenti = [];
   for (let i = 0; i < ordinati.length - 1; i++) {
     const a = ordinati[i], b = ordinati[i + 1];
     const mezzo2 = (a + b) / 2;
-    const coperti = rilevanti.filter(({ cop }) => cop.da <= mezzo2 && mezzo2 < cop.a);
+    const coperti = rilevanti.filter(({ cop }) => cop.intervalli.some(([x, y]) => x <= mezzo2 && mezzo2 < y));
     let stato = 'normale';
     if (coperti.length) {
       if (garantiti.some((g) => g.da <= mezzo2 && mezzo2 < g.a)) stato = 'garantito';
@@ -308,6 +332,11 @@ function giornoSett(giorno, lingua) { return (lingua === 'en' ? NOMI_GIORNI_EN :
 /** «dalle 21:00 di giovedì alle 21:00 di venerdì», «dalle 9:00 alle 17:00», «tutto il giorno». */
 function finestraTesto(cop, giorno, lingua) {
   const en = lingua === 'en';
+  if (cop.tipo === 'azienda') {
+    const pezzi = cop.intervalli.map(([a, b]) => (en ? `from ${oraTesto(a)} to ${b >= 1440 ? 'the end of service' : oraTesto(b)}` : `dalle ${oraTesto(a)} ${b >= 1440 ? 'a fine servizio' : `alle ${oraTesto(b)}`}`));
+    const elenco = pezzi.length > 1 ? `${pezzi.slice(0, -1).join(', ')}${en ? ' and ' : ' e '}${pezzi[pezzi.length - 1]}` : pezzi[0];
+    return `${elenco}${en ? `, according to the notice from ${cop.aziende.join(', ')}` : `, secondo l'avviso di ${cop.aziende.join(', ')}`}`;
+  }
   if (cop.tipo !== 'orario') return en ? 'all day' : 'tutto il giorno';
   const gDal = cop.dal.slice(0, 10), gAl = cop.al.slice(0, 10);
   const oDal = oraTesto(minuti(cop.dal.slice(11))), oAl = oraTesto(minuti(cop.al.slice(11)));

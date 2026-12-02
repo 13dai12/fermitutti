@@ -79,3 +79,12 @@ test('CSS e JavaScript nella cartella con la versione nel percorso, con import s
   }
   assert.match(readFileSync(join(uscita, '_headers'), 'utf8'), /\n\/r\/\*\n {2}Cache-Control: public, max-age=31536000, immutable\n/);
 });
+
+test('orari dello sciopero dell\'azienda: solo negli avvisi, con la citazione e orari ben scritti', async () => {
+  const { validaFasce } = await import('../scripts/lib/fasce.mjs');
+  const base = { id: 'prova', tipo: 'tpl', citta: 'Milano', regione: 'Lombardia', azienda: 'ATM', fasce: [], fasce_testo: 'testo', origine: 'avviso', avviso_del: '2026-12-04', fonte_url: 'https://www.atm.it/a', pagina_scioperi_url: 'https://www.atm.it/b', verificato_il: '2026-12-02' };
+  assert.equal(validaFasce([{ ...base, sciopero_orari: [{ dalle: '08:45', alle: '15:00' }, { dalle: '18:00', alle: 'fine servizio' }] }]), true);
+  assert.throws(() => validaFasce([{ ...base, origine: 'regola', avviso_del: null, sciopero_orari: [{ dalle: '08:45', alle: '15:00' }] }]), /solo per un avviso/);
+  assert.throws(() => validaFasce([{ ...base, sciopero_orari: [{ dalle: '8:45', alle: '15:00' }] }]), /orario di sciopero non valido/);
+  assert.throws(() => validaFasce([{ ...base, sciopero_orari: [] }]), /elenco di orari/);
+});
