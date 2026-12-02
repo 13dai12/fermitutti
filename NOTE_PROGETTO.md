@@ -346,6 +346,11 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
 - **Correzione nata qui:** «ESCLUSO SERVIZIO TRASPORTO PASSEGGERI» ora esclude tutti i mezzi di chi viaggia (`analizzaCoinvolgimento`), e uno sciopero che li esclude tutti non conta per chi viaggia (`perPasseggeri`).
 - **Versione inglese:** l'utente ha detto di lasciarla stare (2/12/2026). Il motore ha già i testi inglesi (provati), ma non ci sono pagine inglesi né hreflang.
 
+### Rimborsi: «Cosa ti spetta» (2 dicembre 2026)
+- **Pagina `/rimborsi/`** (nella sitemap, link nel piè di pagina, nelle pagine degli scioperi di treni e aerei e nell'esito «a rischio» del controllo del viaggio): regole per Frecce e Intercity, regionali Trenitalia, Italo, aerei, bus e metro, ognuna con il link alla fonte ufficiale letta il 2/12/2026. Il modulo «Prepara la richiesta» (`src/js/ui-rimborsi.mjs`) dice cosa chiedere e prepara il testo da copiare; tutto nel browser.
+- **Fonti verificate:** regolamento (UE) 2021/782, articoli 18, 19 (indennizzo 25% e 50%; paragrafo 10: gli scioperi del personale dell'impresa ferroviaria non rientrano nelle eccezioni; paragrafo 9: niente indennizzo se il ritardo era noto prima dell'acquisto) e 20; Trenitalia «I rimborsi» (rimborso integrale in caso di sciopero dalla dichiarazione fino alla partenza); condizioni del Regionale, punti 8.1 (domanda entro le 23:59 del giorno prima) e 8.7.1; regolamento (CE) 261/2004, articoli 5, 7, 8 e 9; Corte di giustizia, C-28/20 del 23/3/2021 (lo sciopero del personale del vettore non è una circostanza eccezionale).
+- **Limiti voluti:** per Italo nessuna regola propria sulla rinuncia per sciopero (non trovata nei termini pubblicati): il testo chiede all'azienda. Per i voli solo la cancellazione (il ritardo di 3 ore non è nel modulo). Bus, tram e metro: nessuna regola europea, valgono le condizioni dell'azienda. Le regole regionali di Trenitalia non valgono per le altre aziende (Trenord e simili).
+
 ### Widget
 - **Decisione:** `/widget/<città>/` è HTML senza JavaScript, con una politica di sicurezza propria nel `<meta>` e intestazioni che ne permettono l'incorporamento. Le istruzioni sono in `/incorpora/`.
 - **Perché:** il percorso dedicato con regole proprie è l'unica eccezione a `frame-ancestors 'none'`. Nessuno script vuol dire nessun rischio per i siti che lo ospitano.

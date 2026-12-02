@@ -154,6 +154,7 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
       el('ul', { class: 'esito-frasi' }, r.frasi.map((f) => el('li', null, f))),
       r.scioperi.length ? el('p', { class: 'esito-scioperi' }, `${t.scioperi} `, r.scioperi.flatMap((s, i) => [i ? '; ' : null, el('a', { href: s.url }, s.titolo)])) : null,
       el('p', { class: 'esito-fonti' }, `${t.fonti} `, [...r.fonti.map((f) => el('a', { href: f.url, rel: 'noopener' }, f.testo)), el('a', { href: MIT, rel: 'noopener' }, t.ministero)].flatMap((a, i) => [i ? ', ' : null, a])),
+      r.stato === 'rischio' && lingua === 'it' ? el('p', { class: 'esito-fonti' }, 'Se il viaggio salta: ', el('a', { href: '/rimborsi/' }, 'cosa ti spetta e come chiederlo'), '.') : null,
       el('div', { class: 'esito-azioni' },
         el('a', { class: 'btn btn-whatsapp btn-piccolo', href: `https://wa.me/?text=${encodeURIComponent(testoWa)}`, rel: 'noopener' }, t.whatsapp),
         primoSciopero ? el('a', { class: 'btn btn-secondario btn-piccolo', href: primoSciopero.ics }, t.calendario) : null,

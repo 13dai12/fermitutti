@@ -290,6 +290,9 @@ details summary { cursor: pointer; font-weight: 700; min-height: 44px; padding: 
 .et-riga .pill { justify-self: end; white-space: nowrap; }
 .et-breve { grid-column: 1 / -1; font-size: .92rem; color: var(--testo-2); }
 .viaggio-nota { margin: .2rem 0 0; font-size: .82rem; }
+.testo-richiesta { display: block; width: 100%; min-height: 13rem; padding: .7rem .8rem; border: 1.5px solid var(--partenze-riga); border-radius: 10px; background: var(--superficie); color: var(--testo); font: inherit; font-size: .98rem; line-height: 1.45; resize: vertical; }
+.rimborsi h2 { margin-top: 2rem; }
+.rimborsi .viaggio h2 { margin-top: 0; }
 
 /* «Ora per ora»: la giornata come una riga dell'orario, colorata ora per ora. Righe piatte, senza riquadri. */
 .ora-per-ora { margin: 1.8rem 0 1rem; }

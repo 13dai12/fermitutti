@@ -147,6 +147,7 @@ ${p.corpo}
 <p><strong>${e(sito.nome)}</strong> è un sito indipendente, non del Ministero né della Commissione di garanzia scioperi. Riprende i dati pubblici del <a href="https://scioperi.mit.gov.it/mit2/public/scioperi" rel="noopener">calendario degli scioperi del Ministero delle Infrastrutture e dei Trasporti</a>, che possono cambiare: prima di partire verifica sempre con la tua azienda di trasporto.</p>
 <ul class="pie-link">
 <li><a href="/settore/">Scioperi per settore</a></li>
+<li><a href="/rimborsi/">Rimborsi</a></li>
 <li><a href="/come-funziona/">Come funziona</a></li>
 <li><a href="/fonti/">Fonti dei dati</a></li>
 <li><a href="/stato/">Stato degli aggiornamenti</a></li>

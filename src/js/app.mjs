@@ -438,3 +438,5 @@ if (pagina === 'calendario') avviaCalendario();
 if (pagina === 'incorpora') avviaIncorpora();
 if (document.getElementById('chat-form')) avviaAssistente();
 avviaViaggioSePresente();
+const sezioneRimborsi = document.getElementById('richiesta');
+if (sezioneRimborsi) import('./ui-rimborsi.mjs').then((m) => m.avviaRimborsi(sezioneRimborsi)).catch(() => {});

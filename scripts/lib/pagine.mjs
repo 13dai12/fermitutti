@@ -12,6 +12,7 @@ import { fascePerSciopero, htmlFasce, ferroviariePer, tplPerCitta, tplPerRegione
 import { htmlDirittiVolo, htmlAlternative, htmlPubblicita, LINK_UE_DIRITTI_AEREI } from './affiliati.mjs';
 import { giornateDi, prossimiGiorni, htmlOraPerOra, htmlControlloViaggio } from './giornate.mjs';
 import { LINK_LEGGE_146 } from '../../src/js/viaggio.mjs';
+import { htmlRimborsi } from './rimborsi.mjs';
 import { readFileSync } from 'node:fs';
 
 const FRANCHIGIE = JSON.parse(readFileSync(new URL('../../data/franchigie.json', import.meta.url), 'utf8')).franchigie;
@@ -416,6 +417,7 @@ ${orePerOra}
 ${controllo}
 ${htmlFasce(gruppiFasce)}
 ${aereo ? htmlDirittiVolo(s, ctx.aff) : ''}
+${['treni', 'aerei', 'generale', 'piu-settori'].includes(s.settore_slug) && !s.esclude_trasporti && stato !== 'revocato' && stato !== 'rimosso' ? htmlRimandoRimborsi() : ''}
 ${viaggio ? htmlAlternative(s, ctx.aff) : ''}
 ${htmlIscrizioneBreve(ctx, feedLuogo.nome, `Tutti gli scioperi ${zona ? `di ${zona.nome}` : (regione ? `della regione ${regione.nome}` : `del settore ${settore.nome.toLowerCase()}`)} nel tuo calendario: compaiono da soli e si aggiornano se vengono revocati.`)}
 <section aria-labelledby="ufficiale-titolo">
@@ -692,6 +694,28 @@ ${htmlAssistente(false)}
 <p>Non usa intelligenza artificiale e non invia la tua domanda a nessuno: funziona tutto sul tuo dispositivo. Se non sa rispondere, te lo dice.</p>
 </section>`;
   return pagina({ sito: ctx.sito, versione: ctx.versione, percorso: '/assistente/', tipoPagina: 'assistente', titolo: "Chiedi all'assistente sugli scioperi", descrizione: "Chiedi se c'è sciopero domani nella tua città, le fasce garantite o come avere il rimborso: risposte dai dati ufficiali, senza intelligenza artificiale.", corpo });
+}
+
+export function paginaRimborsi(ctx) {
+  const corpo = `${htmlBriciole([['Home', '/'], ['Rimborsi', null]])}
+<article class="testo rimborsi">
+<h1>Sciopero: cosa ti spetta se il treno o il volo salta</h1>
+${htmlRimborsi()}
+</article>`;
+  return pagina({
+    sito: ctx.sito, versione: ctx.versione, percorso: '/rimborsi/', tipoPagina: 'rimborsi',
+    titolo: 'Rimborso per sciopero: treni e voli, cosa ti spetta',
+    descrizione: 'Treno o volo cancellato o in ritardo per sciopero: rimborsi e indennizzi secondo le regole ufficiali, con il testo della richiesta pronto da copiare.',
+    corpo,
+  });
+}
+
+/** Rimando alla guida dei rimborsi, nelle pagine degli scioperi di treni e aerei. */
+function htmlRimandoRimborsi() {
+  return `<section class="riquadro rimando-rimborsi" aria-labelledby="rimborsi-titolo">
+<h2 id="rimborsi-titolo">Se il viaggio salta</h2>
+<p>Treno cancellato o in ritardo, volo cancellato: spesso ti spetta almeno il rimborso del biglietto, a volte un indennizzo. <a href="/rimborsi/">Cosa ti spetta e il testo della richiesta pronto da copiare</a>.</p>
+</section>`;
 }
 
 export function paginaIncorpora(ctx) {

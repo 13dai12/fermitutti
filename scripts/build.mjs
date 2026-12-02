@@ -155,6 +155,7 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   scriviPagina('/calendario/', P.paginaCalendario(ctx));
   scriviPagina('/assistente/', P.paginaAssistente(ctx));
   scriviPagina('/incorpora/', P.paginaIncorpora(ctx));
+  scriviPagina('/rimborsi/', P.paginaRimborsi(ctx));
   scriviPagina('/come-funziona/', P.paginaComeFunziona(ctx));
   scriviPagina('/fonti/', P.paginaFonti(ctx));
   scriviPagina('/privacy/', P.paginaPrivacy(ctx), { sitemap: false });
