@@ -172,6 +172,17 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
       .replace(/import\('\.\/([a-z0-9-]+)\.mjs'\)/g, `import('./$1.js?v=${versione}')`);
     scrivi(join(uscita, 'js', f.replace(/\.mjs$/, '.js')), js);
   }
+  // Le stesse risorse nella cartella con la versione nel percorso, quella usata dalle pagine (vedi pagina() in scripts/lib/html.mjs).
+  // Le copie qui sopra, senza versione nel percorso, restano per le pagine vecchie ancora aperte o in memoria.
+  const risorse = join(uscita, 'r', versione);
+  scrivi(join(risorse, 'stile.css'), cssSenzaCommenti(readFileSync(join(RADICE, 'src', 'stile.css'), 'utf8')));
+  scrivi(join(risorse, 'tema.js'), jsSenzaCommenti(readFileSync(join(RADICE, 'src', 'tema.js'), 'utf8')));
+  for (const f of fileJs) {
+    const js = jsSenzaCommenti(readFileSync(join(RADICE, 'src', 'js', f), 'utf8'))
+      .replace(/from '\.\/([a-z0-9-]+)\.mjs'/g, "from './$1.js'")
+      .replace(/import\('\.\/([a-z0-9-]+)\.mjs'\)/g, "import('./$1.js')");
+    scrivi(join(risorse, 'js', f.replace(/\.mjs$/, '.js')), js);
+  }
   scrivi(join(uscita, 'icona.svg'), readFileSync(join(RADICE, 'src', 'icona.svg')));
   // Carattere del marchio (Atkinson Hyperlegible, licenza OFL), ridotto ai caratteri latini: niente font da servizi esterni.
   for (const f of readdirSync(join(RADICE, 'src', 'caratteri'))) scrivi(join(uscita, 'caratteri', f), readFileSync(join(RADICE, 'src', 'caratteri', f)));

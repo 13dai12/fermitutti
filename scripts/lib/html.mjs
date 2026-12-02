@@ -95,7 +95,11 @@ export function pagina(p) {
   // canonico: percorso della pagina principale quando questa è una copia (scioperi identici); di norma la pagina stessa.
   const canonical = `${sito.urlBase}${p.canonico || p.percorso}`;
   const immagine = `${sito.urlBase}${p.ogImmagine || '/og/predefinita.png'}`;
-  const v = p.versione ? `?v=${p.versione}` : '';
+  // CSS e JavaScript in una cartella con la versione nel percorso (/r/<versione>/), non nel parametro ?v=: durante il cambio
+  // di versione su Cloudflare una richiesta del file nuovo può arrivare alla versione vecchia, che con ?v= risponde con il
+  // file vecchio (ignora il parametro) e la cache lo conserva per un anno sotto l'indirizzo nuovo (successo il 2/12/2026).
+  // Con la versione nel percorso la versione vecchia risponde «non trovato», che non resta in cache.
+  const r = p.versione ? `/r/${p.versione}` : '';
   const jsonLd = p.jsonLd ? `<script type="application/ld+json">${jsonPerScript(p.jsonLd)}</script>\n` : '';
   const attributi = Object.entries(p.attributi || {}).map(([k, val]) => ` data-${e(k)}="${e(val)}"`).join('');
   const descrizione = descrizioneBreve(p.descrizione);
@@ -123,8 +127,8 @@ ${sito.adsense ? `<meta name="google-adsense-account" content="${e(sito.adsense)
 <link rel="icon" href="/icona.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icona-180.png">
 <link rel="preload" href="/caratteri/atkinson-regolare.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/stile.css${v}">
-<script src="/tema.js${v}"></script>
+<link rel="stylesheet" href="${r}/stile.css">
+<script src="${r}/tema.js"></script>
 ${jsonLd}</head>
 <body data-pagina="${e(p.tipoPagina || '')}"${attributi}>
 <a class="salta" href="#contenuto">Vai al contenuto</a>
@@ -153,7 +157,7 @@ ${p.corpo}
 </ul>
 <p class="pie-piccolo">Nessun cookie, nessun tracciamento, nessun dato personale raccolto. I link di affiliazione sono sempre segnalati.</p>
 </footer>
-<script type="module" src="/js/app.js${v}"></script>
+<script type="module" src="${r}/js/app.js"></script>
 </body>
 </html>
 `;

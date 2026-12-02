@@ -63,3 +63,19 @@ test('dati per il browser: orari per mezzo negli scioperi, fasce con il loro cod
   assert.ok(base.fasce.every((v) => v.id));
   assert.deepEqual(base.franchigie.map((f) => f.id), ['aerei-enac', 'treni-cgsse']);
 });
+
+test('CSS e JavaScript nella cartella con la versione nel percorso, con import senza parametri', async () => {
+  const { uscita, esito } = await buildDiProva();
+  const t = readFileSync(join(uscita, 'index.html'), 'utf8');
+  const r = `/r/${esito.versione}`;
+  for (const x of [`${r}/stile.css`, `${r}/tema.js`, `${r}/js/app.js`]) {
+    assert.ok(t.includes(`"${x}"`), `la pagina usa ${x}`);
+    assert.ok(readFileSync(join(uscita, x)).length > 0, `${x} esiste`);
+  }
+  assert.ok(!/\?v=/.test(t.replace(/<link rel="stylesheet" href="\/widget[^>]*>/g, '')), 'nessun ?v= nelle pagine');
+  for (const f of readdirSync(join(uscita, 'r', esito.versione, 'js'))) {
+    const js = readFileSync(join(uscita, 'r', esito.versione, 'js', f), 'utf8');
+    for (const m of js.matchAll(/(?:from |import\()'([^']+)'/g)) assert.match(m[1], /^\.\/[a-z0-9-]+\.js$/, `${f}: ${m[1]}`);
+  }
+  assert.match(readFileSync(join(uscita, '_headers'), 'utf8'), /\n\/r\/\*\n {2}Cache-Control: public, max-age=31536000, immutable\n/);
+});

@@ -17,7 +17,10 @@
   ! X-Frame-Options
   X-Robots-Tag: noindex
 
-# File con la versione nell'indirizzo (?v=...): si possono tenere in memoria a lungo.
+# File con la versione nel percorso (/r/<versione>/...): non cambiano mai, si tengono in memoria a lungo.
+/r/*
+  Cache-Control: public, max-age=31536000, immutable
+# File con la versione nell'indirizzo (?v=...), usati dalle pagine fino al 2/12/2026: si possono tenere in memoria a lungo.
 /js/*
   Cache-Control: public, max-age=31536000, immutable
 /stile.css
