@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { improntaCommit, pagineCambiate, tipoDiCambio, indirizziSitemap, firmaZona, pagineDiZona } from '../scripts/lib/indexnow.mjs';
+import { improntaCommit, pagineCambiate, tipoDiCambio, indirizziSitemap, firmaZona, pagineDiZona, testoIndicizzabile, pagineConTestoCambiato } from '../scripts/lib/indexnow.mjs';
 import { build, chiaveIndexNow } from '../scripts/build.mjs';
 import { archivioDiProva, compattiDiProva, elabora, itemFinto, FINTI, FEED_REALE } from './aiuto.mjs';
 import { buildDiProva } from './costruisci.mjs';
@@ -19,12 +19,12 @@ test('che cosa segnalare dipende dai file cambiati', () => {
   assert.equal(tipoDiCambio(['data/scioperi.json', 'data/stato.json']), 'dati');
   assert.equal(tipoDiCambio(['data/stato.json']), 'dati');
   for (const f of ['scripts/lib/pagine.mjs', 'src/js/risposta.mjs', 'config/sito.mjs', 'data/fasce_garanzia.json', 'data/luoghi.json', 'functions/api/stato.js']) {
-    assert.equal(tipoDiCambio(['data/scioperi.json', f]), 'tutte', f);
+    assert.equal(tipoDiCambio(['data/scioperi.json', f]), 'codice', f);
   }
   assert.equal(tipoDiCambio(['NOTE_PROGETTO.md', 'DEPLOY.md', 'test/indexnow.test.mjs', '.github/workflows/indexnow.yml']), 'niente');
   assert.equal(tipoDiCambio(['package.json', 'package-lock.json']), 'niente', 'le dipendenze npm non entrano nelle pagine');
   assert.equal(tipoDiCambio(['scripts/lib/indexnow.mjs', 'scripts/indexnow.mjs', 'package-lock.json']), 'niente', 'il codice dell\'avviso non entra nelle pagine');
-  assert.equal(tipoDiCambio(['scripts/lib/indexnow.mjs', 'scripts/lib/pagine.mjs']), 'tutte');
+  assert.equal(tipoDiCambio(['scripts/lib/indexnow.mjs', 'scripts/lib/pagine.mjs']), 'codice');
 });
 
 test('stessi dati e stesso giorno: nessuna pagina da segnalare', () => {
@@ -105,4 +105,55 @@ test('impronta del commit pubblicato: solo su Cloudflare e mai il codice del com
   const pubblicato = readFileSync(join(radice, 'public', 'dati', 'stato.json'), 'utf8');
   assert.equal(JSON.parse(pubblicato).impronta_commit, improntaCommit(commit));
   assert.ok(!pubblicato.includes(commit), 'il codice del commit porterebbe al repository');
+});
+
+// Una pagina finta con le parti che contano per i motori e quelle che no (classi, file in /r/<versione>/, ora del controllo).
+function paginaFinta(o = {}) {
+  const v = { titolo: 'Sciopero a Roma oggi e domani?', descrizione: 'Domani nessuno sciopero a Roma.', robots: '', canonical: 'https://fermitutti.com/citta/roma/', versione: 'aaa111', classe: 'risposta', ora: '2 dicembre 2026 alle ore 14:08', testo: 'Nessuno sciopero per chi viaggia.', link: '/citta/milano/', dati: '{"@type":"WebPage","name":"Roma"}', ...o };
+  return `<!DOCTYPE html><html lang="it"><head><title>${v.titolo}</title><meta name="description" content="${v.descrizione}">${v.robots ? `<meta name="robots" content="${v.robots}">` : ''}<link rel="canonical" href="${v.canonical}"><link rel="stylesheet" href="/r/${v.versione}/stile.css"><script src="/r/${v.versione}/tema.js"></script><script type="application/ld+json">${v.dati}</script></head><body><main class="${v.classe}"><h1>Sciopero a Roma</h1><p>Ultimo controllo: <time datetime="2026-12-02T13:08:53Z" data-controllo>${v.ora}</time></p><p class="${v.classe}-testo">${v.testo}</p><a class="${v.classe}" href="${v.link}">Milano</a></main><script src="/r/${v.versione}/app.js"></script></body></html>`;
+}
+
+test('testo indicizzabile: conta quello che leggono i motori, non l\'aspetto né l\'ora del controllo', () => {
+  const base = testoIndicizzabile(paginaFinta());
+  for (const solo of [{ classe: 'fascia fascia-no' }, { versione: 'bbb222' }, { ora: '3 dicembre 2026 alle ore 07:37' }, { testo: 'Nessuno   sciopero per\n chi viaggia.' }, { testo: 'Nessuno&nbsp;sciopero per chi viaggia.' }]) {
+    assert.equal(testoIndicizzabile(paginaFinta(solo)), base, JSON.stringify(solo));
+  }
+  for (const cambio of [{ titolo: 'Sciopero a Roma domani?' }, { descrizione: 'Domani sciopero dei bus.' }, { robots: 'noindex' }, { canonical: 'https://fermitutti.com/citta/milano/' }, { testo: 'Sciopero dei bus ATAC.' }, { link: '/rimborsi/' }, { dati: '{"@type":"Event"}' }]) {
+    assert.notEqual(testoIndicizzabile(paginaFinta(cambio)), base, JSON.stringify(cambio));
+  }
+  assert.equal(testoIndicizzabile(paginaFinta({ testo: 'Treni &amp; bus' })), testoIndicizzabile(paginaFinta({ testo: 'Treni &#38; bus' })));
+});
+
+test('cambio di codice: si segnalano le pagine nuove, uscite dalla sitemap o con il testo cambiato, non quelle cambiate solo d\'aspetto', () => {
+  const sito = (pagine) => ({ sitemap: Object.keys(pagine), pagina: (p) => pagine[p] ?? null });
+  const prima = sito({ '/': paginaFinta(), '/citta/roma/': paginaFinta(), '/citta/milano/': paginaFinta(), '/sciopero/vecchio/': paginaFinta() });
+  const dopo = sito({ '/': paginaFinta({ classe: 'nuova', versione: 'ccc333' }), '/citta/roma/': paginaFinta({ testo: 'Anche in questo giorno: treni.' }), '/citta/milano/': paginaFinta({ ora: 'adesso' }), '/sciopero/nuovo/': paginaFinta() });
+  assert.deepEqual(pagineConTestoCambiato(prima, dopo), ['/citta/roma/', '/sciopero/nuovo/', '/sciopero/vecchio/']);
+  assert.deepEqual(pagineConTestoCambiato(prima, prima), []);
+  // Una pagina della sitemap che manca da una delle due build si segnala: meglio un avviso in più che uno in meno.
+  assert.deepEqual(pagineConTestoCambiato(prima, { ...prima, pagina: (p) => (p === '/' ? null : paginaFinta()) }), ['/']);
+});
+
+test('pagine vere: un altro controllo della fonte o un aspetto nuovo non cambiano niente per i motori', async () => {
+  const costruisci = async (ora) => {
+    const radice = mkdtempSync(join(tmpdir(), 'fermitutti-indicizzabile-'));
+    mkdirSync(join(radice, 'dati'));
+    writeFileSync(join(radice, 'dati', 'scioperi.json'), JSON.stringify(archivioDiProva()));
+    writeFileSync(join(radice, 'dati', 'stato.json'), JSON.stringify({ ultima_verifica_riuscita: ora, ultima_modifica_dati: '2026-11-11T07:00:00.000Z', ultima_pubblicazione: ora, fonte_guasta_dal: null, scioperi_nel_feed: 33 }));
+    const uscita = join(radice, 'public');
+    await build({ dataDir: join(radice, 'dati'), uscita, oggi: '2026-11-11', immagini: false, log: () => {}, ambiente: {} });
+    const sitemap = indirizziSitemap(readFileSync(join(uscita, 'sitemap.xml'), 'utf8'), configSito.urlBase).map((u) => u.slice(configSito.urlBase.length));
+    return { sitemap, pagina: (p) => { try { return readFileSync(join(uscita, p, 'index.html'), 'utf8'); } catch { return null; } } };
+  };
+  const prima = await costruisci('2026-11-11T07:00:00.000Z');
+  const dopo = await costruisci('2026-11-11T13:30:00.000Z');
+  assert.ok(prima.sitemap.length > 100, `${prima.sitemap.length} pagine nella sitemap`);
+  assert.ok(prima.pagina('/').includes('data-controllo'), 'la home mostra l\'ora del controllo');
+  assert.notEqual(prima.pagina('/'), dopo.pagina('/'), 'l\'HTML cambia davvero con l\'ora del controllo');
+  assert.deepEqual(pagineConTestoCambiato(prima, dopo), [], 'solo l\'ora del controllo è diversa');
+  // Nuovo aspetto: classi diverse e file CSS e JS con un'altra versione nel percorso.
+  const ridipinta = { sitemap: dopo.sitemap, pagina: (p) => dopo.pagina(p).replace(/class="/g, 'class="nuovo ').replace(/\/r\/[0-9a-z]+\//g, '/r/zzz999/') };
+  assert.deepEqual(pagineConTestoCambiato(prima, ridipinta), []);
+  const riscritta = { sitemap: dopo.sitemap, pagina: (p) => (p === '/citta/roma/' ? dopo.pagina(p).replace('</h1>', ' oggi</h1>') : dopo.pagina(p)) };
+  assert.deepEqual(pagineConTestoCambiato(prima, riscritta), ['/citta/roma/']);
 });

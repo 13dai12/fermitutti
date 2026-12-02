@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Avvisa Bing e gli altri motori che usano IndexNow (Yandex, Seznam, Naver, Yep...) quando le pagine del sito cambiano.
 // Google non usa IndexNow: a Google basta la sitemap. Lo avvia GitHub a ogni invio su main (.github/workflows/indexnow.yml).
-//   - Codice cambiato (o fasce, luoghi, settori): tutte le pagine della sitemap.
+//   - Codice cambiato (o fasce, luoghi, settori): si costruiscono le due versioni del sito con lo stesso giorno e si
+//     mandano solo le pagine in cui cambia quello che leggono i motori (testo, titolo, descrizione, link...), più quelle
+//     entrate o uscite dalla sitemap. Un cambio del solo aspetto non manda niente. Se il confronto non riesce: tutte.
 //   - Solo dati: le pagine il cui contenuto è cambiato davvero (scripts/lib/indexnow.mjs).
 //   - Nessun file del sito cambiato: niente.
 // Prima di mandare aspetta che Cloudflare abbia pubblicato quel commit (impronta_commit in /dati/stato.json).
@@ -9,9 +11,12 @@
 //   senza PRIMA (avvio a mano): tutte le pagine della sitemap; --prova: mostra le pagine senza aspettare e senza mandare.
 // Nessuna dipendenza npm e nessun segreto: la chiave IndexNow è pubblica per definizione (vedi config/sito.mjs).
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import configSito from '../config/sito.mjs';
 import { oggiRoma } from './lib/date.mjs';
-import { improntaCommit, pagineCambiate, tipoDiCambio, indirizziSitemap } from './lib/indexnow.mjs';
+import { improntaCommit, pagineCambiate, tipoDiCambio, indirizziSitemap, pagineConTestoCambiato } from './lib/indexnow.mjs';
 
 const ENDPOINT = 'https://api.indexnow.org/indexnow';
 const prova = process.argv.includes('--prova');
@@ -33,6 +38,40 @@ function versione(commit) {
     archivio: JSON.parse(git('show', `${commit}:data/scioperi.json`)),
     oggi: oggiRoma(new Date(git('log', '-1', '--format=%cI', commit))),
   };
+}
+
+/**
+ * Costruisce il sito di un commit in una cartella temporanea, da una copia di lavoro separata (git worktree), senza le
+ * immagini di anteprima: non servono al confronto e così non serve nessuna dipendenza npm.
+ */
+function costruisci(commit, cartella, oggi) {
+  const sorgente = join(cartella, 'sorgente');
+  const uscita = join(cartella, 'sito');
+  git('worktree', 'add', '--detach', '--quiet', sorgente, commit);
+  const ambiente = { ...process.env, USCITA: uscita, OGGI: oggi, SALTA_IMMAGINI: '1' };
+  for (const k of ['CF_PAGES', 'WORKERS_CI', 'DATA_DIR', 'URL_BASE']) delete ambiente[k];
+  execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: sorgente, env: ambiente, stdio: ['ignore', 'ignore', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+  return {
+    sitemap: indirizziSitemap(readFileSync(join(uscita, 'sitemap.xml'), 'utf8'), base).map((u) => u.slice(base.length)),
+    pagina: (p) => { try { return readFileSync(join(uscita, p, 'index.html'), 'utf8'); } catch { return null; } },
+  };
+}
+
+/** Pagine da segnalare per un cambio di codice; null se il confronto non riesce (allora si mandano tutte). */
+function pagineDelCodice(prima, dopo) {
+  const cartella = mkdtempSync(join(tmpdir(), 'indexnow-'));
+  const oggi = oggiRoma();
+  try {
+    return pagineConTestoCambiato(costruisci(prima, join(cartella, 'prima'), oggi), costruisci(dopo, join(cartella, 'dopo'), oggi));
+  } catch (e) {
+    const motivo = String((e.stderr && e.stderr.toString()) || e.message).trim().split('\n').pop();
+    avviso(`Confronto delle due versioni non riuscito (${motivo}): segnalo tutte le pagine della sitemap.`);
+    return null;
+  } finally {
+    for (const d of ['prima', 'dopo']) { try { git('worktree', 'remove', '--force', join(cartella, d, 'sorgente')); } catch { /* mai creata */ } }
+    try { git('worktree', 'prune'); } catch { /* niente da togliere */ }
+    rmSync(cartella, { recursive: true, force: true });
+  }
 }
 
 async function leggi(url, tipo = 'json') {
@@ -95,6 +134,10 @@ async function main() {
     log(`File cambiati: ${file.length} (${tipo}).`);
     if (tipo === 'niente') { log('Nessun file del sito è cambiato: niente da segnalare.'); return 0; }
     if (tipo === 'dati') percorsi = pagineCambiate(versione(prima), versione(dopo));
+    if (tipo === 'codice') {
+      percorsi = pagineDelCodice(prima, dopo);
+      if (percorsi && !percorsi.length) { log('Il codice è cambiato, ma i motori leggerebbero le stesse pagine (cambia solo l\'aspetto o il funzionamento nel browser): niente da segnalare.'); return 0; }
+    }
   } else {
     log('Nessun commit precedente: si segnalano tutte le pagine della sitemap.');
   }

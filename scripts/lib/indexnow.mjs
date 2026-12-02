@@ -78,17 +78,18 @@ export function pagineCambiate(prima, dopo) {
 }
 
 /**
- * Che cosa fare dato l'elenco dei file cambiati tra due commit: 'tutte' le pagine se è cambiato il codice o un file di
- * dati che entra in tutte le pagine (fasce, luoghi, settori...), 'dati' se sono cambiati solo scioperi e stato,
- * 'niente' se non cambia nulla delle pagine (documenti, prove, workflow, dipendenze npm). Le dipendenze non entrano
- * nell'HTML: servono alle immagini di anteprima (resvg) e alle prove (puppeteer, ical.js). Aggiornarle non cambia
- * nessuna pagina, quindi non si manda niente a IndexNow (Bing chiede di segnalare solo i contenuti cambiati).
+ * Che cosa fare dato l'elenco dei file cambiati tra due commit: 'codice' se è cambiato il codice o un file di dati che
+ * entra in tutte le pagine (fasce, luoghi, settori...): allora si costruiscono le due versioni e si confrontano
+ * (pagineConTestoCambiato). 'dati' se sono cambiati solo scioperi e stato, 'niente' se non cambia nulla delle pagine
+ * (documenti, prove, workflow, dipendenze npm). Le dipendenze non entrano nell'HTML: servono alle immagini di anteprima
+ * (resvg) e alle prove (puppeteer, ical.js). Aggiornarle non cambia nessuna pagina, quindi non si manda niente a
+ * IndexNow (Bing chiede di segnalare solo i contenuti cambiati).
  */
 export function tipoDiCambio(file) {
   const dati = ['data/scioperi.json', 'data/stato.json'];
-  // Il codice dell'avviso stesso non entra nelle pagine: cambiarlo non è un motivo per segnalarle tutte.
+  // Il codice dell'avviso stesso non entra nelle pagine: cambiarlo non è un motivo per segnalarle.
   const soloAvviso = (f) => f === 'scripts/indexnow.mjs' || f === 'scripts/lib/indexnow.mjs';
-  if (file.some((f) => (/^(scripts|src|config|functions)\//.test(f) && !soloAvviso(f)) || (f.startsWith('data/') && !dati.includes(f)))) return 'tutte';
+  if (file.some((f) => (/^(scripts|src|config|functions)\//.test(f) && !soloAvviso(f)) || (f.startsWith('data/') && !dati.includes(f)))) return 'codice';
   if (file.some((f) => dati.includes(f))) return 'dati';
   return 'niente';
 }
@@ -96,4 +97,61 @@ export function tipoDiCambio(file) {
 /** Gli indirizzi elencati in una sitemap (solo quelli del sito indicato). */
 export function indirizziSitemap(xml, urlBase) {
   return [...String(xml).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim()).filter((u) => u.startsWith(`${urlBase}/`));
+}
+
+// Le entità più comuni; lo spazio duro diventa uno spazio come gli altri (in JavaScript \s comprende anche lui).
+const ENTITA = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+function decodifica(s) {
+  return String(s).replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (m, e) => {
+    if (e[0] !== '#') return ENTITA[e.toLowerCase()] ?? m;
+    const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+  });
+}
+const pulito = (s) => decodifica(s).replace(/\s+/g, ' ').trim();
+
+/**
+ * Quello che i motori leggono di una pagina: lingua, titolo, descrizione, robots, canonical, dati strutturati, testo
+ * visibile e indirizzi dei link. Restano fuori l'aspetto (tag, classi, colori, i file CSS e JS in /r/<versione>/) e
+ * l'ora dell'ultimo controllo della fonte (<time data-controllo>), che cambia a ogni giro anche quando la pagina non
+ * dice niente di nuovo. Due pagine con lo stesso testoIndicizzabile sono la stessa pagina per un motore di ricerca.
+ */
+export function testoIndicizzabile(html) {
+  const s = String(html);
+  const tutti = (re, f = (m) => m[1]) => [...s.matchAll(re)].map((m) => pulito(f(m)));
+  const corpo = (/<body\b[^>]*>([\s\S]*)<\/body>/i.exec(s) || [null, s])[1];
+  const testo = corpo
+    .replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<time\b[^>]*\bdata-controllo\b[^>]*>[\s\S]*?<\/time>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ');
+  return JSON.stringify({
+    lingua: tutti(/<html\b[^>]*\blang="([^"]*)"/gi),
+    titolo: tutti(/<title>([\s\S]*?)<\/title>/gi),
+    meta: tutti(/<meta name="(description|robots)" content="([^"]*)"/gi, (m) => `${m[1]}=${m[2]}`),
+    canonical: tutti(/<link rel="canonical" href="([^"]*)"/gi),
+    dati: tutti(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi),
+    testo: pulito(testo),
+    link: tutti(/<a\b[^>]*\bhref="([^"]*)"/gi),
+  });
+}
+
+/**
+ * Le pagine da segnalare dopo un cambio di codice, confrontando due build fatte con lo stesso giorno: quelle entrate o
+ * uscite dalla sitemap (nuove, tolte, diventate noindex o copie) e quelle in cui cambia quello che leggono i motori.
+ * Un cambio che tocca solo l'aspetto (colori, impaginazione, CSS e JavaScript) non segnala niente: le regole di IndexNow
+ * chiedono di non mandare la stessa pagina più volte al giorno senza un cambio vero del contenuto.
+ * prima e dopo: { sitemap: percorsi come '/citta/roma/', pagina: (percorso) => HTML, oppure null se manca }.
+ */
+export function pagineConTestoCambiato(prima, dopo) {
+  const inPrima = new Set(prima.sitemap);
+  const inDopo = new Set(dopo.sitemap);
+  const percorsi = [];
+  for (const p of dopo.sitemap) {
+    if (!inPrima.has(p)) { percorsi.push(p); continue; }
+    const a = prima.pagina(p);
+    const b = dopo.pagina(p);
+    if (a === null || b === null || testoIndicizzabile(a) !== testoIndicizzabile(b)) percorsi.push(p);
+  }
+  for (const p of prima.sitemap) if (!inDopo.has(p)) percorsi.push(p);
+  return percorsi;
 }
