@@ -1,6 +1,6 @@
 // «Prepara la richiesta» nella pagina /rimborsi/: dice cosa chiedere e prepara il testo da copiare. Tutto nel browser,
 // nessun dato inviato. Le regole sono le stesse della pagina (scripts/lib/rimborsi.mjs), con le stesse fonti ufficiali.
-import { el } from './dom.mjs';
+import { el, sostituisci } from './dom.mjs';
 import { dataBreve, isoValida } from './date.mjs';
 
 const LINK = {
@@ -11,10 +11,10 @@ const LINK = {
 
 const FATTI = {
   treno: [
-    ['rinuncia', 'Non parto per lo sciopero (prima della partenza)'],
+    ['rinuncia', 'Non parto per lo sciopero'],
     ['cancellato', 'Il treno è stato cancellato'],
-    ['ritardo60', 'Il treno è arrivato con 60-119 minuti di ritardo'],
-    ['ritardo120', 'Il treno è arrivato con 120 minuti di ritardo o più'],
+    ['ritardo60', 'In ritardo di 60-119 minuti'],
+    ['ritardo120', 'In ritardo di 120 minuti o più'],
   ],
   aereo: [['cancellato', 'Il volo è stato cancellato']],
 };
@@ -75,7 +75,7 @@ export function avviaRimborsi(sezione) {
   const riempiFatti = () => {
     const aereo = selMezzo.value === 'aereo';
     const scelto = selFatto.value;
-    selFatto.replaceChildren(...FATTI[aereo ? 'aereo' : 'treno'].map(([v, t]) => el('option', { value: v, selected: v === scelto }, t)));
+    sostituisci(selFatto, ...FATTI[aereo ? 'aereo' : 'treno'].map(([v, t]) => el('option', { value: v, selected: v === scelto }, t)));
     if (boxChi) boxChi.hidden = !aereo;
     if (boxDist) boxDist.hidden = !aereo;
   };
@@ -89,7 +89,7 @@ export function avviaRimborsi(sezione) {
       try { await navigator.clipboard.writeText(area.value); copia.textContent = 'Testo copiato'; } catch { area.select(); copia.textContent = 'Seleziona e copia'; }
     });
     esito.className = 'esito';
-    esito.replaceChildren(
+    sostituisci(esito,
       el('h3', null, 'Cosa ti spetta'),
       el('ul', { class: 'esito-frasi' }, r.spetta.map((x) => el('li', null, x))),
       el('h3', null, 'Testo da copiare'),

@@ -1,6 +1,6 @@
 /* Fermi Tutti: foglio di stile unico. Testo grande, contrasto alto, nessuna risorsa esterna.
-   Aspetto (dicembre 2026), preso dalle stazioni italiane: grigio chiaro e bianco, il blu dei cartelli per il marchio,
-   il giallo del foglio «Partenze» solo per il controllo del viaggio, l'unico elemento in evidenza della pagina.
+   Colori del logo (il cartello rosso con la barra bianca): rosso #b3261e per il marchio, i pulsanti, la riga del menu,
+   la fascia di «Posso partire?» e il piè di pagina; bianco per i riquadri; grigi caldi per il resto.
    Colori di stato, sempre gli stessi in tutto il sito: rosso = sciopero (a rischio), verde = garantito o revocato,
    ambra = rinviato o orari non indicati, azzurro = sciopero non alla tua ora, grigio = servizio normale o concluso. */
 @font-face { font-family: "Atkinson Hyperlegible"; src: url("/caratteri/atkinson-regolare.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: optional; }
@@ -8,21 +8,21 @@
 
 :root {
   color-scheme: light;
-  --sfondo: #f1f2f4;
+  --sfondo: #f4f4f2;
   --superficie: #ffffff;
-  --superficie-2: #f8f9fa;
-  --sfondo-2: #e6e8ec;
-  --testo: #16181d;
-  --testo-2: #4c5361;
-  --bordo: #dcdfe5;
-  --bordo-forte: #b9bec8;
-  --marchio: #0e3a7a;
+  --superficie-2: #f9f9f7;
+  --sfondo-2: #ecebe8;
+  --testo: #18181b;
+  --testo-2: #4f4f57;
+  --bordo: #e0ded9;
+  --bordo-forte: #c4c1ba;
+  --marchio: #b3261e;
   --marchio-testo: #ffffff;
-  --marchio-tenue: #e3eaf6;
-  --segnale: #ffd21f;
-  --partenze: #fff3c2;
-  --partenze-riga: rgba(22, 24, 29, .22);
-  --link: #2346a6;
+  --marchio-tenue: #fbe8e5;
+  --segnale: #b3261e;
+  --partenze: #ffffff;
+  --partenze-riga: #c4c1ba;
+  --link: #0b55ad;
   --rischio: #a8231b;
   --rischio-sfondo: #fcebe8;
   --rischio-barra: #e06c5f;
@@ -34,31 +34,33 @@
   --garantito-barra: #46a578;
   --regolare: #0b5f7c;
   --regolare-sfondo: #e1eff5;
-  --normale-barra: #dbe1e8;
-  --neutro: #575c66;
-  --neutro-sfondo: #ebecef;
-  --ombra: 0 1px 2px rgba(22, 24, 29, .06);
+  --normale-barra: #dedbd5;
+  --neutro: #5b5f68;
+  --neutro-sfondo: #ecebe8;
+  --pie: #b3261e;
+  --pie-testo: #ffe3df;
+  --ombra: 0 1px 2px rgba(24, 24, 27, .06);
   --raggio: 14px;
   --max: 48rem;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="chiaro"]) {
     color-scheme: dark;
-    --sfondo: #121317;
-    --superficie: #1b1d23;
-    --superficie-2: #1f2229;
-    --sfondo-2: #282c35;
-    --testo: #f1f2f4;
-    --testo-2: #b7bcc7;
-    --bordo: #2d3139;
-    --bordo-forte: #484d58;
-    --marchio: #a9c3f5;
-    --marchio-testo: #121317;
-    --marchio-tenue: #1c2a44;
-    --segnale: #f5c933;
-    --partenze: #2a2512;
-    --partenze-riga: rgba(245, 201, 51, .35);
-    --link: #9fb6ff;
+    --sfondo: #111215;
+    --superficie: #1b1c21;
+    --superficie-2: #202127;
+    --sfondo-2: #26272d;
+    --testo: #f2f2f4;
+    --testo-2: #b9bbc3;
+    --bordo: #2f3037;
+    --bordo-forte: #4a4c55;
+    --marchio: #ff7b6d;
+    --marchio-testo: #1a1a1a;
+    --marchio-tenue: #3d1714;
+    --segnale: #e8463b;
+    --partenze: #1b1c21;
+    --partenze-riga: #4a4c55;
+    --link: #8db8ff;
     --rischio: #ff8f83;
     --rischio-sfondo: #3a1916;
     --rischio-barra: #d7695c;
@@ -70,29 +72,31 @@
     --garantito-barra: #3f9a6d;
     --regolare: #94d4ea;
     --regolare-sfondo: #102c37;
-    --normale-barra: #363b46;
+    --normale-barra: #3a3b42;
     --neutro: #c3c6ce;
-    --neutro-sfondo: #2a2d34;
+    --neutro-sfondo: #2a2c33;
+    --pie: #2a1412;
+    --pie-testo: #f0d9d5;
     --ombra: 0 1px 2px rgba(0, 0, 0, .45);
   }
 }
 :root[data-tema="scuro"] {
   color-scheme: dark;
-  --sfondo: #121317;
-  --superficie: #1b1d23;
-  --superficie-2: #1f2229;
-  --sfondo-2: #282c35;
-  --testo: #f1f2f4;
-  --testo-2: #b7bcc7;
-  --bordo: #2d3139;
-  --bordo-forte: #484d58;
-  --marchio: #a9c3f5;
-  --marchio-testo: #121317;
-  --marchio-tenue: #1c2a44;
-  --segnale: #f5c933;
-  --partenze: #2a2512;
-  --partenze-riga: rgba(245, 201, 51, .35);
-  --link: #9fb6ff;
+  --sfondo: #111215;
+  --superficie: #1b1c21;
+  --superficie-2: #202127;
+  --sfondo-2: #26272d;
+  --testo: #f2f2f4;
+  --testo-2: #b9bbc3;
+  --bordo: #2f3037;
+  --bordo-forte: #4a4c55;
+  --marchio: #ff7b6d;
+  --marchio-testo: #1a1a1a;
+  --marchio-tenue: #3d1714;
+  --segnale: #e8463b;
+  --partenze: #1b1c21;
+  --partenze-riga: #4a4c55;
+  --link: #8db8ff;
   --rischio: #ff8f83;
   --rischio-sfondo: #3a1916;
   --rischio-barra: #d7695c;
@@ -104,9 +108,11 @@
   --garantito-barra: #3f9a6d;
   --regolare: #94d4ea;
   --regolare-sfondo: #102c37;
-  --normale-barra: #363b46;
+  --normale-barra: #3a3b42;
   --neutro: #c3c6ce;
-  --neutro-sfondo: #2a2d34;
+  --neutro-sfondo: #2a2c33;
+  --pie: #2a1412;
+  --pie-testo: #f0d9d5;
   --ombra: 0 1px 2px rgba(0, 0, 0, .45);
 }
 
@@ -134,13 +140,13 @@ img, svg { max-width: 100%; }
 .salta:focus { left: .5rem; top: .5rem; }
 .nascosto { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-/* Testata: carta come la pagina, marchio blu notte con la barra gialla, menu a schede. */
+/* Testata: carta come la pagina, il logo rosso accanto al nome, menu a schede con la riga rossa sotto la pagina aperta. */
 .testata {
   display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem;
   padding: .7rem max(1rem, calc((100% - var(--max)) / 2 + 1rem)) 0;
   background: var(--sfondo); border-bottom: 1px solid var(--bordo);
 }
-.marchio { display: inline-flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.32rem; color: var(--marchio); text-decoration: none; letter-spacing: -.02em; }
+.marchio { display: inline-flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.32rem; color: var(--testo); text-decoration: none; letter-spacing: -.02em; }
 .marchio-icona { width: 34px; height: 34px; flex: none; }
 .tema-btn { visibility: hidden; margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--bordo); background: var(--superficie); color: var(--testo); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .tema-btn:hover { border-color: var(--bordo-forte); }
@@ -149,7 +155,7 @@ img, svg { max-width: 100%; }
 .nav ul { display: flex; gap: .2rem; list-style: none; margin: 0; padding: 0 .2rem; }
 .nav a { position: relative; display: inline-flex; align-items: center; white-space: nowrap; padding: .55rem .85rem .7rem; min-height: 46px; color: var(--testo-2); text-decoration: none; font-weight: 700; border-radius: 10px 10px 0 0; }
 .nav a:hover { color: var(--testo); background: var(--sfondo-2); }
-.nav a[aria-current="page"] { color: var(--marchio); }
+.nav a[aria-current="page"] { color: var(--testo); }
 .nav a[aria-current="page"]::after { content: ""; position: absolute; left: .6rem; right: .6rem; bottom: -1px; height: 4px; border-radius: 4px 4px 0 0; background: var(--segnale); }
 
 .contenuto { max-width: var(--max); margin: 0 auto; padding: 0 1rem 2.5rem; }
@@ -255,15 +261,15 @@ img, svg { max-width: 100%; }
 details.altri { margin-top: .7rem; }
 details summary { cursor: pointer; font-weight: 700; min-height: 44px; padding: .55rem 0; }
 
-/* «Posso partire?»: il foglio giallo delle partenze delle stazioni. È l'unico elemento in evidenza della pagina:
-   righe nere sottili come sull'orario, testo nero, campi bianchi. L'esito sta sotto una riga più spessa. */
+/* «Posso partire?»: un foglio bianco con la fascia rossa del logo in alto. È l'unico elemento in evidenza della pagina:
+   righe sottili come sull'orario, testo nero, campi bianchi. L'esito sta sotto una riga più spessa. */
 .viaggio {
   margin: 1.2rem 0 1rem; padding: 1rem 1.05rem .9rem; border-radius: 6px;
-  background: var(--partenze); color: var(--testo); border-top: 6px solid var(--segnale);
+  background: var(--partenze); color: var(--testo); border: 1px solid var(--bordo); border-top: 6px solid var(--segnale); box-shadow: var(--ombra);
 }
 .viaggio h2 { margin: 0 0 .15rem; font-size: 1.55rem; letter-spacing: -.02em; }
 .viaggio-sotto { margin: 0 0 .85rem; font-size: .98rem; }
-.viaggio-form { display: grid; grid-template-columns: minmax(6.2rem, 7rem) minmax(0, 1fr); gap: .55rem .6rem; margin: 0; }
+.viaggio-form { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); gap: .55rem .6rem; margin: 0; }
 .v-campo { display: grid; gap: .2rem; min-width: 0; }
 .v-campo label { font-size: .9rem; font-weight: 700; }
 .v-campo .campo { min-height: 48px; padding: .45rem .6rem; font-size: 1rem; border-color: var(--partenze-riga); }
@@ -284,13 +290,17 @@ details summary { cursor: pointer; font-weight: 700; min-height: 44px; padding: 
 .esito-azioni { display: flex; flex-wrap: wrap; gap: .45rem; margin: .7rem 0 .8rem; }
 .esito-tutti-elenco { list-style: none; padding: 0; margin: .1rem 0 .5rem; }
 .esito-tutti-elenco li { border-bottom: 1px solid var(--partenze-riga); }
-.et-riga { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .1rem .6rem; width: 100%; padding: .6rem .05rem; border: 0; background: none; color: var(--testo); font: inherit; text-align: left; cursor: pointer; }
+/* Riga di «Tutti i mezzi»: nome e esito sulla stessa riga; se lo schermo è stretto l'esito va a capo, allineato a destra. */
+.et-riga { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .6rem; width: 100%; padding: .6rem .05rem; border: 0; background: none; color: var(--testo); font: inherit; text-align: left; cursor: pointer; }
 .et-riga:hover .et-nome { text-decoration: underline; }
 .et-nome { font-weight: 700; }
-.et-riga .pill { justify-self: end; white-space: nowrap; }
-.et-breve { grid-column: 1 / -1; font-size: .92rem; color: var(--testo-2); }
+.et-riga .pill { margin-left: auto; white-space: nowrap; font-size: .92rem; padding: .2rem .75rem; }
+.et-breve { flex-basis: 100%; font-size: .92rem; color: var(--testo-2); }
 .viaggio-nota { margin: .2rem 0 0; font-size: .82rem; }
 .testo-richiesta { display: block; width: 100%; min-height: 13rem; padding: .7rem .8rem; border: 1.5px solid var(--partenze-riga); border-radius: 10px; background: var(--superficie); color: var(--testo); font: inherit; font-size: .98rem; line-height: 1.45; resize: vertical; }
+/* Modulo dei rimborsi: un campo per riga, perché le domande e le risposte sono lunghe; sul computer data e numero affiancati. */
+.viaggio-form.richiesta-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.richiesta-form .v-campo { grid-column: 1 / -1; }
 .rimborsi h2 { margin-top: 2rem; }
 .rimborsi .viaggio h2 { margin-top: 0; }
 
@@ -368,10 +378,10 @@ details.ufficiale > summary h2 { margin: 0; font-size: 1.15rem; }
 .gestione h2 { margin: 0 0 .3rem; font-size: .95rem; color: var(--testo-2); }
 .gestione p { margin: 0 0 .6rem; font-size: .85rem; color: var(--testo-2); }
 
-/* Pulsanti: blu notte i principali, bordo per gli altri. */
+/* Pulsanti: rossi come il logo i principali, bordo per gli altri. */
 .bottoni { display: flex; flex-wrap: wrap; gap: .55rem; margin: .8rem 0 1.2rem; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 50px; padding: .6rem 1.15rem; border-radius: 12px; border: 1.5px solid var(--marchio); background: var(--marchio); color: var(--marchio-testo); font: inherit; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
-.btn:hover { filter: brightness(1.12); }
+.btn:hover { filter: brightness(.92); }
 .btn-secondario { background: var(--superficie); color: var(--testo); border-color: var(--bordo-forte); }
 .btn-secondario:hover { filter: none; background: var(--sfondo-2); }
 .btn-whatsapp { background: #146c3a; border-color: #146c3a; color: #fff; }
@@ -424,16 +434,14 @@ textarea.codice { width: 100%; min-height: 6rem; border: 1.5px solid var(--bordo
 .tabella-scorre { overflow-x: auto; }
 .tabella-scorre .tabella { min-width: 36rem; font-size: .92rem; }
 
-/* Piè di pagina: blu notte, l'unico riquadro scuro della pagina. */
-.pie { margin-top: 2.5rem; padding: 1.6rem max(1rem, calc((100% - var(--max)) / 2 + 1rem)) 2.5rem; background: #0e3a7a; color: #dbe4f5; font-size: .92rem; }
+/* Piè di pagina: rosso come il logo, testo bianco. */
+.pie { margin-top: 2.5rem; padding: 1.6rem max(1rem, calc((100% - var(--max)) / 2 + 1rem)) 2.5rem; background: var(--pie); color: var(--pie-testo); font-size: .92rem; }
 .pie a { color: #ffffff; }
 .pie strong { color: #ffffff; }
 .pie-link { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; }
 .pie-link a { color: #ffffff; }
-.pie-piccolo { font-size: .84rem; margin: 0; color: #bccbe6; }
-.pie :focus-visible { outline-color: #ffd21f; }
-:root[data-tema="scuro"] .pie { background: #14233f; }
-@media (prefers-color-scheme: dark) { :root:not([data-tema="chiaro"]) .pie { background: #14233f; } }
+.pie-piccolo { font-size: .84rem; margin: 0; color: var(--pie-testo); }
+.pie :focus-visible { outline-color: #ffffff; }
 
 @media (min-width: 40rem) {
   h1, .apertura h1 { font-size: 2.3rem; }
@@ -446,6 +454,7 @@ textarea.codice { width: 100%; min-height: 6rem; border: 1.5px solid var(--bordo
   .viaggio-form { grid-template-columns: minmax(0, 2.1fr) minmax(7rem, .9fr) minmax(0, 1.5fr) minmax(0, 1.3fr); }
   .v-giorno, .v-dove { grid-column: auto; }
   .v-data { grid-column: 1 / -1; }
+  .richiesta-form .v-mezza { grid-column: auto; }
 }
 /* Telefono: il menu sta su una riga sola (la voce «Settori» resta nel piè di pagina e nella home). */
 @media (max-width: 30rem) {

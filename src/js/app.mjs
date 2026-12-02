@@ -5,7 +5,7 @@ import { costruisciElenchi } from './elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from './risposta.mjs';
 import { schedaModello, voceBreveModello, testoAltri, testoProclamazioni } from './schede.mjs';
 import { controlloRecente } from './stato.mjs';
-import { el } from './dom.mjs';
+import { el, sostituisci } from './dom.mjs';
 
 const pagina = document.body.dataset.pagina || '';
 let datiScioperi = null;
@@ -165,7 +165,7 @@ function disegnaElenchi(contenitore, elenchi, oggi) {
       el('h2', { id: `t-${sez.id}` }, sez.titolo, sez.data ? ' ' : null, sez.data ? el('span', { class: 'data-sezione' }, sez.data) : null),
       corpo);
   });
-  contenitore.replaceChildren(...sezioni);
+  sostituisci(contenitore, ...sezioni);
 }
 
 function aggiornaRiepilogo(conteggi) {
@@ -203,7 +203,7 @@ function aggiornaRisposta(scioperiCompatti, oggi, { zona, settori, dove, domanda
     if (testo) testo.textContent = r.testo;
     const link = document.getElementById('risposta-link');
     if (link) {
-      link.replaceChildren(...(r.link ? [el('a', { href: r.link.url }, r.link.testo)] : []));
+      sostituisci(link, ...(r.link ? [el('a', { href: r.link.url }, r.link.testo)] : []));
       link.hidden = !r.link;
     }
   }
@@ -378,7 +378,7 @@ function avviaAssistente() {
   const sugg = document.getElementById('chat-suggerimenti');
   if (!form || !campo || !risposte || !sugg) return;
   const mostraSuggerimenti = (lista) => {
-    sugg.replaceChildren(...lista.slice(0, 4).map((t) => {
+    sostituisci(sugg, ...lista.slice(0, 4).map((t) => {
       const b = el('button', { type: 'button' }, t);
       b.addEventListener('click', () => { campo.value = t; chiedi(t); });
       return b;

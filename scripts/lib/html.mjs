@@ -32,7 +32,7 @@ export function jsonPerScript(oggetto) {
     .split(sep1).join('\\u2028').split(sep2).join('\\u2029');
 }
 
-export const ICONA_SVG = '<svg class="marchio-icona" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#0e3a7a"/><rect x="14" y="26" width="36" height="12" rx="3" fill="#ffd21f"/></svg>';
+export const ICONA_SVG = '<svg class="marchio-icona" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#b3261e"/><rect x="14" y="26" width="36" height="12" rx="3" fill="#fff"/></svg>';
 
 const VOCI_MENU = [
   ['/', 'Oggi'],
@@ -122,8 +122,8 @@ ${sito.adsense ? `<meta name="google-adsense-account" content="${e(sito.adsense)
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${e(p.ogAlt || p.titolo)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f1f2f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121317" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111215" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/icona.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icona-180.png">
 <link rel="preload" href="/caratteri/atkinson-regolare.woff2" as="font" type="font/woff2" crossorigin>

@@ -19,6 +19,11 @@ export function el(tag, attributi, ...figli) {
   return nodo;
 }
 
+/** Mette `figli` al posto dei figli di `nodo` saltando null e false, come el(): replaceChildren li scriverebbe come testo («null»). */
+export function sostituisci(nodo, ...figli) {
+  nodo.replaceChildren(...figli.flat().filter((f) => f != null && f !== false));
+}
+
 const SVG = 'http://www.w3.org/2000/svg';
 /** Elemento SVG con attributi numerici o di classe (mai href né eventi). */
 export function svg(tag, attributi, ...figli) {

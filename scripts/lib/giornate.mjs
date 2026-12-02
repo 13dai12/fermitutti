@@ -136,7 +136,7 @@ const TESTI_VIAGGIO = {
   it: {
     titolo: 'Posso partire?',
     sotto: 'Scegli giorno, ora e mezzo: ti diciamo se lo sciopero ti tocca e quali orari restano garantiti.',
-    giorno: 'Giorno', ora: 'Ora', mezzo: 'Mezzo', dove: 'Dove', data: 'Data',
+    giorno: 'Giorno', ora: 'Ora', mezzo: 'Mezzo', dove: 'Dove', data: 'Data', adesso: 'Adesso',
     tutti: 'Tutti i mezzi', altro: 'Un altro giorno…', oggi: 'Oggi', domani: 'Domani',
     citta: 'Città', regioni: 'Regioni', italia: 'Tutta Italia',
     attesa: 'Sto controllando il calendario ufficiale…',
@@ -145,7 +145,7 @@ const TESTI_VIAGGIO = {
   en: {
     titolo: 'Can I travel?',
     sotto: 'Choose day, time and transport: we tell you whether the strike affects you and which hours stay guaranteed.',
-    giorno: 'Day', ora: 'Time', mezzo: 'Transport', dove: 'Where', data: 'Date',
+    giorno: 'Day', ora: 'Time', mezzo: 'Transport', dove: 'Where', data: 'Date', adesso: 'Now',
     tutti: 'All transport', altro: 'Another day…', oggi: 'Today', domani: 'Tomorrow',
     citta: 'Cities', regioni: 'Regions', italia: 'All of Italy',
     attesa: 'Checking the official calendar…',
@@ -182,7 +182,7 @@ export function htmlControlloViaggio({ citta, regioni, oggi, lingua = 'it', gior
 <form class="viaggio-form" id="viaggio-form" action="#" autocomplete="off">
 <div class="v-campo v-giorno"><label for="v-giorno">${e(t.giorno)}</label><select id="v-giorno" class="campo">${opzGiorni}<option value="altro">${e(t.altro)}</option></select></div>
 <div class="v-campo v-data" id="v-data-box" hidden><label for="v-data">${e(t.data)}</label><input id="v-data" class="campo" type="date" min="${e(oggi)}" max="${e(aggiungiGiorni(oggi, 400))}"></div>
-<div class="v-campo v-ora"><label for="v-ora">${e(t.ora)}</label><input id="v-ora" class="campo" type="time" step="300" value="08:00"></div>
+<div class="v-campo v-ora"><label for="v-ora">${e(t.ora)}</label><select id="v-ora" class="campo">${scelto === oggi ? `<option value="adesso" selected>${e(t.adesso)}</option>` : '<option value="08:00" selected>8:00</option>'}</select></div>
 <div class="v-campo v-mezzo"><label for="v-mezzo">${e(t.mezzo)}</label><select id="v-mezzo" class="campo">${opzMezzi}</select></div>
 <div class="v-campo v-dove"><label for="v-luogo">${e(t.dove)}</label><select id="v-luogo" class="campo"><option value=""${luogo ? '' : ' selected'}>${e(t.italia)}</option><optgroup label="${e(t.citta)}">${opzCitta}</optgroup><optgroup label="${e(t.regioni)}">${opzRegioni}</optgroup></select></div>
 </form>

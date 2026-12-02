@@ -22,6 +22,8 @@ test('il controllo del viaggio è in home, città, regioni, settori e scioperi i
     const t = readFileSync(file(uscita, p), 'utf8');
     assert.match(t, /<section class="viaggio solo-js" id="viaggio"/, p);
     for (const id of ['v-giorno', 'v-ora', 'v-mezzo', 'v-luogo', 'viaggio-esito']) assert.ok(t.includes(`id="${id}"`), `${p}: ${id}`);
+    assert.match(t, /<select id="v-ora" class="campo">/, `${p}: l'ora è un elenco`);
+    assert.ok(!t.includes('type="time"'), `${p}: niente orologio del telefono`);
   }
   assert.match(readFileSync(file(uscita, '/citta/roma/'), 'utf8'), /<option value="c:roma"[^>]* selected>Roma<\/option>/, 'la città della pagina è già scelta');
   const futuro = archivioDiProva().scioperi.find((s) => s.giorno_da > '2026-11-11' && s.stato === 'confermato');

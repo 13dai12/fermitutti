@@ -3,7 +3,7 @@
 import { esitoViaggio, MEZZI, nomeMezzo, oraTesto, STATI_GIORNATA } from './viaggio.mjs';
 import { oggiRoma, partiRoma, aggiungiGiorni, dataMedia, isoValida, differenzaGiorni } from './date.mjs';
 import { aCitta } from './risposta.mjs';
-import { el, svg } from './dom.mjs';
+import { el, svg, sostituisci } from './dom.mjs';
 
 const TESTI = {
   it: {
@@ -11,24 +11,52 @@ const TESTI = {
     ministero: 'calendario ufficiale del Ministero', whatsapp: 'Manda su WhatsApp', calendario: 'Aggiungi al calendario',
     copia: 'Copia il link', copiato: 'Link copiato', errore: 'Non riesco a caricare i dati in questo momento. Riprova tra poco.',
     controlla: 'Controlla il tuo viaggio:', tutti: (dove, quando) => `Tutti i mezzi ${dove}, ${quando}`, sceltaMezzo: 'Tocca un mezzo per i dettagli.',
-    dataNonValida: 'Scegli una data da oggi in poi.',
+    dataNonValida: 'Scegli una data da oggi in poi.', adesso: 'Adesso',
   },
   en: {
     oggi: 'Today', domani: 'Tomorrow', a: 'at', inItalia: 'in Italy', scioperi: 'Strike:', fonti: 'Sources:',
     ministero: 'official Ministry calendar', whatsapp: 'Send on WhatsApp', calendario: 'Add to calendar',
     copia: 'Copy link', copiato: 'Link copied', errore: 'I cannot load the data right now. Please try again shortly.',
     controlla: 'Check your trip:', tutti: (dove, quando) => `All transport ${dove}, ${quando}`, sceltaMezzo: 'Tap a type of transport for details.',
-    dataNonValida: 'Choose a date from today onwards.',
+    dataNonValida: 'Choose a date from today onwards.', adesso: 'Now',
   },
 };
 const MIT = 'https://scioperi.mit.gov.it/mit2/public/scioperi';
 const ORDINE = ['treno', 'treno-lunga', 'bus-metro', 'aereo', 'nave', 'taxi'];
 
-/** Ora di adesso a Roma arrotondata ai 5 minuti successivi, come 'HH:MM' (al massimo 23:55). */
-function oraAdesso() {
+// Il campo «Ora» è un elenco, non l'orologio del telefono: un tocco e si sceglie, uguale su Android, iPhone e computer.
+const PASSO_ORE = 15;
+const ORA_VALIDA = /^([01]\d|2[0-3]):[0-5]\d$/;
+const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const minutiDi = (x) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3));
+
+/** Minuto di adesso a Roma (0-1439). */
+function minutoAdesso() {
   const p = partiRoma(new Date());
-  const m = Math.min(23 * 60 + 55, Math.ceil((p.ore * 60 + p.minuti) / 5) * 5);
-  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  return p.ore * 60 + p.minuti;
+}
+
+/**
+ * Le voci del campo «Ora», un quarto d'ora alla volta. Per oggi «Adesso» in cima e poi solo gli orari che devono ancora
+ * venire; per gli altri giorni tutta la giornata. Un orario arrivato da un link condiviso (per esempio 10:37) entra al suo posto.
+ */
+export function vociOra({ perOggi, adesso = 0, extra = null }) {
+  const voci = [];
+  for (let m = perOggi ? (Math.floor(adesso / PASSO_ORE) + 1) * PASSO_ORE : 0; m < 1440; m += PASSO_ORE) voci.push(hhmm(m));
+  if (extra && ORA_VALIDA.test(extra) && !voci.includes(extra)) { voci.push(extra); voci.sort(); }
+  return perOggi ? ['adesso', ...voci] : voci;
+}
+
+/**
+ * La voce da tenere quando l'elenco cambia: la stessa se c'è ancora; per oggi, al posto di un orario già passato, «Adesso»;
+ * per un altro giorno, al posto di «Adesso», lo stesso momento della giornata al quarto d'ora successivo.
+ */
+export function oraDaScegliere(voci, voluta, adesso = 0) {
+  if (voci.includes(voluta)) return voluta;
+  if (voci[0] === 'adesso') return 'adesso';
+  const m = voluta === 'adesso' ? adesso : (ORA_VALIDA.test(voluta || '') ? minutiDi(voluta) : 480);
+  const scelta = hhmm(Math.min(1440 - PASSO_ORE, Math.ceil(m / PASSO_ORE) * PASSO_ORE));
+  return voci.includes(scelta) ? scelta : voci[0];
 }
 
 /** La barra della giornata con il segno dell'ora scelta (stesse classi della barra statica di scripts/lib/giornate.mjs). */
@@ -64,11 +92,11 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
   const selGiorno = sezione.querySelector('#v-giorno');
   const boxData = sezione.querySelector('#v-data-box');
   const inData = sezione.querySelector('#v-data');
-  const inOra = sezione.querySelector('#v-ora');
+  const selOra = sezione.querySelector('#v-ora');
   const selMezzo = sezione.querySelector('#v-mezzo');
   const selLuogo = sezione.querySelector('#v-luogo');
   const esito = sezione.querySelector('#viaggio-esito');
-  if (!form || !selGiorno || !inOra || !selMezzo || !selLuogo || !esito) return;
+  if (!form || !selGiorno || !selOra || !selMezzo || !selLuogo || !esito) return;
   const oggi = oggiRoma();
 
   // Giorni: se la pagina è stata costruita un altro giorno, si rifanno (oggi + 13 giorni).
@@ -81,7 +109,7 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
       return el('option', { value: g, selected: g === scelto }, testo);
     });
     const altro = selGiorno.querySelector('option[value="altro"]');
-    selGiorno.replaceChildren(...opzioni, altro || el('option', { value: 'altro' }, '…'));
+    sostituisci(selGiorno, ...opzioni, altro || el('option', { value: 'altro' }, '…'));
     if (inData) inData.setAttribute('min', oggi);
   }
   // Scelte di prima e indirizzo condiviso (?v=AAAA-MM-GGTHH:MM&m=mezzo&l=c:slug): valori controllati prima di usarli.
@@ -99,22 +127,37 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
     if ([...selGiorno.options].some((o) => o.value === g)) { selGiorno.value = g; if (boxData) boxData.hidden = true; }
     else if (inData && boxData) { selGiorno.value = 'altro'; boxData.hidden = false; inData.value = g; }
   };
-  if (daLink) { impostaGiorno(daLink.slice(0, 10)); inOra.value = daLink.slice(11); }
-  else if (selGiorno.value < oggi) impostaGiorno(oggi);
-  if (!daLink) inOra.value = selGiorno.value === oggi ? oraAdesso() : '08:00';
-
-  let dati = null;
   const giornoScelto = () => {
     if (selGiorno.value !== 'altro') return selGiorno.value;
     const d = inData && inData.value;
     return d && isoValida(d) && d >= oggi && differenzaGiorni(oggi, d) <= 400 ? d : null;
   };
+  // Il campo «Ora» si rifà quando cambia il giorno: l'orario scelto a mano resta, «Adesso» c'è solo per oggi.
+  // Se l'orario l'ha messo il sito al posto di «Adesso» (passando a un altro giorno), tornando a oggi torna «Adesso».
+  let oraDaAdesso = false;
+  const riempiOre = (richiesta) => {
+    const adesso = minutoAdesso();
+    const voluta = oraDaAdesso ? 'adesso' : richiesta;
+    const voci = vociOra({ perOggi: giornoScelto() === oggi, adesso, extra: ORA_VALIDA.test(voluta || '') ? voluta : null });
+    const scelta = oraDaScegliere(voci, voluta, adesso);
+    oraDaAdesso = voluta === 'adesso' && scelta !== 'adesso';
+    sostituisci(selOra, ...voci.map((x) => el('option', { value: x, selected: x === scelta }, x === 'adesso' ? t.adesso : oraTesto(minutiDi(x)))));
+    selOra.value = scelta;
+  };
+  const oraScelta = () => (selOra.value === 'adesso' ? hhmm(minutoAdesso()) : (ORA_VALIDA.test(selOra.value) ? selOra.value : '08:00'));
+  if (daLink) impostaGiorno(daLink.slice(0, 10));
+  else if (selGiorno.value < oggi) impostaGiorno(oggi);
+  riempiOre(daLink ? daLink.slice(11) : (giornoScelto() === oggi ? 'adesso' : '08:00'));
+
+  let dati = null;
+  let oraDisegnata = null;
 
   const disegna = () => {
     if (!dati) return;
     const giorno = giornoScelto();
-    if (!giorno) { esito.replaceChildren(el('p', { class: 'esito-attesa' }, t.dataNonValida)); return; }
-    const ora = /^\d{2}:\d{2}$/.test(inOra.value) ? inOra.value : '08:00';
+    if (!giorno) { sostituisci(esito, el('p', { class: 'esito-attesa' }, t.dataNonValida)); return; }
+    const ora = oraScelta();
+    oraDisegnata = selOra.value === 'adesso' ? ora : null;
     const opt = selLuogo.options[selLuogo.selectedIndex];
     const luogo = zonaDa(opt);
     const nomeLuogo = opt && opt.value ? (opt.dataset.nomeLingua || opt.dataset.nome) : '';
@@ -135,7 +178,7 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
         return el('li', { class: `et-${r.stato}` }, b);
       });
       esito.className = 'esito esito-tutti';
-      esito.replaceChildren(
+      sostituisci(esito,
         el('p', { class: 'esito-richiesta' }, t.tutti(dove, quando)),
         el('ul', { class: 'esito-tutti-elenco' }, righe),
         el('p', { class: 'nota' }, t.sceltaMezzo));
@@ -148,7 +191,7 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
     copia.addEventListener('click', async () => { try { await navigator.clipboard.writeText(indirizzo); copia.textContent = t.copiato; } catch { /* niente appunti: resta il link */ } });
     const primoSciopero = r.scioperi[0];
     esito.className = `esito esito-${r.stato}`;
-    esito.replaceChildren(
+    sostituisci(esito,
       el('p', { class: 'esito-stato' }, el('span', { class: `pill esito-pill p-${r.stato}` }, r.etichetta), ' ', el('span', { class: 'esito-richiesta' }, richiesta)),
       el('figure', { class: 'giornata' }, nodoBarra(r.giornata, r.minuto), nodoFasi(r.giornata, lingua)),
       el('ul', { class: 'esito-frasi' }, r.frasi.map((f) => el('li', null, f))),
@@ -166,15 +209,22 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
     memoria('mezzo', selMezzo.value || null);
     memoria('luogo', selLuogo.value || null);
   };
-  selGiorno.addEventListener('change', () => { if (boxData) boxData.hidden = selGiorno.value !== 'altro'; disegna(); });
-  for (const x of [inData, inOra]) if (x) x.addEventListener('change', disegna);
+  selGiorno.addEventListener('change', () => { if (boxData) boxData.hidden = selGiorno.value !== 'altro'; riempiOre(selOra.value); disegna(); });
+  if (inData) inData.addEventListener('change', () => { riempiOre(selOra.value); disegna(); });
+  selOra.addEventListener('change', () => { oraDaAdesso = false; disegna(); });
+  // «Adesso» vuol dire adesso: tornando sulla pagina più tardi, l'esito si rifà con l'ora nuova.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || selOra.value !== 'adesso' || !dati || oraDisegnata === hhmm(minutoAdesso())) return;
+    riempiOre('adesso');
+    disegna();
+  });
   for (const x of [selMezzo, selLuogo]) x.addEventListener('change', () => { salva(); disegna(); });
   form.addEventListener('submit', (ev) => { ev.preventDefault(); disegna(); });
 
   Promise.all([caricaScioperi(), caricaBase()]).then(([s, b]) => {
     dati = { scioperi: s.scioperi, fasce: b.fasce || [], franchigie: b.franchigie || [] };
     disegna();
-  }).catch(() => { esito.replaceChildren(el('p', { class: 'esito-attesa' }, t.errore)); });
+  }).catch(() => { sostituisci(esito, el('p', { class: 'esito-attesa' }, t.errore)); });
 }
 
 /** Nelle barre statiche («Ora per ora»): via i giorni passati, segno dell'ora attuale sulle barre di oggi. */

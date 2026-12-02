@@ -24,7 +24,7 @@ export function htmlRimborsi() {
 <section class="viaggio solo-js" id="richiesta" aria-labelledby="richiesta-titolo">
 <h2 id="richiesta-titolo">Prepara la richiesta</h2>
 <p class="viaggio-sotto">Rispondi a due o tre domande: ti diciamo cosa chiedere e ti diamo il testo da incollare nel modulo dell'azienda.</p>
-<form class="viaggio-form" id="richiesta-form" action="#" autocomplete="off">
+<form class="viaggio-form richiesta-form" id="richiesta-form" action="#" autocomplete="off">
 <div class="v-campo v-dove"><label for="r-mezzo">Con cosa viaggiavi?</label><select id="r-mezzo" class="campo">
 <option value="frecce">Treno Trenitalia: Frecce o Intercity</option>
 <option value="regionale">Treno regionale Trenitalia</option>
@@ -42,8 +42,8 @@ export function htmlRimborsi() {
 <option value="400">Da 1.500 a 3.500 km, oppure qualsiasi volo oltre 1.500 km dentro l'Unione europea</option>
 <option value="600">Oltre 3.500 km, fuori dall'Unione europea</option>
 </select></div>
-<div class="v-campo v-dove"><label for="r-data">Data del viaggio</label><input id="r-data" class="campo" type="date"></div>
-<div class="v-campo v-dove"><label for="r-numero">Numero del treno o del volo</label><input id="r-numero" class="campo" type="text" maxlength="12" placeholder="Es. 9512"></div>
+<div class="v-campo v-mezza"><label for="r-data">Data del viaggio</label><input id="r-data" class="campo" type="date"></div>
+<div class="v-campo v-mezza"><label for="r-numero">Numero del treno o del volo</label><input id="r-numero" class="campo" type="text" maxlength="12" placeholder="Es. 9512"></div>
 </form>
 <div class="esito" id="richiesta-esito" aria-live="polite"><p class="esito-attesa">Scegli il mezzo e cosa è successo.</p></div>
 <p class="nota viaggio-nota">Niente di quello che scrivi esce dal tuo dispositivo: il testo si prepara qui e lo copi tu.</p>
