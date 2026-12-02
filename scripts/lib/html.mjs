@@ -122,8 +122,8 @@ ${sito.adsense ? `<meta name="google-adsense-account" content="${e(sito.adsense)
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${e(p.ogAlt || p.titolo)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111215" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161719" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/icona.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icona-180.png">
 <link rel="preload" href="/caratteri/atkinson-regolare.woff2" as="font" type="font/woff2" crossorigin>

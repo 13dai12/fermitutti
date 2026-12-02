@@ -1,7 +1,7 @@
 // Interfaccia nel browser. Regole: nessun innerHTML, nessun eval, solo createElement e textContent.
 // I dati arrivano da /dati/*.json (stesso sito). Le preferenze restano in localStorage.
 import { oggiRoma, dataMedia, dataOraRoma } from './date.mjs';
-import { costruisciElenchi } from './elenchi.mjs';
+import { costruisciElenchi, STATI_GIORNO, ancoraGiorno } from './elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from './risposta.mjs';
 import { schedaModello, voceBreveModello, testoAltri, testoProclamazioni } from './schede.mjs';
 import { controlloRecente } from './stato.mjs';
@@ -132,14 +132,19 @@ function nodoBrevi(lista, oggi, giorno) {
   return lista && lista.length ? el('ul', { class: 'elenco-brevi' }, lista.map((s) => nodoBreve(voceBreveModello(s, oggi, { giorno })))) : null;
 }
 
+/** Stesso testo di TESTO_CONTINUANO in scripts/lib/pagine.mjs. */
+const TESTO_CONTINUANO = 'Anche in questo giorno:';
+
 function nodiGruppo(g, oggi, livello) {
   const nodi = [];
   const brevi = g.brevi || [];
   const altriBrevi = g.altriBrevi || [];
-  if (!g.principali.length && !brevi.length) nodi.push(el('p', { class: 'nessuno' }, 'Nessuno sciopero per chi viaggia.'));
+  const continuano = g.continuano || [];
+  if (!g.principali.length && !brevi.length && !continuano.length) nodi.push(el('p', { class: 'nessuno' }, 'Nessuno sciopero per chi viaggia.'));
   else if (g.principali.length) nodi.push(el('ul', { class: 'elenco-schede' }, g.principali.map((s) => nodoScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello))));
   const righe = nodoBrevi(brevi, oggi, g.giorno);
   if (righe) nodi.push(righe);
+  if (continuano.length) nodi.push(el('div', { class: 'continuano' }, el('p', { class: 'continuano-eti' }, TESTO_CONTINUANO), nodoBrevi(continuano, oggi, g.giorno)));
   if (g.altri.length || altriBrevi.length) {
     nodi.push(el('details', { class: 'altri' },
       el('summary', null, testoAltri(g.altri.length + altriBrevi.length)),
@@ -159,28 +164,34 @@ function disegnaElenchi(contenitore, elenchi, oggi) {
     } else if (!sez.giorni.length) {
       corpo.push(el('p', { class: 'nessuno' }, sez.vuoto));
     } else {
-      for (const g of sez.giorni) { const t = dataMedia(g.giorno); corpo.push(el('h3', { class: 'giorno-titolo' }, t[0].toUpperCase() + t.slice(1)), ...nodiGruppo(g, oggi, 4)); }
+      for (const g of sez.giorni) {
+        const t = dataMedia(g.giorno);
+        corpo.push(el('h3', { class: `giorno-titolo g-${g.stato}`, id: ancoraGiorno(g.giorno) }, t[0].toUpperCase() + t.slice(1)), ...nodiGruppo(g, oggi, 4));
+      }
     }
-    return el('section', { id: sez.id, class: 'giorno', 'aria-labelledby': `t-${sez.id}` },
+    const stato = sez.id === 'prossimi' ? 'periodo' : sez.giorni[0].stato;
+    return el('section', { id: sez.id, class: `giorno g-${stato}`, 'aria-labelledby': `t-${sez.id}` },
       el('h2', { id: `t-${sez.id}` }, sez.titolo, sez.data ? ' ' : null, sez.data ? el('span', { class: 'data-sezione' }, sez.data) : null),
       corpo);
   });
   sostituisci(contenitore, ...sezioni);
 }
 
-function aggiornaRiepilogo(conteggi) {
-  const r = document.getElementById('riepilogo');
-  if (!r) return;
-  const voci = r.querySelectorAll('a');
-  const valori = [conteggi.oggi, conteggi.domani, conteggi.prossimi];
-  voci.forEach((a, i) => {
-    const num = a.querySelector('.num');
-    const eti = a.querySelector('.eti');
-    if (!num || !eti) return;
-    num.textContent = String(valori[i]);
-    num.className = `num ${valori[i] ? 'alcuni' : 'zero'}`;
-    eti.textContent = eti.textContent.replace(/^(sciopero|scioperi)/, valori[i] === 1 ? 'sciopero' : 'scioperi');
-  });
+/** La linea dei prossimi giorni: stessa struttura di htmlLinea in scripts/lib/pagine.mjs. */
+function nodoLinea(linea) {
+  const fermata = (f) => {
+    const testo = [el('span', { class: 'l-sigla', 'aria-hidden': 'true' }, f.sigla), el('span', { class: 'l-num', 'aria-hidden': 'true' }, String(f.numero)), el('span', { class: 'nascosto' }, f.etichetta)];
+    return el('li', { class: `fermata l-${f.stato}` }, f.ancora ? el('a', { href: `#${f.ancora}` }, testo) : el('span', { class: 'l-voce' }, testo));
+  };
+  return [
+    el('ol', { class: 'fermate' }, linea.fermate.map(fermata)),
+    el('ul', { class: 'linea-legenda', 'aria-hidden': 'true' }, linea.legenda.map((s) => el('li', { class: `l-${s}` }, STATI_GIORNO[s]))),
+  ];
+}
+
+function aggiornaLinea(linea) {
+  const nav = document.getElementById('linea');
+  if (nav) sostituisci(nav, ...nodoLinea(linea));
 }
 
 /** I prossimi scioperi in fondo alle pagine di zona: stessa struttura di htmlProssimi in scripts/lib/pagine.mjs. */
@@ -238,9 +249,9 @@ async function ridisegna({ zona = null, settori = null, forza = false, dove = ''
   const elenchi = costruisciElenchi(dati.scioperi, oggi, { zona, settori, giorniAvanti: giorni, dettaglio });
   disegnaElenchi(contenitore, elenchi, oggi);
   aggiornaRisposta(dati.scioperi, oggi, { zona, settori, dove, domanda });
+  aggiornaLinea(elenchi.linea);
   // Segnale per chi controlla la pagina (anche le prove con il browser): quale zona è disegnata adesso.
   contenitore.dataset.vista = zona ? (zona.nome || '') : 'tutta Italia';
-  aggiornaRiepilogo(elenchi.conteggi);
 }
 
 // ---------- home: scelta della città ----------
@@ -256,8 +267,18 @@ function avviaHome() {
     const dove = doveDi(zona);
     ridisegna({ zona, forza, dove, domanda: domandaPerLuogo(dove) });
   };
-  sel.addEventListener('change', () => { memoria('luogo', sel.value || null); applica(true); });
+  sel.addEventListener('change', () => { memoria('luogo', sel.value || null); applica(true); allinea(sel, document.getElementById('v-luogo')); });
+  // Un solo luogo per tutta la pagina: «Dove» di «Posso partire?» segue la scelta in alto, e viceversa.
+  const dove = document.getElementById('v-luogo');
+  if (dove) dove.addEventListener('change', () => allinea(dove, sel));
   applica(Boolean(sel.value));
+}
+
+/** Porta su `verso` la scelta di `da`, se c'è tra le sue voci, e avvisa chi ascolta `verso` (una volta sola: poi i valori sono uguali). */
+function allinea(da, verso) {
+  if (!verso || verso.value === da.value || ![...verso.options].some((o) => o.value === da.value)) return;
+  verso.value = da.value;
+  verso.dispatchEvent(new Event('change'));
 }
 
 function avviaZona() {

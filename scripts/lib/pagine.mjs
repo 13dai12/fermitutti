@@ -2,7 +2,7 @@
 import { e, urlSicuro, pagina } from './html.mjs';
 import { dataLunga, dataMedia, dataBreve, dataOraRoma, aggiungiGiorni } from './date.mjs';
 import { schedaModello, voceBreveModello, testoAltri, STATI, statoMostrato, testoProclamazioni } from '../../src/js/schede.mjs';
-import { costruisciElenchi, contaTesto, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTAGLIO } from '../../src/js/elenchi.mjs';
+import { costruisciElenchi, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTAGLIO, STATI_GIORNO, ancoraGiorno } from '../../src/js/elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from '../../src/js/risposta.mjs';
 import { titoloPagina, titoliPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto } from './presenta.mjs';
 import { prefissoTitolo } from './contesto.mjs';
@@ -53,18 +53,23 @@ function htmlBrevi(lista, oggi, giorno) {
   return lista && lista.length ? `<ul class="elenco-brevi">${lista.map((s) => htmlVoceBreve(voceBreveModello(s, oggi, { giorno }))).join('')}</ul>` : '';
 }
 
+/** Testo prima degli scioperi già mostrati più su che sono in corso anche in quel giorno (stesso testo nel browser). */
+export const TESTO_CONTINUANO = 'Anche in questo giorno:';
+
 function htmlGruppo(g, oggi, livello) {
   const brevi = g.brevi || [];
   const altriBrevi = g.altriBrevi || [];
+  const continuano = g.continuano || [];
   const principali = g.principali.map((s) => htmlScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello)).join('\n');
   const nAltri = g.altri.length + altriBrevi.length;
   const altri = nAltri ? `<details class="altri"><summary>${e(testoAltri(nAltri))}</summary>
 ${g.altri.length ? `<ul class="elenco-schede">${g.altri.map((s) => htmlScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello)).join('\n')}</ul>` : ''}${htmlBrevi(altriBrevi, oggi, g.giorno)}</details>` : '';
-  const vuoto = !g.principali.length && !brevi.length ? '<p class="nessuno">Nessuno sciopero per chi viaggia.</p>' : '';
-  return `${vuoto}${principali ? `<ul class="elenco-schede">${principali}</ul>` : ''}${htmlBrevi(brevi, oggi, g.giorno)}${altri}`;
+  const vuoto = !g.principali.length && !brevi.length && !continuano.length ? '<p class="nessuno">Nessuno sciopero per chi viaggia.</p>' : '';
+  const anche = continuano.length ? `<div class="continuano"><p class="continuano-eti">${e(TESTO_CONTINUANO)}</p>${htmlBrevi(continuano, oggi, g.giorno)}</div>` : '';
+  return `${vuoto}${principali ? `<ul class="elenco-schede">${principali}</ul>` : ''}${htmlBrevi(brevi, oggi, g.giorno)}${anche}${altri}`;
 }
 
-/** Sezioni Oggi / Domani / Prossimi (HTML statico; il browser le ricostruisce con la data del telefono). */
+/** Sezioni Oggi / Domani / Prossimi (HTML statico; il browser le ricostruisce con la data del telefono). La classe g-<stato> segna la fermata sulla linea. */
 export function htmlElenchi(elenchi, oggi) {
   return elenchi.sezioni.map((sez) => {
     let corpo;
@@ -74,24 +79,31 @@ export function htmlElenchi(elenchi, oggi) {
     } else if (!sez.giorni.length) {
       corpo = `<p class="nessuno">${e(sez.vuoto)}</p>`;
     } else {
-      corpo = sez.giorni.map((g) => `<h3 class="giorno-titolo">${e(maiuscolaIniziale(dataMedia(g.giorno)))}</h3>\n${htmlGruppo(g, oggi, 4)}`).join('\n');
+      corpo = sez.giorni.map((g) => `<h3 class="giorno-titolo g-${e(g.stato)}" id="${e(ancoraGiorno(g.giorno))}">${e(maiuscolaIniziale(dataMedia(g.giorno)))}</h3>\n${htmlGruppo(g, oggi, 4)}`).join('\n');
     }
-    return `<section id="${e(sez.id)}" class="giorno" aria-labelledby="t-${e(sez.id)}">
+    const stato = sez.id === 'prossimi' ? 'periodo' : sez.giorni[0].stato;
+    return `<section id="${e(sez.id)}" class="giorno g-${e(stato)}" aria-labelledby="t-${e(sez.id)}">
 <h2 id="t-${e(sez.id)}">${e(sez.titolo)}${sez.data ? ` <span class="data-sezione">${e(sez.data)}</span>` : ''}</h2>
 ${corpo}
 </section>`;
   }).join('\n');
 }
 
-export function htmlRiepilogo(conteggi, prossimiEtichetta = 'nei prossimi 7 giorni') {
-  const voce = (id, n, eti) => `<a href="#${id}"><span class="num ${n ? 'alcuni' : 'zero'}">${n}</span><span class="eti">${e(eti)}</span></a>`;
-  return `<nav class="riepilogo" id="riepilogo" aria-label="Riepilogo">
-${voce('oggi', conteggi.oggi, `${n1(conteggi.oggi)} oggi`)}
-${voce('domani', conteggi.domani, `${n1(conteggi.domani)} domani`)}
-${voce('prossimi', conteggi.prossimi, `${n1(conteggi.prossimi)} ${prossimiEtichetta}`)}
+/**
+ * La linea dei prossimi giorni in alto: oggi e i 7 giorni dopo come fermate, con il cartello del logo nei giorni di
+ * sciopero. Ogni fermata con uno sciopero porta alla parte della pagina dove lo si legge. Il browser la rifà con
+ * nodoLinea (src/js/app.mjs), stessa struttura.
+ */
+export function htmlLinea(linea) {
+  const fermata = (f) => {
+    const testo = `<span class="l-sigla" aria-hidden="true">${e(f.sigla)}</span><span class="l-num" aria-hidden="true">${e(f.numero)}</span><span class="nascosto">${e(f.etichetta)}</span>`;
+    return `<li class="fermata l-${e(f.stato)}">${f.ancora ? `<a href="#${e(f.ancora)}">${testo}</a>` : `<span class="l-voce">${testo}</span>`}</li>`;
+  };
+  return `<nav class="linea" id="linea" aria-label="I prossimi giorni">
+<ol class="fermate">${linea.fermate.map(fermata).join('')}</ol>
+<ul class="linea-legenda" aria-hidden="true">${linea.legenda.map((s) => `<li class="l-${e(s)}">${e(STATI_GIORNO[s])}</li>`).join('')}</ul>
 </nav>`;
 }
-function n1(n) { return n === 1 ? 'sciopero' : 'scioperi'; }
 
 /** Selettore di città e regioni (visibile solo con JavaScript). */
 export function htmlSceltaLuogo(ctx, { id = 'scegli-luogo', etichetta = 'La tua città o regione', conTutta = true, settori = false } = {}) {
@@ -264,6 +276,19 @@ function aggiornatoTesto(ctx) {
 
 // ---------- Pagine ----------
 
+/**
+ * Elenco dei giorni (con la linea in alto), «Posso partire?» e «Ora per ora». Sul telefono stanno uno sotto l'altro
+ * nell'ordine dell'HTML, che è anche l'ordine di lettura; sul computer «Posso partire?» sta nella colonna di destra e
+ * «Ora per ora» sotto l'elenco dei giorni (vedi .colonne in src/stile.css). Senza il modulo resta una colonna sola.
+ */
+function htmlColonne(elenchiHtml, { viaggio = '', ore = '' } = {}) {
+  return `<div class="colonne${viaggio ? '' : ' una-colonna'}">
+<div class="colonna-elenchi">
+${elenchiHtml}
+</div>${viaggio ? `\n${viaggio}` : ''}${ore ? `\n${ore}` : ''}
+</div>`;
+}
+
 export function paginaHome(ctx) {
   const elenchi = costruisciElenchi(ctx.compatti, ctx.oggi, { giorniAvanti: 7 });
   const citta = ['roma', 'milano', 'napoli', 'torino', 'palermo', 'genova', 'bologna', 'firenze', 'bari', 'catania', 'venezia', 'verona'].map((s) => ctx.CITTA.find((c) => c.slug === s)).filter(Boolean);
@@ -273,23 +298,26 @@ export function paginaHome(ctx) {
 </section>
 ${htmlSceltaLuogo(ctx)}
 ${htmlRisposta(rispostaDomani(ctx.compatti, ctx.oggi), domandaPerLuogo())}
-${htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, mezzo: 'tutti', luogo: '' })}
-${htmlOraPerOra(giornateDi(ctx.compatti, { giorni: giorniOrePerOra(ctx), mezzi: ['treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] }), { busCitta: citta.map((c) => ({ nome: c.nome, url: `/citta/${c.slug}/` })) })}
-${htmlRiepilogo(elenchi.conteggi)}
+${htmlColonne(`${htmlLinea(elenchi.linea)}
 <div id="elenchi" data-giorni="7" data-oggi="${e(ctx.oggi)}">
 ${htmlElenchi(elenchi, ctx.oggi)}
-</div>
+</div>`, {
+    viaggio: htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, mezzo: 'tutti', luogo: '' }),
+    ore: htmlOraPerOra(giornateDi(ctx.compatti, { giorni: giorniOrePerOra(ctx), mezzi: ['treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] }), { busCitta: citta.map((c) => ({ nome: c.nome, url: `/citta/${c.slug}/` })) }),
+  })}
+<div class="servizi">
 ${htmlAssistente(true)}
-<section class="riquadro" aria-labelledby="cal-titolo">
+<section class="servizio" aria-labelledby="cal-titolo">
 <h2 id="cal-titolo">Gli scioperi nel calendario del telefono</h2>
 <p>Iscriviti al calendario della tua città: gli scioperi compaiono da soli, con gli orari, e si aggiornano se vengono revocati.</p>
 <p><a class="btn" href="/calendario/">Scegli il tuo calendario</a></p>
 </section>
-<section aria-labelledby="citta-titolo">
+<section class="servizio" aria-labelledby="citta-titolo">
 <h2 id="citta-titolo">Città principali</h2>
 <ul class="griglia-link">${citta.map((c) => `<li><a href="/citta/${e(c.slug)}/">${e(c.nome)}</a></li>`).join('')}</ul>
-<p><a href="/citta/">Tutte le città e le regioni</a> · <a href="/settore/">Scioperi per settore</a></p>
+<ul class="link-sotto"><li><a href="/citta/">Tutte le città e le regioni</a></li><li><a href="/settore/">Scioperi per settore</a></li></ul>
 </section>
+</div>
 ${htmlPubblicita(ctx.aff)}`;
   return pagina({
     sito: ctx.sito, versione: ctx.versione, percorso: '/', tipoPagina: 'home',
@@ -360,7 +388,7 @@ export function paginaSciopero(ctx, s) {
   const nuovo = s.differito_a ? ctx.perSlug.get(s.differito_a) : null;
   const vecchio = s.differito_da ? ctx.perSlug.get(s.differito_da) : null;
   const avvisoStato = [];
-  if (stato !== 'confermato') avvisoStato.push(`<p class="avviso ${stato === 'differito' ? 'avviso-attenzione' : 'avviso-errore'}">${e(info.spiegazione)}${nuovo ? ` <a href="/sciopero/${e(nuovo.slug)}/">Vai allo sciopero del ${e(dataMedia(nuovo.inizio))}</a>.` : ''}${s.inizio_precedente && !nuovo ? ` Prima era previsto per ${e(dataLunga(s.inizio_precedente))}.` : ''}</p>`);
+  if (stato !== 'confermato') avvisoStato.push(`<p class="avviso ${({ differito: 'avviso-attenzione', concluso: 'avviso-neutro' })[stato] || 'avviso-errore'}">${e(info.spiegazione)}${nuovo ? ` <a href="/sciopero/${e(nuovo.slug)}/">Vai allo sciopero del ${e(dataMedia(nuovo.inizio))}</a>.` : ''}${s.inizio_precedente && !nuovo ? ` Prima era previsto per ${e(dataLunga(s.inizio_precedente))}.` : ''}</p>`);
   if (vecchio) avvisoStato.push(`<p class="avviso avviso-attenzione">Questo sciopero sostituisce quello previsto per ${e(dataLunga(vecchio.inizio))}, che il Ministero ha tolto dal calendario.</p>`);
   if (s.esclude_trasporti) avvisoStato.push('<p class="avviso avviso-ok">Secondo il Ministero questo sciopero generale <strong>esclude il settore dei trasporti</strong>: treni, aerei, bus e metro non dovrebbero fermarsi per questo sciopero.</p>');
   const fatti = [
@@ -492,12 +520,10 @@ function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, 
 <h1>${e(titoloH1)}</h1>
 <p class="sotto">${intro} ${aggiornatoTesto(ctx)}</p>
 ${htmlRisposta(r, domanda)}
-${viaggio ? htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, ...viaggio }) : ''}
-${orePerOra}
-${htmlRiepilogo(elenchi.conteggi, 'più avanti')}
+${htmlColonne(`${htmlLinea(elenchi.linea)}
 <div id="elenchi" data-giorni="${giorniAvanti}" data-dettaglio="${dettaglio}" data-oggi="${e(ctx.oggi)}">
 ${htmlElenchi(elenchi, ctx.oggi)}
-</div>
+</div>`, { viaggio: viaggio ? htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, ...viaggio }) : '', ore: orePerOra })}
 ${fasceHtml || ''}
 <section class="faq" aria-labelledby="faq-titolo">
 <h2 id="faq-titolo">Domande frequenti</h2>

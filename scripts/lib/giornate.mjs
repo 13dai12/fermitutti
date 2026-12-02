@@ -114,7 +114,7 @@ export function htmlOraPerOra(giorniCalcolati, { lingua = 'it', titoloLivello = 
     return `<${hGiorno} class="ore-giorno">${e(d[0].toUpperCase() + d.slice(1))}</${hGiorno}>
 ${giornate.map((g) => htmlGiornata(g, { titolo: t.nomi[g.mezzo], nota: notaTreni(g, t), lingua })).join('\n')}`;
   }).join('\n');
-  const bus = busCitta && busCitta.length ? `<p class="ore-bus">${e(t.busAltrove)} ${e(t.scegli)}: ${busCitta.map((c) => `<a href="${urlSicuro(c.url)}">${e(c.nome)}</a>`).join(' · ')}.</p>` : '';
+  const bus = busCitta && busCitta.length ? `<p class="ore-bus">${e(t.busAltrove)} ${e(t.scegli)}: ${busCitta.map((c) => `<a href="${urlSicuro(c.url)}">${e(c.nome)}</a>`).join(', ')}.</p>` : '';
   return `<section class="ora-per-ora" id="${e(id)}" aria-labelledby="${e(id)}-titolo">
 <${h} id="${e(id)}-titolo">${e(t.titolo)}</${h}>
 <p class="nota">${e(t.intro)}</p>

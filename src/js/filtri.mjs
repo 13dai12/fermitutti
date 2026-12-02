@@ -1,10 +1,11 @@
 // Logica condivisa (build e browser): quali scioperi toccano una zona, un settore, un giorno.
 // Nessun accesso al DOM né al file system: solo dati.
 
-/** Link ammessi nell'interfaccia: percorsi interni (mai "//dominio" o "/\\dominio") oppure https verso un host. */
+/** Link ammessi nell'interfaccia: percorsi interni (mai "//dominio" o "/\\dominio"), ancore della pagina oppure https verso un host. */
 export function hrefSicuro(url) {
   const s = String(url || '');
   if (/^\/(?![\/\\])[a-z0-9/#._-]*$/i.test(s)) return s;
+  if (/^#[a-z][a-z0-9-]*$/i.test(s)) return s;
   if (/^https:\/\/[a-z0-9.-]+(\/[^\s"'<>\\]*)?$/i.test(s)) return s;
   return null;
 }
@@ -99,4 +100,17 @@ export function attivo(s) {
  */
 export function attivoTra(s, dal, al = dal) {
   return attivo(s) && s.da <= al && s.a >= dal;
+}
+
+/** Il giorno è tra quelli ufficiali dello sciopero (attivo). */
+export function giornoPieno(s, giorno) {
+  return attivo(s) && s.inizio <= giorno && giorno <= s.fine;
+}
+
+/**
+ * Il giorno è toccato solo da un anticipo o da una coda dello sciopero, per alcuni settori (per esempio i treni dalle 21
+ * della sera prima): il Ministero dà un solo giorno di inizio, quindi quel giorno non è mai un giorno di sciopero pieno.
+ */
+export function giornoParziale(s, giorno) {
+  return attivoTra(s, giorno) && !(s.inizio <= giorno && giorno <= s.fine);
 }

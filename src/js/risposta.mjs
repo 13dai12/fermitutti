@@ -8,7 +8,7 @@
 // senza dire quale settore anticipa, quindi quei giorni non si presentano mai come giorni di sciopero pieni: la risposta
 // dice «in parte» e rimanda agli orari, e i titoli non li nominano.
 import { aggiungiGiorni, dataMedia, dataBreve } from './date.mjs';
-import { toccaZona, toccaSettore, ordinaScioperi, attivo, attivoTra } from './filtri.mjs';
+import { toccaZona, toccaSettore, ordinaScioperi, attivo, attivoTra, giornoPieno as pieno, giornoParziale as parziale } from './filtri.mjs';
 import { raggruppa, principaleDi } from './elenchi.mjs';
 
 const minuscola = (t) => (t ? t[0].toLowerCase() + t.slice(1) : '');
@@ -19,11 +19,6 @@ function pertinenti(scioperi, zona, settori) {
   const principale = principaleDi(settori);
   return scioperi.filter((s) => toccaZona(s, zona) && toccaSettore(s, settori) && principale(s));
 }
-
-/** Il giorno è tra quelli ufficiali dello sciopero. */
-const pieno = (s, g) => attivo(s) && s.inizio <= g && g <= s.fine;
-/** Il giorno è toccato solo da un anticipo o da una coda dello sciopero, per alcuni settori. */
-const parziale = (s, g) => attivoTra(s, g) && !(s.inizio <= g && g <= s.fine);
 
 /** Scioperi del giorno secondo la prova indicata, già raggruppati come le schede. */
 function nelGiorno(lista, giorno, prova) {

@@ -28,13 +28,16 @@ test('ogni pagina della sitemap si raggiunge dalla home con link normali (<a hre
   assert.deepEqual(sitemap.filter((p) => !visti.has(p)), [], 'pagine della sitemap senza link interni');
 });
 
+/** Le righe «Anche in questo giorno» sono scioperi già mostrati più su: non sono le righe brevi degli scioperi lontani. */
+const senzaContinuano = (html) => html.replace(/<div class="continuano">.*?<\/div>/gs, '');
+
 test('righe brevi: solo scioperi nazionali oltre i giorni di dettaglio; i locali restano schede intere', async () => {
   const { uscita } = await buildDiProva();
   const perSlug = new Map(archivioDiProva().scioperi.map((s) => [s.slug, s]));
   const limite = aggiungiGiorni(OGGI, GIORNI_DETTAGLIO);
   let brevi = 0;
   for (const p of ['/citta/milano/', '/citta/roma/', '/citta/aosta/', '/regione/lombardia/', '/regione/lazio/']) {
-    const prossimi = /<section id="prossimi".*?<\/section>/s.exec(readFileSync(file(uscita, p), 'utf8'))[0];
+    const prossimi = senzaContinuano(/<section id="prossimi".*?<\/section>/s.exec(readFileSync(file(uscita, p), 'utf8'))[0]);
     for (const [, slug] of prossimi.matchAll(/<li class="breve [^"]*" data-id="[^"]*"><a href="\/sciopero\/([^/]+)\/">/g)) {
       const s = perSlug.get(slug);
       brevi++;
@@ -55,7 +58,7 @@ test('pagine dei settori: schede intere per 60 giorni, righe brevi solo oltre', 
   const perSlug = new Map(archivioDiProva().scioperi.map((s) => [s.slug, s]));
   const limite = aggiungiGiorni(OGGI, GIORNI_ZONA);
   for (const p of ['/settore/aerei/', '/settore/treni/', '/settore/bus-metro/']) {
-    const prossimi = /<section id="prossimi".*?<\/section>/s.exec(readFileSync(file(uscita, p), 'utf8'))[0];
+    const prossimi = senzaContinuano(/<section id="prossimi".*?<\/section>/s.exec(readFileSync(file(uscita, p), 'utf8'))[0]);
     for (const [, slug] of prossimi.matchAll(/<li class="breve [^"]*" data-id="[^"]*"><a href="\/sciopero\/([^/]+)\/">/g)) {
       const s = perSlug.get(slug);
       assert.ok((s.giorno_da || s.inizio) > limite, `${p}: ${slug} in riga breve entro 60 giorni`);

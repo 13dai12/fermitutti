@@ -5,13 +5,15 @@
 // Funzioni senza rete e senza file, provate in test/lastmod.test.mjs.
 import { aggiungiGiorni, istanteRoma } from './date.mjs';
 import { toccaZona, toccaSettore } from '../../src/js/filtri.mjs';
+import { GIORNI_LINEA } from '../../src/js/elenchi.mjs';
 
 /**
  * L'ultimo istante in cui è cambiato il contenuto di una pagina di zona (home, città, regione, settore), senza contare
  * le parole relative («oggi», «domani») che cambiano ogni giorno. Il contenuto cambia:
  *   - quando cambia uno sciopero che la riguarda (modificato_il: arriva, cambia stato o data);
  *   - nei giorni in cui uno di quegli scioperi entra negli elenchi (giorniAvanti prima), diventa una scheda intera
- *     (dettaglio prima), diventa «domani», «oggi», e quando finisce ed esce dalla pagina (il giorno dopo l'ultimo).
+ *     (dettaglio prima), entra nella linea dei prossimi giorni in alto (GIORNI_LINEA prima), diventa «domani», «oggi», e
+ *     quando finisce ed esce dalla pagina (il giorno dopo l'ultimo).
  * Per uno sciopero rinviato contano anche i giorni della vecchia data, dove resta segnalato.
  * @param {Array} compatti - oggetti compatti di tutti gli scioperi (con id, zona, settore, da, a, inizio_precedente)
  * @param {Map<string, string>} modificati - id -> modificato_il (ISO) dallo sciopero completo
@@ -33,6 +35,7 @@ export function ultimaModificaZona(compatti, modificati, oggi, adesso, { zona, s
     for (const primo of [s.da, s.inizio_precedente].filter(Boolean)) {
       giorno(aggiungiGiorni(primo, -giorniAvanti));
       if (dettaglio != null) giorno(aggiungiGiorni(primo, -dettaglio));
+      giorno(aggiungiGiorni(primo, -GIORNI_LINEA));
       giorno(aggiungiGiorni(primo, -1));
       giorno(primo);
     }
