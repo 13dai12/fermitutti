@@ -1,0 +1,171 @@
+// «Posso partire?» e giornata ora per ora (src/js/viaggio.mjs): esiti con dati veri e inventati, solo fatti dai dati.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { normalizza } from '../scripts/lib/normalizza.mjs';
+import { compatto } from '../scripts/lib/presenta.mjs';
+import { giornata, esitoViaggio, franchigiaDel, validaFranchigie, intervalliFasce, minuti, oraTesto, giornataTesto } from '../src/js/viaggio.mjs';
+
+const FRANCHIGIE = JSON.parse(readFileSync(new URL('../data/franchigie.json', import.meta.url), 'utf8')).franchigie;
+
+let progressivo = 100;
+/** Oggetto compatto (come in /dati/scioperi.json) a partire dai campi del Ministero. */
+function compattoDi({ inizio, fine = inizio, settore, modalita, categoria = 'PERSONALE', regione = 'Italia', provincia = 'Tutte', rilevanza = 'Nazionale', stato = 'confermato' }) {
+  const s = normalizza({ id: String(progressivo++), inizio, fine, settore, rilevanza, regione, provincia, modalita, sindacati: 'PROVA', categoria, note: '', proclamazione: inizio, ricezione: inizio });
+  s.slug = `${s.slug_base}-${s.id}`;
+  s.stato = stato;
+  return compatto(s, new Map());
+}
+
+const GENERALE = compattoDi({ inizio: '2026-12-04', settore: 'Generale', categoria: 'SCIOPERO GENERALE CATEGORIE PUBBLICHE E PRIVATE',
+  modalita: "INTERA GIORNATA - AEREO: DALLE 00.00 ALLE 23.59; FERROVIARIO DALLE 21.00 DEL 3/12 ALLE 21.00 DEL 4/12; AUTOSTRADE: DALLE 22.00 DEL 3/12 ALLE 22.00 DEL 4/12, TPL: MODALITA' TERRITORIALI; MARITTIMO (ADESIONE ORSA CON MODALITA' NON COMUNICATE)" });
+
+const TRENI = [
+  { id: 'trenitalia', tipo: 'ferroviario', regione: null, azienda: 'Trenitalia (treni regionali)', fasce: [{ giorni: 'feriali', dalle: '06:00', alle: '09:00' }, { giorni: 'feriali', dalle: '18:00', alle: '21:00' }, { giorni: 'festivi', dalle: '07:00', alle: '10:00' }, { giorni: 'festivi', dalle: '18:00', alle: '21:00' }], fonte: 'https://www.trenitalia.com/', origine: 'regola' },
+  { id: 'trenord', tipo: 'ferroviario', regione: 'Lombardia', azienda: 'Trenord', fasce: [{ giorni: 'feriali', dalle: '06:00', alle: '09:00' }, { giorni: 'feriali', dalle: '18:00', alle: '21:00' }], fonte: 'https://www.trenord.it/', origine: 'regola' },
+  { id: 'ferroviario-cgsse', tipo: 'ferroviario', regione: null, azienda: 'Gruppo Ferrovie dello Stato', fasce: [{ giorni: 'feriali', dalle: '06:00', alle: '09:00' }], fonte: 'https://cgsse.it/', origine: 'regola' },
+];
+const AEREI = [{ id: 'aereo-enac', tipo: 'aereo', regione: null, azienda: 'Trasporto aereo', fasce: [{ giorni: 'tutti', dalle: '07:00', alle: '10:00' }, { giorni: 'tutti', dalle: '18:00', alle: '21:00' }], fonte: 'https://www.enac.gov.it/', origine: 'regola' }];
+const ATAC = { id: 'roma-atac', tipo: 'tpl', citta: 'Roma', regione: 'Lazio', azienda: 'ATAC', fasce: [{ giorni: 'tutti', dalle: 'inizio servizio', alle: '08:30' }, { giorni: 'tutti', dalle: '17:00', alle: '20:00' }], fonte: 'https://www.atac.roma.it/', avvisi: 'https://www.atac.roma.it/avvisi', origine: 'regola' };
+const EAV = { id: 'napoli-eav', tipo: 'tpl', citta: 'Napoli', regione: 'Campania', azienda: 'EAV (Circumvesuviana e bus regionali)', fasce: [{ giorni: 'tutti', dalle: '05:30', alle: '08:30' }], fonte: 'https://www.eavsrl.it/avviso', avvisi: 'https://www.eavsrl.it/avvisi', origine: 'avviso', avviso_del: '2026-12-04' };
+const FASCE = [...TRENI, ...AEREI, ATAC, EAV];
+
+const LOMBARDIA = { tipo: 'regione', regione: 'Lombardia', nome: 'Lombardia' };
+const ROMA = { tipo: 'citta', provincia: 'Roma', regione: 'Lazio', nome: 'Roma' };
+const NAPOLI = { tipo: 'citta', provincia: 'Napoli', regione: 'Campania', nome: 'Napoli' };
+const esito = (p) => esitoViaggio({ scioperi: [GENERALE], fasce: FASCE, franchigie: FRANCHIGIE, oggi: '2026-12-02', ...p });
+
+test('treni regionali venerdì 4 dicembre: la giornata ora per ora', () => {
+  const g = giornata({ scioperi: [GENERALE], fasce: FASCE, giorno: '2026-12-04', mezzo: 'treno', luogo: LOMBARDIA });
+  assert.deepEqual(g.segmenti, [
+    { da: 0, a: 360, stato: 'sciopero' }, { da: 360, a: 540, stato: 'garantito' }, { da: 540, a: 1080, stato: 'sciopero' },
+    { da: 1080, a: 1260, stato: 'garantito' }, { da: 1260, a: 1440, stato: 'normale' },
+  ]);
+  assert.equal(giornataTesto(g), '0:00-6:00 sciopero; 6:00-9:00 fascia garantita; 9:00-18:00 sciopero; 18:00-21:00 fascia garantita; 21:00-24:00 servizio normale');
+  assert.ok(!g.usate.some((v) => v.id === 'ferroviario-cgsse'), 'la regola generale non si ripete come azienda');
+  // Giovedì: lo sciopero dei treni comincia alle 21.
+  const gio = giornata({ scioperi: [GENERALE], fasce: FASCE, giorno: '2026-12-03', mezzo: 'treno', luogo: LOMBARDIA });
+  assert.deepEqual(gio.segmenti, [{ da: 0, a: 1260, stato: 'normale' }, { da: 1260, a: 1440, stato: 'sciopero' }]);
+});
+
+test('posso partire? treno regionale: fascia garantita, a rischio, dopo la fine, poco prima dell\'inizio', () => {
+  const alle740 = esito({ giorno: '2026-12-04', ora: '07:40', mezzo: 'treno', luogo: LOMBARDIA, dove: 'in Lombardia' });
+  assert.equal(alle740.stato, 'garantito');
+  assert.match(alle740.frasi[0], /dalle 6:00 alle 9:00 Trenitalia \(treni regionali\) e Trenord devono garantire/);
+  const mezzogiorno = esito({ giorno: '2026-12-04', ora: '12:00', mezzo: 'treno', luogo: LOMBARDIA, dove: 'in Lombardia' });
+  assert.equal(mezzogiorno.stato, 'rischio');
+  assert.ok(mezzogiorno.frasi.some((f) => f === 'La prossima fascia garantita è dalle 18:00 alle 21:00.'));
+  assert.ok(mezzogiorno.frasi.some((f) => f === 'Lo sciopero: dalle 21:00 di giovedì alle 21:00 di venerdì.'));
+  assert.equal(mezzogiorno.scioperi.length, 1);
+  assert.equal(mezzogiorno.scioperi[0].url, `/sciopero/${GENERALE.slug}/`);
+  const sera = esito({ giorno: '2026-12-04', ora: '22:15', mezzo: 'treno', luogo: LOMBARDIA, dove: 'in Lombardia' });
+  assert.equal(sera.stato, 'regolare');
+  const giovedi = esito({ giorno: '2026-12-03', ora: '20:30', mezzo: 'treno', luogo: LOMBARDIA, dove: 'in Lombardia' });
+  assert.equal(giovedi.stato, 'regolare');
+  assert.ok(giovedi.frasi.some((f) => f.includes('sono garantiti se arrivano entro le 22:00')), 'treni partiti prima dell\'inizio (punto 4.2.2.a)');
+  assert.ok(giovedi.fonti.some((f) => f.url.includes('cgsse.it')));
+});
+
+test('posso partire? bus a Roma con le fasce ATAC, aerei con le fasce ENAC, navi senza orari', () => {
+  const g = giornata({ scioperi: [GENERALE], fasce: FASCE, giorno: '2026-12-04', mezzo: 'bus-metro', luogo: ROMA });
+  assert.deepEqual(g.segmenti, [{ da: 0, a: 510, stato: 'garantito' }, { da: 510, a: 1020, stato: 'incerto' }, { da: 1020, a: 1200, stato: 'garantito' }, { da: 1200, a: 1440, stato: 'incerto' }]);
+  assert.equal(esito({ giorno: '2026-12-04', ora: '18:30', mezzo: 'bus-metro', luogo: ROMA, dove: 'a Roma' }).stato, 'garantito');
+  const bus = esito({ giorno: '2026-12-04', ora: '12:00', mezzo: 'bus-metro', luogo: ROMA, dove: 'a Roma' });
+  assert.equal(bus.stato, 'rischio');
+  assert.ok(bus.frasi.some((f) => f.startsWith("Orari: gli orari li decide ogni azienda")));
+  assert.ok(bus.frasi.some((f) => f === 'La prossima fascia garantita è dalle 17:00 alle 20:00.'));
+  assert.equal(esito({ giorno: '2026-12-04', ora: '08:00', mezzo: 'aereo', luogo: ROMA, dove: 'a Roma' }).stato, 'garantito');
+  assert.equal(esito({ giorno: '2026-12-04', ora: '13:00', mezzo: 'aereo', luogo: ROMA, dove: 'a Roma' }).stato, 'rischio');
+  const nave = esito({ giorno: '2026-12-04', ora: '13:00', mezzo: 'nave', luogo: NAPOLI, dove: 'a Napoli' });
+  assert.equal(nave.stato, 'rischio');
+  assert.ok(nave.frasi.some((f) => f.includes('modalità non comunicate')));
+  assert.equal(esito({ giorno: '2026-12-04', ora: '13:00', mezzo: 'taxi', luogo: ROMA, dove: 'a Roma' }).stato, 'nessuno', 'i taxi non sono nel testo ufficiale');
+});
+
+test('le fasce di un avviso valgono solo per lo sciopero di quell\'avviso', () => {
+  assert.equal(esito({ giorno: '2026-12-04', ora: '07:00', mezzo: 'bus-metro', luogo: NAPOLI, dove: 'a Napoli' }).stato, 'garantito');
+  const locale = compattoDi({ inizio: '2026-12-16', settore: 'Trasporto pubblico locale', modalita: '24 ORE', categoria: 'PERSONALE SOC. EAV', regione: 'Campania', provincia: 'Napoli', rilevanza: 'Locale' });
+  const e = esitoViaggio({ scioperi: [locale], fasce: FASCE, franchigie: FRANCHIGIE, oggi: '2026-12-02', giorno: '2026-12-16', ora: '07:00', mezzo: 'bus-metro', luogo: NAPOLI, dove: 'a Napoli' });
+  assert.equal(e.stato, 'rischio', 'avviso del 4 dicembre: non vale il 16');
+  assert.ok(e.frasi.some((f) => f.startsWith('Non abbiamo fasce garantite ufficiali')));
+});
+
+test('uno sciopero locale di un\'altra azienda non usa le fasce di ATAC', () => {
+  const altra = compattoDi({ inizio: '2026-12-15', settore: 'Trasporto pubblico locale', modalita: '24 ORE', categoria: 'PERSONALE SOC. ROMA TPL', regione: 'Lazio', provincia: 'Roma', rilevanza: 'Locale' });
+  const g = giornata({ scioperi: [altra], fasce: FASCE, giorno: '2026-12-15', mezzo: 'bus-metro', luogo: ROMA });
+  assert.deepEqual(g.segmenti, [{ da: 0, a: 1440, stato: 'sciopero' }]);
+  const atac = compattoDi({ inizio: '2026-12-15', settore: 'Trasporto pubblico locale', modalita: '24 ORE', categoria: 'PERSONALE SOC. ATAC DI ROMA', regione: 'Lazio', provincia: 'Roma', rilevanza: 'Locale' });
+  assert.equal(giornata({ scioperi: [atac], fasce: FASCE, giorno: '2026-12-15', mezzo: 'bus-metro', luogo: ROMA }).segmenti[0].stato, 'garantito');
+});
+
+test('Italo non ferma i regionali, Trenord non ferma le Frecce', () => {
+  const italo = compattoDi({ inizio: '2026-12-16', settore: 'Ferroviario', modalita: '8 ORE: DALLE 9.01 ALLE 16.59', categoria: 'PERSONALE SOC. ITALO NTV' });
+  const trenord = compattoDi({ inizio: '2026-12-16', settore: 'Ferroviario', modalita: '8 ORE: DALLE 9.00 ALLE 17.00', categoria: 'PERSONALE SOC. TRENORD', regione: 'Lombardia', rilevanza: 'Regionale' });
+  const p = { scioperi: [italo, trenord], fasce: FASCE, franchigie: FRANCHIGIE, oggi: '2026-12-02', giorno: '2026-12-16', ora: '12:00', luogo: LOMBARDIA, dove: 'in Lombardia' };
+  const regionale = esitoViaggio({ ...p, mezzo: 'treno' });
+  assert.deepEqual(regionale.scioperi.map((x) => x.titolo), [trenord.titolo]);
+  const lunga = esitoViaggio({ ...p, mezzo: 'treno-lunga' });
+  assert.deepEqual(lunga.scioperi.map((x) => x.titolo), [italo.titolo]);
+  assert.equal(lunga.stato, 'rischio');
+  assert.ok(lunga.fonti.some((f) => f.url.includes('treni-garantiti')));
+});
+
+test('nessuno sciopero: preavviso di 10 giorni, franchigie ufficiali, giorni ancora aperti, revoche', () => {
+  const vicino = esito({ giorno: '2026-12-09', ora: '08:00', mezzo: 'treno', luogo: LOMBARDIA, dove: 'in Lombardia' });
+  assert.equal(vicino.stato, 'nessuno');
+  assert.match(vicino.frasi[1], /almeno 10 giorni prima/);
+  const natale = esito({ giorno: '2026-12-23', ora: '08:00', mezzo: 'treno', luogo: LOMBARDIA, dove: 'in Lombardia' });
+  assert.match(natale.frasi[1], /^E non ce ne saranno: dal 18 dicembre al 7 gennaio/);
+  assert.ok(natale.fonti.some((f) => f.url.includes('cgsse.it')));
+  const voloNatale = esito({ giorno: '2027-01-02', ora: '08:00', mezzo: 'aereo', luogo: ROMA, dove: 'a Roma' });
+  assert.match(voloNatale.frasi[1], /dal 18 dicembre al 7 gennaio/);
+  const bus = esito({ giorno: '2026-12-28', ora: '08:00', mezzo: 'bus-metro', luogo: ROMA, dove: 'a Roma' });
+  assert.match(bus.frasi[1], /^Per ora\. Uno sciopero per quel giorno può ancora essere annunciato fino al 18 dicembre/, 'per bus e metro nessuna franchigia ufficiale trovata');
+  const revocato = compattoDi({ inizio: '2026-12-10', settore: 'Ferroviario', modalita: '24 ORE', stato: 'revocato' });
+  const e = esitoViaggio({ scioperi: [revocato], fasce: FASCE, franchigie: FRANCHIGIE, oggi: '2026-12-02', giorno: '2026-12-10', ora: '08:00', mezzo: 'treno', luogo: LOMBARDIA, dove: 'in Lombardia' });
+  assert.equal(e.stato, 'nessuno');
+  assert.ok(e.frasi.some((f) => f.startsWith('Uno sciopero previsto per quel giorno risulta revocato')));
+});
+
+test('franchigie: periodi a cavallo dell\'anno e intorno alla Pasqua, dati controllati', () => {
+  assert.equal(validaFranchigie({ franchigie: FRANCHIGIE }), true);
+  assert.equal(franchigiaDel(FRANCHIGIE, 'treni', '2027-01-07').al, '2027-01-07');
+  assert.equal(franchigiaDel(FRANCHIGIE, 'treni', '2027-01-08'), null);
+  assert.equal(franchigiaDel(FRANCHIGIE, 'aerei', '2027-09-05').dal, '2027-07-27');
+  assert.equal(franchigiaDel(FRANCHIGIE, 'treni', '2027-09-05'), null, 'per i treni l\'estate finisce il 3 settembre');
+  // Pasqua 2027: 28 marzo. Dal giovedì prima (25) al giovedì dopo (1 aprile).
+  assert.deepEqual([franchigiaDel(FRANCHIGIE, 'treni', '2027-03-25')?.dal, franchigiaDel(FRANCHIGIE, 'treni', '2027-04-01')?.al], ['2027-03-25', '2027-04-01']);
+  assert.equal(franchigiaDel(FRANCHIGIE, 'treni', '2027-03-24'), null);
+  assert.equal(franchigiaDel(FRANCHIGIE, 'bus-metro', '2026-12-25'), null);
+  assert.throws(() => validaFranchigie({ franchigie: [{ ...FRANCHIGIE[0], fonte_url: 'http://esempio.it' }] }), /https/);
+  assert.throws(() => validaFranchigie({ franchigie: [{ ...FRANCHIGIE[0], periodi: [{ dal: '13-01', al: '12-31' }] }] }), /periodo non valido/);
+});
+
+test('fasce del giorno: festivi, sabato, inizio e fine servizio', () => {
+  const v = { fasce: [{ giorni: 'feriali', dalle: '06:00', alle: '09:00' }, { giorni: 'festivi', dalle: '07:00', alle: '10:00' }, { giorni: 'tutti', dalle: '18:00', alle: 'fine servizio' }] };
+  assert.deepEqual(intervalliFasce(v, '2026-12-04'), [[360, 540], [1080, 1440]], 'venerdì');
+  assert.deepEqual(intervalliFasce(v, '2026-12-05'), [[360, 540], [1080, 1440]], 'sabato: feriale se la voce non lo distingue');
+  assert.deepEqual(intervalliFasce(v, '2026-12-08'), [[420, 600], [1080, 1440]], '8 dicembre: festa');
+  assert.deepEqual(intervalliFasce({ fasce: [{ giorni: 'sabato', dalle: '08:00', alle: '10:00' }, { giorni: 'feriali', dalle: '06:00', alle: '09:00' }] }, '2026-12-05'), [[480, 600]]);
+  assert.equal(minuti('inizio servizio'), 0);
+  assert.equal(oraTesto(1440), '24:00');
+});
+
+test('esito in inglese', () => {
+  const e = esito({ giorno: '2026-12-04', ora: '12:00', mezzo: 'treno', luogo: LOMBARDIA, dove: 'in Lombardy', lingua: 'en' });
+  assert.equal(e.etichetta, 'At risk');
+  assert.equal(e.frasi[1], 'The strike: from 21:00 on Thursday to 21:00 on Friday.');
+  const n = esito({ giorno: '2026-12-23', ora: '12:00', mezzo: 'treno', luogo: LOMBARDIA, dove: 'in Lombardy', lingua: 'en' });
+  assert.equal(n.frasi[0], 'No regional train strike in Lombardy on Wednesday 23 December in the official calendar.');
+  assert.match(n.frasi[1], /from 18 December to 7 January/);
+});
+
+test('due aziende con fasce diverse: è garantito solo l\'orario garantito da tutte e due', () => {
+  const altra = { id: 'roma-altra', tipo: 'tpl', citta: 'Roma', regione: 'Lazio', azienda: 'Altra', fasce: [{ giorni: 'tutti', dalle: '06:00', alle: '08:00' }], fonte: 'https://esempio.it/', origine: 'regola' };
+  const g = giornata({ scioperi: [GENERALE], fasce: [ATAC, altra], giorno: '2026-12-04', mezzo: 'bus-metro', luogo: ROMA });
+  assert.deepEqual(g.segmenti.filter((x) => x.stato === 'garantito').map((x) => [x.da, x.a]), [[360, 480]], 'ATAC fino alle 8:30, l\'altra dalle 6 alle 8: insieme dalle 6 alle 8');
+  const e = esitoViaggio({ scioperi: [GENERALE], fasce: [ATAC, altra], franchigie: FRANCHIGIE, oggi: '2026-12-02', giorno: '2026-12-04', ora: '07:00', mezzo: 'bus-metro', luogo: ROMA, dove: 'a Roma' });
+  assert.equal(e.stato, 'garantito');
+  assert.match(e.frasi[0], /ATAC e Altra devono garantire/);
+  assert.equal(esitoViaggio({ scioperi: [GENERALE], fasce: [ATAC, altra], franchigie: FRANCHIGIE, oggi: '2026-12-02', giorno: '2026-12-04', ora: '08:15', mezzo: 'bus-metro', luogo: ROMA, dove: 'a Roma' }).stato, 'rischio');
+});

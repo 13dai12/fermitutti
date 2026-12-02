@@ -7,6 +7,8 @@ import { elencoSettori } from './normalizza.mjs';
 import { compatto } from './presenta.mjs';
 import { costruisciElenchi, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTAGLIO } from '../../src/js/elenchi.mjs';
 import { rispostaDomani, prossimiScioperi } from '../../src/js/risposta.mjs';
+import { toccaZona, toccaSettore, attivoTra } from '../../src/js/filtri.mjs';
+import { aggiungiGiorni } from './date.mjs';
 
 /**
  * Impronta del commit pubblicato (variabile CF_PAGES_COMMIT_SHA di Cloudflare Pages), scritta dalla build in
@@ -40,6 +42,8 @@ export function firmaZona(compatti, oggi, { zona, settori, giorniAvanti, dettagl
     sezioni: elenchi.sezioni.map((sez) => sez.giorni.map((g) => [sez.id === 'prossimi' ? g.giorno : sez.id, g.principali.map(id), g.altri.map(id), g.brevi.map(id), g.altriBrevi.map(id)])),
     risposta: [r.oggi, r.domani, r.parziale, r.link && r.link.url],
     prossimi: prossimiScioperi(compatti, oggi, { zona, settori }).map((g) => [g.giorno, g.voci.map((v) => v.url + v.dopo)]),
+    // «Ora per ora»: gli scioperi dei prossimi giorni che hanno una barra (vedi giorniOrePerOra in scripts/lib/pagine.mjs).
+    ore: compatti.filter((s) => toccaZona(s, zona) && toccaSettore(s, settori) && attivoTra(s, oggi, aggiungiGiorni(oggi, GIORNI_DETTAGLIO))).map(id),
   });
 }
 

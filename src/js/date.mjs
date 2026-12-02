@@ -87,14 +87,38 @@ function aDate(iso) {
   const m = RE_ISO.exec(iso);
   return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
 }
-/** "martedì 10 novembre 2026" */
-export function dataLunga(iso) { return fmtLunga.format(aDate(iso)); }
-/** "martedì 10 novembre" */
-export function dataMedia(iso) { return fmtMedia.format(aDate(iso)); }
-/** "10 novembre" */
-export function dataBreve(iso) { return fmtBreve.format(aDate(iso)); }
-/** "10 novembre 2026, 23:14" (ora di Roma) per un istante ISO. */
-export function dataOraRoma(istanteIso) { return fmtDataOra.format(new Date(istanteIso)); }
+
+// Inglese: composto a mano («Friday 4 December 2026»), così è uguale in ogni browser e in Node (le versioni di Intl
+// non mettono tutte la virgola nello stesso posto).
+const GIORNI_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export const MESI_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function parti(iso) { const m = RE_ISO.exec(iso); return { a: +m[1], m: +m[2], g: +m[3] }; }
+function breveEn(iso) { const p = parti(iso); return `${p.g} ${MESI_EN[p.m - 1]}`; }
+
+/** "martedì 10 novembre 2026" ("Tuesday 10 November 2026" in inglese) */
+export function dataLunga(iso, lingua = 'it') {
+  if (lingua === 'en') return `${GIORNI_EN[giornoSettimana(iso)]} ${breveEn(iso)} ${parti(iso).a}`;
+  return fmtLunga.format(aDate(iso));
+}
+/** "martedì 10 novembre" ("Tuesday 10 November") */
+export function dataMedia(iso, lingua = 'it') {
+  if (lingua === 'en') return `${GIORNI_EN[giornoSettimana(iso)]} ${breveEn(iso)}`;
+  return fmtMedia.format(aDate(iso));
+}
+/** "10 novembre" ("10 November") */
+export function dataBreve(iso, lingua = 'it') {
+  if (lingua === 'en') return breveEn(iso);
+  return fmtBreve.format(aDate(iso));
+}
+/** "10 novembre 2026, 23:14" (ora di Roma) per un istante ISO ("10 November 2026, 23:14"). */
+export function dataOraRoma(istanteIso, lingua = 'it') {
+  if (lingua === 'en') {
+    const p = partiRoma(new Date(istanteIso));
+    return `${p.giorno} ${MESI_EN[p.mese - 1]} ${p.anno}, ${String(p.ore).padStart(2, '0')}:${String(p.minuti).padStart(2, '0')}`;
+  }
+  return fmtDataOra.format(new Date(istanteIso));
+}
+export const NOMI_GIORNI_EN = GIORNI_EN.map((g) => g);
 
 /** Lunedì della settimana che contiene il giorno indicato. */
 export function lunediDi(iso) {

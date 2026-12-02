@@ -182,7 +182,7 @@ export function linkFonte(v) {
 /** Le fasce come le riceve l'assistente nel browser (public/dati/base.json). */
 export function perAssistente(voci = TUTTE) {
   return voci.filter((v) => v.mostra !== false).map((v) => ({
-    tipo: v.tipo, citta: v.citta || null, regione: v.regione || (v.ambito !== 'nazionale' ? v.ambito : null), azienda: v.azienda,
+    id: v.id, tipo: v.tipo, citta: v.citta || null, regione: v.regione || (v.ambito !== 'nazionale' ? v.ambito : null), azienda: v.azienda,
     fasce: v.fasce, citazione: v.fasce_testo, fonte: linkFonte(v), avvisi: v.pagina_scioperi_url, origine: v.origine, avviso_del: v.avviso_del, verificato_il: v.verificato_il, nota: v.note || null,
   }));
 }

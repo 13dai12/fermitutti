@@ -4,8 +4,8 @@ import { oggiRoma, dataMedia, dataOraRoma } from './date.mjs';
 import { costruisciElenchi } from './elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from './risposta.mjs';
 import { schedaModello, voceBreveModello, testoAltri, testoProclamazioni } from './schede.mjs';
-import { hrefSicuro } from './filtri.mjs';
 import { controlloRecente } from './stato.mjs';
+import { el } from './dom.mjs';
 
 const pagina = document.body.dataset.pagina || '';
 let datiScioperi = null;
@@ -19,22 +19,6 @@ function memoria(chiave, valore) {
     if (valore === null) localStorage.removeItem(chiave); else localStorage.setItem(chiave, valore);
   } catch { /* memoria non disponibile (navigazione privata): si continua senza */ }
   return null;
-}
-
-/** el('p', { class: 'x' }, 'testo', figlio) — gli attributi passano da setAttribute, il testo da createTextNode. */
-function el(tag, attributi, ...figli) {
-  const nodo = document.createElement(tag);
-  for (const [k, v] of Object.entries(attributi || {})) {
-    if (v == null || v === false) continue;
-    if (k === 'href') { const h = hrefSicuro(v); if (h) nodo.setAttribute('href', h); continue; }
-    if (!/^(class|id|role|type|title|hidden|rel|lang|aria-[a-z-]+|data-[a-z-]+|datetime)$/.test(k)) continue;
-    nodo.setAttribute(k, v === true ? '' : String(v));
-  }
-  for (const f of figli.flat()) {
-    if (f == null || f === false) continue;
-    nodo.append(typeof f === 'string' || typeof f === 'number' ? document.createTextNode(String(f)) : f);
-  }
-  return nodo;
 }
 
 async function caricaJson(url) {
@@ -424,6 +408,24 @@ function avviaAssistente() {
   if (domandaIniziale) { campo.value = domandaIniziale.slice(0, 200); chiedi(domandaIniziale); }
 }
 
+// ---------- «Posso partire?» e «Ora per ora» (modulo a parte, caricato solo dove serve) ----------
+
+const lingua = document.documentElement.lang === 'en' ? 'en' : 'it';
+
+function avviaViaggioSePresente() {
+  const sezione = document.getElementById('viaggio');
+  if (!sezione && !document.querySelector('.ora-per-ora')) return;
+  import('./ui-viaggio.mjs').then((m) => {
+    m.aggiornaOrePerOra();
+    if (sezione) {
+      m.avviaViaggio({
+        sezione, caricaScioperi: scioperi, caricaBase: base, memoria, lingua,
+        urlSciopero: lingua === 'en' ? (slug) => `/en/strike/${slug}/` : (slug) => `/sciopero/${slug}/`,
+      });
+    }
+  }).catch(() => {});
+}
+
 // ---------- avvio ----------
 
 avviaTema();
@@ -435,3 +437,4 @@ if (pagina === 'zona') avviaZona();
 if (pagina === 'calendario') avviaCalendario();
 if (pagina === 'incorpora') avviaIncorpora();
 if (document.getElementById('chat-form')) avviaAssistente();
+avviaViaggioSePresente();

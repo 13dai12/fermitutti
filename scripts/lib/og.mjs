@@ -87,24 +87,24 @@ export function svgAnteprima(p) {
 <text x="80" y="180" font-size="40" fill="${c.banda}" font-weight="700">${e(p.data)}</text>
 ${titolo}
 ${dettaglio}
-<rect x="0" y="560" width="1200" height="70" fill="#1b1b1b"/>
+<rect x="0" y="560" width="1200" height="70" fill="#0e3a7a"/>
 <text x="80" y="606" font-size="30" fill="#fff" font-weight="700">${e(p.sito.dominio)}</text>
-<text x="1120" y="606" font-size="26" fill="#d6d6d6" text-anchor="end">Dati ufficiali del Ministero dei Trasporti</text>
+<text x="1120" y="606" font-size="26" fill="#dbe4f5" text-anchor="end">Dati ufficiali del Ministero dei Trasporti</text>
 </svg>`;
 }
 
 /** SVG generico per le pagine senza sciopero. */
 export function svgPredefinita(sito) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="Atkinson Hyperlegible">
-<rect width="1200" height="630" fill="#b3261e"/>
-<circle cx="600" cy="230" r="110" fill="#fff"/><rect x="535" y="208" width="130" height="44" rx="8" fill="#b3261e"/>
+<rect width="1200" height="630" fill="#0e3a7a"/>
+<rect x="490" y="120" width="220" height="220" rx="48" fill="#0b2f63"/><rect x="535" y="208" width="130" height="44" rx="8" fill="#ffd21f"/>
 <text x="600" y="430" font-size="96" font-weight="700" fill="#fff" text-anchor="middle">${e(sito.nome)}</text>
-<text x="600" y="510" font-size="40" fill="#ffe5e0" text-anchor="middle">${e(sito.slogan)}</text>
-<text x="600" y="590" font-size="30" fill="#ffe5e0" text-anchor="middle">${e(sito.dominio)}</text>
+<text x="600" y="510" font-size="40" fill="#dbe4f5" text-anchor="middle">${e(sito.slogan)}</text>
+<text x="600" y="590" font-size="30" fill="#ffd21f" text-anchor="middle">${e(sito.dominio)}</text>
 </svg>`;
 }
 
 /** Icona del sito in PNG (per apple-touch-icon). */
 export function svgIcona(dim = 180) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${dim}" height="${dim}" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#b3261e"/><rect x="14" y="26" width="36" height="12" rx="3" fill="#fff"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${dim}" height="${dim}" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0e3a7a"/><rect x="14" y="26" width="36" height="12" rx="3" fill="#ffd21f"/></svg>`;
 }

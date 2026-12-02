@@ -26,6 +26,7 @@ import * as P from './lib/pagine.mjs';
 import { jsSenzaCommenti, cssSenzaCommenti } from './lib/compatta.mjs';
 import { improntaCommit, pagineDiZona } from './lib/indexnow.mjs';
 import { ultimaModificaZona, lastmodSitemap } from './lib/lastmod.mjs';
+import { validaFranchigie } from '../src/js/viaggio.mjs';
 
 export { validaArchivio };
 
@@ -107,6 +108,8 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   const stato = existsSync(join(dataDir, 'stato.json')) ? leggiJson(join(dataDir, 'stato.json')) : {};
   const kb = leggiJson(join(RADICE, 'data', 'assistente.json'));
   const luoghi = leggiJson(join(RADICE, 'data', 'luoghi.json'));
+  const franchigie = leggiJson(join(RADICE, 'data', 'franchigie.json'));
+  validaFranchigie(franchigie);
 
   // File statici e versione (per evitare che il browser usi CSS o JS vecchi dopo un aggiornamento).
   const fileJs = readdirSync(join(RADICE, 'src', 'js')).filter((f) => f.endsWith('.mjs'));
@@ -208,6 +211,7 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
     settori: settori.map((s) => ({ slug: s.slug, nome: s.nome, breve: s.breve })),
     assistente: kb,
     fasce: fascePerAssistente,
+    franchigie: franchigie.franchigie,
   }));
 
   // Calendari

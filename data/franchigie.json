@@ -1,0 +1,37 @@
+{
+ "_commento": "Periodi di franchigia: giorni in cui, per le regole ufficiali del settore, non si possono fare scioperi. Solo settori con un testo ufficiale letto e citato. Date come MM-GG, estremi compresi; per la Pasqua, giorni rispetto alla domenica di Pasqua. Le franchigie elettorali non sono qui: le date delle elezioni cambiano e il sito non le conosce. Bus, tram e metro: il testo della Commissione di garanzia non è stato trovato, quindi nessuna franchigia (vale solo il preavviso di 10 giorni). Controllato da validaFranchigie in src/js/viaggio.mjs.",
+ "franchigie": [
+  {
+   "id": "aerei-enac",
+   "settori": ["aerei"],
+   "periodi": [
+    {"dal": "12-18", "al": "01-07"},
+    {"dal": "04-24", "al": "05-02"},
+    {"dal": "06-27", "al": "07-04"},
+    {"dal": "07-27", "al": "09-05"},
+    {"dal": "10-30", "al": "11-05"},
+    {"pasqua_dal": -3, "pasqua_al": 4}
+   ],
+   "citazione": "I periodi di franchigia, nei quali non potranno essere effettuati scioperi sono i seguenti: dal 18 dicembre al 7 gennaio; dal 24 aprile al 2 maggio; dal 27 giugno al 4 luglio; dal 27 luglio al 5 settembre; dal 30 ottobre al 5 novembre; dal giovedì precedente al giovedì successivo alla Pasqua",
+   "fonte_url": "https://www.enac.gov.it/trasporto-aereo/diritto-alla-mobilita/scioperi-nel-trasporto-aereo/prestazioni-minime-garantite",
+   "fonte_titolo": "ENAC, Prestazioni minime garantite in caso di sciopero (fonte: Commissione di garanzia)",
+   "verificato_il": "2026-12-02"
+  },
+  {
+   "id": "treni-cgsse",
+   "settori": ["treni"],
+   "periodi": [
+    {"dal": "12-18", "al": "01-07"},
+    {"pasqua_dal": -3, "pasqua_al": 4},
+    {"dal": "04-24", "al": "05-02"},
+    {"dal": "06-27", "al": "07-04"},
+    {"dal": "07-27", "al": "09-03"},
+    {"dal": "10-30", "al": "11-05"}
+   ],
+   "citazione": "I periodi di franchigia, nei quali non potranno essere effettuati scioperi, sono i seguenti: dal 18 dicembre al 7 gennaio; dal giovedì precedente la Pasqua fino al giovedì successivo; dal 24 aprile al 2 maggio; dal 27 giugno al 4 luglio; dal 27 luglio al 3 settembre; dal 30 ottobre al 5 novembre",
+   "fonte_url": "https://cgsse.it/sites/default/files/2025-06/testo%20coordinato%20disciplina%20sciopero%20Ferrovie%20dello%20Stato_3.pdf",
+   "fonte_titolo": "Commissione di garanzia, disciplina dello sciopero nel trasporto ferroviario (testo coordinato, punto 3.5.1)",
+   "verificato_il": "2026-12-02"
+  }
+ ]
+}

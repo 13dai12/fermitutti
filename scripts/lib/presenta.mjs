@@ -4,6 +4,7 @@ import { dataMedia, dataLunga, dataBreve, NOMI_GIORNI, NOMI_MESI, giornoSettiman
 import { infoSettore } from './normalizza.mjs';
 import { cittaDaProvincia } from './luoghi.mjs';
 import { fasceInBreve } from './fasce.mjs';
+import { finestreSciopero } from './finestre.mjs';
 
 const settori = JSON.parse(readFileSync(new URL('../../data/settori.json', import.meta.url), 'utf8'));
 const nomeBreve = Object.fromEntries(Object.values(settori).map((s) => [s.slug, s.breve]));
@@ -274,5 +275,7 @@ export function compatto(s, perSlug) {
     nota_anticipo: notaAnticipo(s),
     esclusi_testo: esclusiTesto(s),
     garantite: s.esclude_trasporti ? null : fasceInBreve(s),
+    // Orari mezzo per mezzo, per il controllo del viaggio e la giornata ora per ora (src/js/viaggio.mjs).
+    finestre: finestreSciopero(s),
   };
 }

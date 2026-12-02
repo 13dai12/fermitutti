@@ -1,0 +1,73 @@
+// Orari mezzo per mezzo letti dal testo ufficiale (scripts/lib/finestre.mjs): solo quando il testo è chiaro.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { finestreSciopero } from '../scripts/lib/finestre.mjs';
+import { normalizza, analizzaCoinvolgimento } from '../scripts/lib/normalizza.mjs';
+
+/** Uno sciopero del modello interno a partire dai campi del Ministero. */
+function sciopero({ inizio, fine = inizio, settore, modalita, categoria = 'PERSONALE', regione = 'Italia', provincia = 'Tutte', rilevanza = 'Nazionale' }) {
+  return normalizza({ id: '1', inizio, fine, settore, rilevanza, regione, provincia, modalita, sindacati: 'PROVA', categoria, note: '', proclamazione: inizio, ricezione: inizio });
+}
+
+test('sciopero generale del 4 dicembre: orari diversi per treni, aerei, bus e navi', () => {
+  const s = sciopero({ inizio: '2026-12-04', settore: 'Generale', categoria: 'SCIOPERO GENERALE CATEGORIE PUBBLICHE E PRIVATE',
+    modalita: "INTERA GIORNATA - AEREO: DALLE 00.00 ALLE 23.59; FERROVIARIO DALLE 21.00 DEL 3/12 ALLE 21.00 DEL 4/12; AUTOSTRADE: DALLE 22.00 DEL 3/12 ALLE 22.00 DEL 4/12, TPL: MODALITA' TERRITORIALI; MARITTIMO (ADESIONE ORSA CON MODALITA' NON COMUNICATE)" });
+  const f = finestreSciopero(s);
+  assert.deepEqual(f.treni, { tipo: 'orario', dal: '2026-12-03T21:00', al: '2026-12-04T21:00' });
+  assert.deepEqual(f.aerei, { tipo: 'orario', dal: '2026-12-04T00:00', al: '2026-12-05T00:00' });
+  assert.deepEqual(f['bus-metro'], { tipo: 'incerto', dal: '2026-12-04', al: '2026-12-04', motivo: 'territoriali' });
+  assert.deepEqual(f.traghetti, { tipo: 'incerto', dal: '2026-12-04', al: '2026-12-04', motivo: 'non comunicate' });
+  assert.equal(f.autostrade, undefined, 'solo i mezzi di chi viaggia');
+});
+
+test('più settori con giorni diversi scritti all\'inizio dei pezzi («1/2 … - 2/2 … - 3/2 …»)', () => {
+  const s = sciopero({ inizio: '2027-02-01', settore: 'Plurisettoriale', categoria: 'PERSONALE AZIENDE ATTIVITA\' FERROVIARIE, TRASPORTO PUBBLICO LOCALE, MARITTIME E AEREE',
+    modalita: "1/2 FERROVIARIO 8 ORE: DALLE 9.00 ALLE 17.00 - 2/2 TPL E MARITTIMO 4 ORE CON MODALITA' TERRITORIALI - 3/2 AEREO: 4 ORE: DALLE 10.00 ALLE 14.00" });
+  const f = finestreSciopero(s);
+  assert.deepEqual(f.treni, { tipo: 'orario', dal: '2027-02-01T09:00', al: '2027-02-01T17:00' });
+  assert.deepEqual(f['bus-metro'], { tipo: 'incerto', dal: '2027-02-02', al: '2027-02-02', motivo: 'territoriali' });
+  assert.deepEqual(f.traghetti, f['bus-metro']);
+  assert.deepEqual(f.aerei, { tipo: 'orario', dal: '2027-02-03T10:00', al: '2027-02-03T14:00' });
+});
+
+test('ferrovie e merci con lo stesso orario, poi il TPL per l\'intera giornata del giorno dopo', () => {
+  const s = sciopero({ inizio: '2026-11-20', fine: '2026-11-21', settore: 'Plurisettoriale', categoria: 'PERSONALE SETTORE FERROVIARIO E TPL',
+    modalita: 'SETTORE FERROVIARIO, TRASPORTO MERCI SU ROTAIA 23 ORE: DALLE 21.00 DEL 20/11 ALLE 20.00 DEL 21/11; *TPL: INTERA PRESTAZIONE DEL 21/11' });
+  const f = finestreSciopero(s);
+  assert.deepEqual(f.treni, { tipo: 'orario', dal: '2026-11-20T21:00', al: '2026-11-21T20:00' });
+  assert.deepEqual(f['bus-metro'], { tipo: 'giornata', dal: '2026-11-21', al: '2026-11-21' });
+});
+
+test('testo non chiaro: lo sciopero c\'è, l\'orario no (mai orari inventati)', () => {
+  const s = sciopero({ inizio: '2026-11-19', settore: 'Generale', categoria: 'SCIOPERO GENERALE',
+    modalita: "INTERA GIORNATA DI LAVORO - FERROVIARIO: GRUPPO FSI DALLE 21.00 DEL 19/11 ALLE 20.59 DEL 20/11, ITALO-NTV 00.00-23.59; AEREO, TPL, TAXI, NCC, MARITTIMO, PORTI, CIRCOLAZIONE E SICUREZZA STRADALE, MERCI E LOGISTICA: VARIE MODALITA'" });
+  const f = finestreSciopero(s);
+  assert.equal(f.treni.tipo, 'incerto', 'due orari diversi per due aziende: incerto');
+  for (const x of ['aerei', 'bus-metro', 'taxi', 'traghetti']) assert.deepEqual(f[x], { tipo: 'incerto', dal: '2026-11-19', al: '2026-11-19', motivo: 'varie' }, x);
+});
+
+test('un solo settore: orario del Ministero, giornata intera, durata con i minuti, varie modalità', () => {
+  assert.deepEqual(finestreSciopero(sciopero({ inizio: '2026-12-16', settore: 'Trasporto pubblico locale', modalita: '4 ORE: DALLE 8.30 ALLE 12.29', regione: 'Puglia', provincia: 'Lecce', rilevanza: 'Locale' }))['bus-metro'],
+    { tipo: 'orario', dal: '2026-12-16T08:30', al: '2026-12-16T12:29' });
+  assert.deepEqual(finestreSciopero(sciopero({ inizio: '2026-12-15', settore: 'Trasporto pubblico locale', modalita: '2 ORE E 30 MIN.: DALLE 9.00 ALLE 11.30', regione: 'Piemonte', provincia: 'Alessandria', rilevanza: 'Locale' }))['bus-metro'],
+    { tipo: 'orario', dal: '2026-12-15T09:00', al: '2026-12-15T11:30' });
+  assert.deepEqual(finestreSciopero(sciopero({ inizio: '2027-01-10', settore: 'Ferroviario', modalita: '24 ORE' })).treni, { tipo: 'giornata', dal: '2027-01-10', al: '2027-01-10' });
+  assert.deepEqual(finestreSciopero(sciopero({ inizio: '2026-12-14', settore: 'Aereo', modalita: '24 ORE: DALLE 00.00 ALLE 24.00' })).aerei, { tipo: 'giornata', dal: '2026-12-14', al: '2026-12-14' });
+  assert.deepEqual(finestreSciopero(sciopero({ inizio: '2026-12-16', settore: 'Ferroviario', modalita: '23 ORE: DALLE 3.00 DEL 16/12 ALLE 2.00 DEL 17/12', fine: '2026-12-17' })).treni,
+    { tipo: 'orario', dal: '2026-12-16T03:00', al: '2026-12-17T02:00' });
+  assert.deepEqual(finestreSciopero(sciopero({ inizio: '2026-12-16', settore: 'Trasporto pubblico locale', modalita: "4 ORE VARIE MODALITA'", regione: 'Liguria', provincia: 'Genova', rilevanza: 'Locale' }))['bus-metro'],
+    { tipo: 'incerto', dal: '2026-12-16', al: '2026-12-16', motivo: 'varie' });
+  assert.deepEqual(finestreSciopero(sciopero({ inizio: '2026-12-16', settore: 'Trasporto pubblico locale', modalita: 'PERSONALE SOC. AMC DI CASALE MONFERRATO (AL)', regione: 'Piemonte', provincia: 'Alessandria', rilevanza: 'Locale' }))['bus-metro'].tipo, 'incerto');
+});
+
+test('scioperi che non fermano chi viaggia: nessuna finestra', () => {
+  assert.deepEqual(finestreSciopero(sciopero({ inizio: '2026-12-18', settore: 'Trasporto merci', modalita: '24 ORE: DALLE 00.00 ALLE 24.00' })), {});
+  assert.deepEqual(finestreSciopero(sciopero({ inizio: '2026-12-04', settore: 'Generale', modalita: 'INTERA GIORNATA', categoria: 'SCIOPERO GENERALE DI TUTTI I COMPARTI CON ESCLUSIONE DEL SETTORE TRASPORTI' })), {});
+  assert.deepEqual(finestreSciopero(sciopero({ inizio: '2026-11-20', settore: 'Generale', modalita: 'INTERA GIORNATA - ESCLUSO SERVIZIO TRASPORTO PASSEGGERI', categoria: 'SCIOPERO GENERALE' })), {});
+});
+
+test('«escluso servizio trasporto passeggeri»: fuori tutti i mezzi di chi viaggia', () => {
+  const c = analizzaCoinvolgimento('generale', 'SCIOPERO GENERALE', 'INTERA GIORNATA - ESCLUSO SERVIZIO TRASPORTO PASSEGGERI');
+  assert.deepEqual(c.esclusi.sort(), ['aerei', 'bus-metro', 'ncc', 'taxi', 'traghetti', 'treni']);
+  assert.equal(c.escludeTrasporti, false, 'le merci possono restare');
+});

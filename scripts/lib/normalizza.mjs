@@ -111,6 +111,8 @@ export function analizzaCoinvolgimento(settoreSlug, categoria, modalita, note = 
   let escludeTrasporti = false;
   for (const coda of [...codeEsclusione(testo), ...(richiamo ? codeEsclusione(richiamo[1]) : [])]) {
     if (/\bTRASPORTI\b/.test(coda)) { escludeTrasporti = true; continue; }
+    // «ESCLUSO SERVIZIO TRASPORTO PASSEGGERI»: fuori tutti i mezzi di chi viaggia (le merci possono restare).
+    if (/\bTRASPORTO PASSEGGERI\b/.test(coda)) { for (const x of ['treni', 'bus-metro', 'aerei', 'traghetti', 'taxi', 'ncc']) esclusi.add(x); continue; }
     if (/\bFERROVIARI[OA]?\b/.test(coda.replace(/\bAPPALTI FERROVIARI\b/g, ' '))) esclusi.add('treni');
     if (/\bAPPALTI FERROVIARI\b/.test(coda)) esclusi.add('servizi-ferroviari');
     if (/\bMERCI\b(?! SU ROTAIA)/.test(coda)) esclusi.add('merci');

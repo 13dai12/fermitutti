@@ -78,9 +78,14 @@ export function ordinaScioperi(lista) {
     || String(x.id).localeCompare(String(y.id), 'it', { numeric: true }));
 }
 
-/** Uno sciopero conta per chi viaggia? (le merci, i servizi in appalto e gli scioperi che escludono i trasporti no). */
+/**
+ * Uno sciopero conta per chi viaggia? No le merci, i servizi in appalto, gli scioperi che escludono i trasporti e quelli
+ * che nel testo ufficiale escludono tutti i mezzi dei passeggeri («ESCLUSO SERVIZIO TRASPORTO PASSEGGERI»).
+ */
 export function perPasseggeri(s) {
-  return !(s.settore === 'merci' || s.settore === 'servizi-ferroviari' || s.esclude_trasporti);
+  if (s.settore === 'merci' || s.settore === 'servizi-ferroviari' || s.esclude_trasporti) return false;
+  const esclusi = s.esclusi || [];
+  return !['treni', 'bus-metro', 'aerei', 'traghetti'].every((x) => esclusi.includes(x));
 }
 
 /** Uno sciopero attivo (non revocato, non tolto). */

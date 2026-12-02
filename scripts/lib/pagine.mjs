@@ -10,6 +10,18 @@ import { infoSettore } from './normalizza.mjs';
 import { cittaDaProvincia, cittaDellaRegione, regioneDaNome } from './luoghi.mjs';
 import { fascePerSciopero, htmlFasce, ferroviariePer, tplPerCitta, tplPerRegione, aeree, tplTutte, TUTTE as TUTTE_FASCE, testoFasce, linkFonte } from './fasce.mjs';
 import { htmlDirittiVolo, htmlAlternative, htmlPubblicita, LINK_UE_DIRITTI_AEREI } from './affiliati.mjs';
+import { giornateDi, prossimiGiorni, htmlOraPerOra, htmlControlloViaggio } from './giornate.mjs';
+import { LINK_LEGGE_146 } from '../../src/js/viaggio.mjs';
+import { readFileSync } from 'node:fs';
+
+const FRANCHIGIE = JSON.parse(readFileSync(new URL('../../data/franchigie.json', import.meta.url), 'utf8')).franchigie;
+
+/** Città principali, per i link quando bus e metro cambiano da città a città. */
+const CITTA_PRINCIPALI = ['roma', 'milano', 'napoli', 'torino', 'palermo', 'genova', 'bologna', 'firenze', 'bari', 'catania', 'venezia', 'verona'];
+/** Giorni guardati da «Ora per ora» nelle pagine di zona: gli stessi delle schede intere (GIORNI_DETTAGLIO). */
+const giorniOrePerOra = (ctx) => prossimiGiorni(ctx.oggi, GIORNI_DETTAGLIO + 1);
+/** Il mezzo proposto dal controllo del viaggio nella pagina di un settore. */
+const MEZZO_DEL_SETTORE = { treni: 'treno', aerei: 'aereo', 'bus-metro': 'bus-metro', traghetti: 'nave', taxi: 'taxi' };
 
 const MIT_PAGINA = 'https://scioperi.mit.gov.it/mit2/public/scioperi';
 const MIT_RSS = 'https://scioperi.mit.gov.it/mit2/public/scioperi/rss';
@@ -260,6 +272,8 @@ export function paginaHome(ctx) {
 </section>
 ${htmlSceltaLuogo(ctx)}
 ${htmlRisposta(rispostaDomani(ctx.compatti, ctx.oggi), domandaPerLuogo())}
+${htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, mezzo: 'tutti', luogo: '' })}
+${htmlOraPerOra(giornateDi(ctx.compatti, { giorni: giorniOrePerOra(ctx), mezzi: ['treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] }), { busCitta: citta.map((c) => ({ nome: c.nome, url: `/citta/${c.slug}/` })) })}
 ${htmlRiepilogo(elenchi.conteggi)}
 <div id="elenchi" data-giorni="7" data-oggi="${e(ctx.oggi)}">
 ${htmlElenchi(elenchi, ctx.oggi)}
@@ -363,6 +377,15 @@ export function paginaSciopero(ctx, s) {
   const viaggio = ['treni', 'aerei', 'generale', 'piu-settori'].includes(s.settore_slug) && !s.esclude_trasporti && stato !== 'revocato' && stato !== 'concluso';
   const feedLuogo = zona ? { nome: `citta-${zona.slug}`, titolo: `Scioperi a ${zona.nome}` } : (regione ? { nome: `regione-${regione.slug}`, titolo: `Scioperi in ${regione.nome}` } : { nome: `settore-${settore.slug}`, titolo: `Scioperi: ${settore.nome.toLowerCase()} (tutta Italia)` });
   const storia = (s.storia || []).filter((x) => x.tipo !== 'concluso');
+  // Ora per ora e controllo del viaggio: solo per questo sciopero, nei suoi giorni (al massimo tre), nella sua zona.
+  const passato = (s.giorno_a || s.fine) < ctx.oggi;
+  const giorniSciopero = [];
+  for (let g = c.da; g <= c.a && giorniSciopero.length < 3; g = aggiungiGiorni(g, 1)) giorniSciopero.push(g);
+  const luogoSciopero = zona ? { tipo: 'citta', provincia: zona.provincia, regione: zona.regione, nome: zona.nome } : (regione ? { tipo: 'regione', regione: regione.nome, nome: regione.nome } : null);
+  const mezziSciopero = [...new Set(Object.keys(c.finestre || {}).flatMap((x) => ({ treni: ['treno', 'treno-lunga'], 'bus-metro': zona ? ['bus-metro'] : [], aerei: ['aereo'], traghetti: ['nave'], taxi: ['taxi'] })[x] || []))];
+  const busAltrove = !zona && (c.finestre || {})['bus-metro'] ? (regione ? cittaDellaRegione(regione) : CITTA_PRINCIPALI.map((x) => ctx.CITTA.find((y) => y.slug === x)).filter(Boolean)).map((x) => ({ nome: x.nome, url: `/citta/${x.slug}/` })) : null;
+  const orePerOra = passato ? '' : htmlOraPerOra(giornateDi([c], { giorni: giorniSciopero, maxGiorni: 3, luogo: luogoSciopero, mezzi: mezziSciopero, soloSpecifici: [] }), { busCitta: busAltrove });
+  const controllo = passato ? '' : htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, giorno: c.inizio >= ctx.oggi ? c.inizio : null, mezzo: mezziSciopero[0] || 'tutti', luogo: zona ? `c:${zona.slug}` : (regione ? `r:${regione.slug}` : '') });
   const dettagli = [
     ['Settore', s.settore], ['Rilevanza', s.rilevanza], ['Regione', s.regione], ['Provincia', s.provincia || 'Tutte'],
     ['Modalità', s.modalita], ['Categoria interessata', s.categoria], ['Sindacati', s.sindacati], ['Note', s.note],
@@ -389,6 +412,8 @@ ${s.note ? `<li class="largo"><span class="eti">Note del Ministero</span><span c
 <a class="btn btn-secondario" href="/ics/sciopero/${e(s.slug)}.ics">Aggiungi al calendario</a>
 <button type="button" class="btn btn-secondario solo-js-inline" data-condividi="${e(`${ctx.sito.urlBase}/sciopero/${s.slug}/`)}" data-titolo="${e(titolo)}">Condividi</button>
 </div>
+${orePerOra}
+${controllo}
 ${htmlFasce(gruppiFasce)}
 ${aereo ? htmlDirittiVolo(s, ctx.aff) : ''}
 ${viaggio ? htmlAlternative(s, ctx.aff) : ''}
@@ -454,7 +479,7 @@ function htmlFasceCitta(c) {
  *   prossimi scioperi; faqFasce: { domanda, testo } facoltativa; coda: la fine della descrizione; giorniAvanti e dettaglio:
  *   i giorni degli elenchi e quelli con le schede intere (vedi GIORNI_ZONA in src/js/elenchi.mjs).
  */
-function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, fasceHtml, feed, briciole, extra = '', dove, domanda, senza, conFasce, faqProssimi, faqFasce = null, coda, giorniAvanti = GIORNI_ZONA, dettaglio = GIORNI_DETTAGLIO }) {
+function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, fasceHtml, feed, briciole, extra = '', dove, domanda, senza, conFasce, faqProssimi, faqFasce = null, coda, giorniAvanti = GIORNI_ZONA, dettaglio = GIORNI_DETTAGLIO, viaggio = null, orePerOra = '' }) {
   const elenchi = costruisciElenchi(ctx.compatti, ctx.oggi, { zona, settori, giorniAvanti, dettaglio });
   const r = rispostaDomani(ctx.compatti, ctx.oggi, { zona, settori, dove });
   const prossimi = prossimiScioperi(ctx.compatti, ctx.oggi, { zona, settori });
@@ -465,6 +490,8 @@ function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, 
 <h1>${e(titoloH1)}</h1>
 <p class="sotto">${intro} ${aggiornatoTesto(ctx)}</p>
 ${htmlRisposta(r, domanda)}
+${viaggio ? htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, ...viaggio }) : ''}
+${orePerOra}
 ${htmlRiepilogo(elenchi.conteggi, 'più avanti')}
 <div id="elenchi" data-giorni="${giorniAvanti}" data-dettaglio="${dettaglio}" data-oggi="${e(ctx.oggi)}">
 ${htmlElenchi(elenchi, ctx.oggi)}
@@ -515,6 +542,8 @@ export function paginaCitta(ctx, c) {
     feed: { nome: `citta-${c.slug}`, titolo: `Scioperi a ${c.nome}` },
     briciole: [['Home', '/'], ['Città', '/citta/'], [c.nome, null]],
     extra,
+    viaggio: { mezzo: 'tutti', luogo: `c:${c.slug}` },
+    orePerOra: htmlOraPerOra(giornateDi(ctx.compatti, { giorni: giorniOrePerOra(ctx), luogo: { tipo: 'citta', provincia: c.provincia, regione: c.regione, nome: c.nome }, mezzi: ['bus-metro', 'treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] })),
   });
 }
 
@@ -548,6 +577,9 @@ export function paginaRegione(ctx, r) {
     feed: { nome: `regione-${r.slug}`, titolo: `Scioperi in ${r.nome}` },
     briciole: [['Home', '/'], ['Città', '/citta/'], [r.nome, null]],
     extra,
+    viaggio: { mezzo: 'tutti', luogo: `r:${r.slug}` },
+    orePerOra: htmlOraPerOra(giornateDi(ctx.compatti, { giorni: giorniOrePerOra(ctx), luogo: { tipo: 'regione', regione: r.nome, nome: r.nome }, mezzi: ['treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] }),
+      { busCitta: citta.map((x) => ({ nome: x.nome, url: `/citta/${x.slug}/` })) }),
   });
 }
 
@@ -580,6 +612,10 @@ export function paginaSettore(ctx, st) {
     briciole: [['Home', '/'], ['Settori', '/settore/'], [st.nome, null]],
     giorniAvanti: GIORNI_SETTORE,
     dettaglio: GIORNI_ZONA,
+    viaggio: MEZZO_DEL_SETTORE[st.slug] ? { mezzo: MEZZO_DEL_SETTORE[st.slug], luogo: '' } : null,
+    orePerOra: { treni: ['treno', 'treno-lunga'], aerei: ['aereo'], traghetti: ['nave'], taxi: ['taxi'] }[st.slug]
+      ? htmlOraPerOra(giornateDi(ctx.compatti, { giorni: giorniOrePerOra(ctx), mezzi: { treni: ['treno', 'treno-lunga'], aerei: ['aereo'], traghetti: ['nave'], taxi: ['taxi'] }[st.slug], soloSpecifici: [] }))
+      : '',
   });
 }
 
@@ -734,6 +770,14 @@ export function paginaComeFunziona(ctx) {
 <p>I testi ufficiali del Ministero sono scritti in maiuscolo: li rendiamo più leggibili, e in ogni pagina di sciopero trovi anche il testo originale.</p>
 <h2>Fasce garantite</h2>
 <p>Per legge (legge 146 del 1990) durante gli scioperi dei trasporti alcuni servizi restano garantiti in certe fasce orarie. Le fasce cambiano da azienda ad azienda e a volte da sciopero a sciopero. Mostriamo solo quelle che abbiamo letto sui siti ufficiali delle aziende, con il link e la data in cui le abbiamo controllate. Se non abbiamo trovato una fonte ufficiale, non scriviamo orari: mettiamo il link agli avvisi dell'azienda.</p>
+<h2>Posso partire? e Ora per ora</h2>
+<p>Il controllo «Posso partire?» e le barre «Ora per ora» incrociano tre cose: gli orari dello sciopero scritti nel calendario ufficiale (negli scioperi generali spesso diversi per treni, aerei e bus), le fasce garantite pubblicate dalle aziende e le regole ufficiali del settore. Ti dicono se a quell'ora c'è sciopero, se sei in una fascia garantita e quando riprende il servizio.</p>
+<ul>
+<li>Se il calendario non indica gli orari di un mezzo (per esempio «modalità territoriali»), lo diciamo: non li ricaviamo noi.</li>
+<li>Le fasce lette nell'avviso di un'azienda valgono solo per lo sciopero di quell'avviso. Se in una città ci sono più aziende con fasce diverse, consideriamo garantito solo l'orario comune a tutte.</li>
+<li>Se per un giorno non c'è nessuno sciopero, ti diciamo se ne possono ancora arrivare: per legge uno sciopero dei trasporti va annunciato almeno 10 giorni prima, e in alcuni periodi dell'anno (per treni e aerei, per esempio dal 18 dicembre al 7 gennaio) le regole del settore non permettono scioperi. Le fonti sono nella pagina <a href="/fonti/">Fonti</a>.</li>
+</ul>
+<p>«Garantito» vuol dire che il servizio deve esserci per legge o per le regole dell'azienda: non è una promessa sulle singole corse. Controlla sempre l'avviso dell'azienda.</p>
 <h2>Calendario sul telefono</h2>
 <p>Dalla pagina <a href="/calendario/">Calendario</a> puoi iscriverti agli scioperi della tua città, della tua regione o di un settore. Il calendario si aggiorna da solo, anche con le revoche, ma con i tempi del tuo telefono: Google Calendar può metterci più di 12 ore. Per questo, il giorno prima di partire, controlla il sito.</p>
 <h2>Assistente</h2>
@@ -762,6 +806,10 @@ export function paginaFonti(ctx) {
 <h2>Fasce garantite</h2>
 <p>Lette sui siti ufficiali delle aziende e della Commissione di garanzia. Le citazioni sono testuali.</p>
 <div class="tabella-scorre"><table class="tabella"><thead><tr><th scope="col">Azienda</th><th scope="col">Fasce</th><th scope="col">Fonte</th><th scope="col">Verificato il</th></tr></thead><tbody>${righe}</tbody></table></div>
+<h2>Preavviso e periodi senza scioperi</h2>
+<p>Preavviso di almeno 10 giorni per gli scioperi nei servizi pubblici essenziali: <a href="${LINK_LEGGE_146}" rel="noopener">legge 12 giugno 1990, n. 146</a>, articolo 2, comma 5 (con le eccezioni del comma 7).</p>
+<ul>${FRANCHIGIE.map((f) => `<li>${e(f.settori.map((x) => ({ treni: 'Treni', aerei: 'Aerei' })[x] || x).join(', '))}: <a href="${urlSicuro(f.fonte_url)}" rel="noopener">${e(f.fonte_titolo)}</a>, verificato il ${e(dataLunga(f.verificato_il).replace(/^\S+ /, ''))}. <span class="fonte">«${e(f.citazione)}».</span></li>`).join('')}</ul>
+<p>Per bus, tram e metro non abbiamo trovato il testo ufficiale dei periodi senza scioperi: per questi mezzi vale solo il preavviso.</p>
 <h2>Diritti dei passeggeri</h2>
 <p><a href="${LINK_UE_DIRITTI_AEREI}" rel="noopener">Diritti dei passeggeri aerei sul sito dell'Unione europea</a>.</p>`,
   });
@@ -777,7 +825,7 @@ export function paginaPrivacy(ctx) {
 <h2>Se ci scrivi</h2>
 <p>Se ci mandi un'email, usiamo il tuo indirizzo e il messaggio solo per risponderti.${t.email.toLowerCase().endsWith('@' + ctx.sito.dominio) ? ' Le email per questo indirizzo passano dal servizio di inoltro di Cloudflare (Email Routing), che le consegna alla casella del titolare.' : ''}</p>
 <h2>Cosa resta sul tuo dispositivo</h2>
-<p>Se scegli una città o il tema chiaro o scuro, la scelta viene salvata solo nella memoria del tuo browser (localStorage). Non la riceviamo e puoi cancellarla in qualsiasi momento dalle impostazioni del browser. Anche le domande all'assistente restano sul tuo dispositivo.</p>
+<p>Se scegli una città, un mezzo di trasporto o il tema chiaro o scuro, la scelta viene salvata solo nella memoria del tuo browser (localStorage). Non la riceviamo e puoi cancellarla in qualsiasi momento dalle impostazioni del browser. Anche le domande all'assistente e il controllo «Posso partire?» restano sul tuo dispositivo: giorno, ora e mezzo non ci vengono inviati.</p>
 <h2>Hosting</h2>
 <p>Il sito è ospitato da Cloudflare, che per consegnare le pagine e proteggerle dagli attacchi tratta dati tecnici come l'indirizzo IP, in qualità di responsabile del trattamento. Noi non usiamo questi dati per profilare nessuno.${ctx.sito.statisticheCloudflare ? ' Usiamo Cloudflare Web Analytics per contare le visite in forma aggregata, senza cookie e senza identificare le persone.' : ' Non usiamo statistiche di visita.'}</p>
 <h2>Link esterni</h2>
