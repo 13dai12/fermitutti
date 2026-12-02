@@ -383,7 +383,7 @@
    "citta": "Trieste",
    "regione": "Friuli-Venezia Giulia",
    "azienda": "Trieste Trasporti",
-   "fasce_testo": "Saranno in ogni caso assicurati tutti i collegamenti nelle consuete fasce di garanzia, cioè tra le 6 e le 9 e tra le 13 e le 16",
+   "fasce_testo": "Saranno assicurati tutti i collegamenti nelle consuete fasce di garanzia, dalle 6 alle 9 e dalle 13 alle 16.",
    "fasce": [
     {
      "giorni": "tutti",
@@ -397,13 +397,13 @@
     }
    ],
    "origine": "avviso",
-   "avviso_del": "2026-10-30",
-   "fonte_url": "https://www.triestetrasporti.it/it/sciopero_30ottobre26",
-   "fonte_titolo": "Sciopero generale di venerdì 30 ottobre: possibili disagi",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.triestetrasporti.it/it/sciopero-4dic26",
+   "fonte_titolo": "Sciopero generale di venerdì 4 dicembre: possibili disagi",
    "pagina_scioperi_url": "https://www.triestetrasporti.it/it/avvisi-infomobilita",
-   "verificato_il": "2026-11-11",
+   "verificato_il": "2026-12-02",
    "stato_verifica": "verificato",
-   "note": null
+   "note": "Per altri scioperi le fasce possono essere diverse."
   },
   {
    "id": "bergamo-atb",
@@ -775,7 +775,7 @@
    "citta": "Bari",
    "regione": "Puglia",
    "azienda": "AMTAB",
-   "fasce_testo": "Nel rispetto delle fasce di garanzia (ore 05:30/08:29 e ore 12:30/15:29), così come previsto dagli accordi e dalla normativa vigente",
+   "fasce_testo": "Pertanto, nel rispetto delle fasce di garanzia (ore 05:30/08:29 e ore 12:30/15:29), così come previsto dagli accordi e dalla normativa vigente, la Confederazione Nazionale Unione Sindacati - USB, ha indetto un’astensione dal lavoro per il giorno 4 dicembre 2026",
    "fasce": [
     {
      "giorni": "tutti",
@@ -789,13 +789,13 @@
     }
    ],
    "origine": "avviso",
-   "avviso_del": "2026-11-14",
-   "fonte_url": "https://www.amtab.it/it/140-news-chatbot/3584-sciopero-aziendale-di-24-ore-del-personale-amtab-2",
-   "fonte_titolo": "Amtab - SCIOPERO AZIENDALE DI 24 ORE DEL PERSONALE AMTAB",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.amtab.it/it/140-news-chatbot/3606-sciopero-nazionale-di-24-ore-del-personale-amtab-10",
+   "fonte_titolo": "Amtab - SCIOPERO NAZIONALE DI 24 ORE DEL PERSONALE AMTAB",
    "pagina_scioperi_url": "https://www.amtab.it/it/",
-   "verificato_il": "2026-11-11",
+   "verificato_il": "2026-12-02",
    "stato_verifica": "verificato",
-   "note": null
+   "note": "Per altri scioperi le fasce possono essere diverse."
   },
   {
    "id": "palermo-amat",
@@ -1155,16 +1155,27 @@
    "citta": "Parma",
    "regione": "Emilia-Romagna",
    "azienda": "TEP",
-   "fasce_testo": null,
-   "fasce": [],
-   "origine": null,
-   "avviso_del": null,
-   "fonte_url": null,
-   "fonte_titolo": "TEP, notizie",
+   "fasce_testo": "Servizio Urbano – Happy Bus. Al mattino: tutte le corse in partenza dai capolinea dalle ore 5.30 alle ore 8.30. A mezzogiorno: tutte le corse in partenza dai capolinea dalle ore 12.10 alle ore 14.40.",
+   "fasce": [
+    {
+     "giorni": "tutti",
+     "dalle": "05:30",
+     "alle": "08:30"
+    },
+    {
+     "giorni": "tutti",
+     "dalle": "12:10",
+     "alle": "14:40"
+    }
+   ],
+   "origine": "avviso",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.tep.pr.it/news/venerdi-4-dicembre-sciopero-generale-di-24-ore-di-usb-unione-sindacale-di-base-e-or-s-a-trasporti/",
+   "fonte_titolo": "Venerdì 4 dicembre sciopero generale di 24 ore di USB – Unione Sindacale di Base e OR.S.A. Trasporti",
    "pagina_scioperi_url": "https://www.tep.pr.it/news/",
-   "verificato_il": "2026-11-11",
-   "stato_verifica": "non_trovato",
-   "note": "Non abbiamo trovato una pagina ufficiale con le fasce: guarda gli avvisi dell'azienda."
+   "verificato_il": "2026-12-02",
+   "stato_verifica": "verificato",
+   "note": "Orari del servizio urbano; per l'extraurbano l'avviso indica le corse in partenza dai capolinea dalle 5.30 alle 8.45 e dalle 12.10 alle 14.55. Per altri scioperi le fasce possono essere diverse."
   },
   {
    "id": "novara-sun",
@@ -1206,16 +1217,32 @@
    "citta": "Cagliari",
    "regione": "Sardegna",
    "azienda": "CTM",
-   "fasce_testo": null,
-   "fasce": [],
-   "origine": null,
-   "avviso_del": null,
-   "fonte_url": null,
-   "fonte_titolo": "CTM, notizie",
+   "fasce_testo": "Durante lo sciopero verrà garantito il servizio nelle seguenti fasce orarie: dalle ore 07:30 alle ore 09:30; dalle ore 12:45 alle ore 14:45; dalle ore 18:30 alle ore 20:30.",
+   "fasce": [
+    {
+     "giorni": "tutti",
+     "dalle": "07:30",
+     "alle": "09:30"
+    },
+    {
+     "giorni": "tutti",
+     "dalle": "12:45",
+     "alle": "14:45"
+    },
+    {
+     "giorni": "tutti",
+     "dalle": "18:30",
+     "alle": "20:30"
+    }
+   ],
+   "origine": "avviso",
+   "avviso_del": "2026-12-04",
+   "fonte_url": "https://www.ctmcagliari.it/notizie/sciopero-nazionale-orsa-e-usb-del-04-12-2026/",
+   "fonte_titolo": "CTM SpA - Sciopero Nazionale ORSA e USB del 04/12/2026",
    "pagina_scioperi_url": "https://www.ctmcagliari.it/notizie/",
-   "verificato_il": "2026-11-11",
-   "stato_verifica": "non_trovato",
-   "note": "Non abbiamo trovato una pagina ufficiale con le fasce: guarda gli avvisi dell'azienda."
+   "verificato_il": "2026-12-02",
+   "stato_verifica": "verificato",
+   "note": "Secondo l'avviso, le corse vicine all'inizio e alla fine dello sciopero potrebbero non essere garantite per intero. Per altri scioperi le fasce possono essere diverse."
   },
   {
    "id": "foggia-ataf",
