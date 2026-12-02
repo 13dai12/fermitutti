@@ -98,9 +98,6 @@
   --neutro-sfondo: #2a2c31;
 }
 
-/* Home e pagine di zona hanno due colonne sul computer: sono più larghe delle pagine da leggere. */
-body[data-pagina="home"], body[data-pagina="zona"] { --max: 74rem; }
-
 * { box-sizing: border-box; }
 html { font-size: 112.5%; -webkit-text-size-adjust: 100%; }
 body {
@@ -112,9 +109,15 @@ body {
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-/* I link: testo nero con la riga rossa del logo; diventano rossi passandoci sopra. */
-a { color: var(--testo); text-decoration-color: var(--rosso); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-a:hover { color: var(--rosso-scritta); }
+/* I link nel testo: una riga sottile del colore del testo, come nei libri. Mai rossa: una riga rossa sotto una parola
+   sembra un errore di battitura. I nomi da toccare (scioperi, città, regioni, settori) sono pulsanti, senza riga. */
+a { color: var(--testo); text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+/* La freccetta delle cose da toccare: dice «si apre» senza bisogno di parole. */
+.breve::after, .griglia-link a::after, .elenco-settori h2::after, .scheda-titolo::after, .link-sotto a::after {
+  content: ""; flex: none; display: inline-block; width: .5rem; height: .5rem;
+  border-right: 2.5px solid var(--testo-2); border-bottom: 2.5px solid var(--testo-2); transform: rotate(-45deg);
+}
 :focus-visible { outline: 3px solid var(--testo); outline-offset: 3px; border-radius: 4px; }
 h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 .5rem; overflow-wrap: anywhere; text-wrap: balance; letter-spacing: -.015em; }
 h1 { font-size: 1.85rem; }
@@ -201,11 +204,20 @@ img, svg { max-width: 100%; }
 .risposta a:hover { color: var(--sul-colore); text-decoration-thickness: 3px; }
 .risposta :focus-visible { outline-color: var(--sul-colore); }
 
-/* Elenco dei giorni e strumenti: uno sotto l'altro sul telefono; sul computer «Posso partire?» a destra e «Ora per ora»
-   sotto l'elenco. La seconda riga è flessibile: se il modulo è più alto dell'elenco, lo spazio in più va sotto «Ora per ora». */
-.colonne { display: grid; gap: 0 3rem; margin-top: 1.4rem; }
-.colonne > * { min-width: 0; max-width: 46rem; }
-.colonne > .viaggio, .colonne > .ora-per-ora { margin-top: 2.4rem; }
+/* Le schede sotto la fascia: «Scioperi», «Ora per ora», «Posso partire?». Una barra come quelle delle app, grigia, con
+   la scheda aperta in bianco e la barra rossa del cartello sotto, come nel menu in alto. Con JavaScript si vede una
+   scheda alla volta; senza, le parti stanno una sotto l'altra e la barra non c'è. */
+.viste { margin-top: 1.3rem; }
+.viste-barra { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .25rem; margin: 0 0 1.3rem; padding: .3rem; border-radius: 14px; background: var(--pannello); }
+.vista-tab { display: flex; align-items: center; justify-content: center; min-height: 50px; padding: .35rem .2rem; border-radius: 10px; color: var(--testo-2); font-weight: 700; font-size: .96rem; line-height: 1.15; text-align: center; text-decoration: none; }
+.vista-tab:hover { color: var(--testo); background: var(--pannello-2); text-decoration: none; }
+.vista-tab.attiva, .vista-tab.attiva:hover { color: var(--testo); background: var(--pagina); box-shadow: inset 0 -4px 0 var(--rosso); }
+.js .vista:not(.attiva) { display: none; }
+.vista + .vista { margin-top: 2.2rem; }
+.js .vista + .vista { margin-top: 0; }
+/* Il titolo della scheda è già sulla barra: sotto resta la frase che spiega come funziona. */
+.js .viste-barra ~ .vista .viaggio > h2, .js .viste-barra ~ .vista .ora-per-ora > h2 { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.js .viste-barra ~ .vista .ora-per-ora > .nota { margin-top: 0; }
 
 /* La linea dei prossimi giorni: oggi e i 7 giorni dopo, come le fermate di una linea. Il cartello del logo è un giorno
    di sciopero; il cartello vuoto un giorno toccato solo in parte; il punto rosso un giorno con soli scioperi locali;
@@ -219,7 +231,7 @@ img, svg { max-width: 100%; }
 .l-sigla { font-size: .8rem; color: var(--testo-2); }
 .l-num { font-size: 1.08rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .fermata:first-child .l-sigla { color: var(--testo); font-weight: 700; }
-.fermata > a:hover .l-num { text-decoration: underline 2px var(--rosso); text-underline-offset: 3px; }
+.fermata > a:hover .l-num { text-decoration: underline 2px currentColor; text-underline-offset: 3px; }
 .fermata > a:focus-visible { outline-offset: 2px; }
 .l-sciopero > a::before, .l-sciopero > .l-voce::before { border-radius: 22%; background: linear-gradient(var(--sul-colore), var(--sul-colore)) center / 56% 18% no-repeat, var(--rosso); }
 .l-parte > a::before, .l-parte > .l-voce::before { border-radius: 22%; border: 3px solid var(--rosso); background: linear-gradient(var(--rosso), var(--rosso)) center / 50% 17% no-repeat, var(--pagina); }
@@ -270,9 +282,11 @@ img, svg { max-width: 100%; }
 .scheda-etichette .pill-info { font-weight: 400; color: var(--testo); }
 .scheda.stato-revocato .scheda-titolo a, .scheda.stato-concluso .scheda-titolo a { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .scheda-titolo { margin: 0 0 .3rem; font-size: 1.17rem; }
+.scheda-titolo::after { margin-left: .5rem; transform: translateY(-.1em) rotate(-45deg); }
 .scheda-titolo a { color: var(--testo); text-decoration: none; }
 .scheda-titolo a::after { content: ""; position: absolute; inset: 0; border-radius: var(--raggio); }
-.scheda-titolo a:hover { text-decoration: underline; text-decoration-color: var(--rosso); }
+.scheda-titolo a:hover { text-decoration: none; }
+.scheda:hover { background: var(--pannello); }
 .scheda-titolo a:focus-visible { outline: none; }
 .scheda-titolo a:focus-visible::after { outline: 3px solid var(--testo); outline-offset: 2px; }
 .scheda-quando { margin: 0 0 .25rem; font-weight: 700; }
@@ -290,13 +304,19 @@ img, svg { max-width: 100%; }
 
 /* Righe brevi: gli scioperi lontani (e quelli già mostrati più su) in una riga, con il link alla loro pagina. */
 .elenco-brevi { list-style: none; padding: 0; margin: 0; }
-.breve { padding: .6rem 0; border-bottom: 1px solid var(--binario); overflow-wrap: anywhere; }
+/* Tutta la riga si tocca; la freccetta a destra dice che si apre la pagina dello sciopero. */
+.breve { position: relative; padding: .65rem 1.9rem .65rem .1rem; border-bottom: 1px solid var(--binario); overflow-wrap: anywhere; }
 .breve:first-child { border-top: 1px solid var(--binario); }
+.breve::after { position: absolute; right: .55rem; top: 50%; margin-top: -.3rem; }
+.breve:hover { background: var(--pannello); }
 .elenco-schede + .elenco-brevi, .altri .elenco-brevi { margin-top: .7rem; }
-.breve > a { font-weight: 700; }
+.breve > a { font-weight: 700; text-decoration: none; }
+.breve > a::before { content: ""; position: absolute; inset: 0; }
+.breve > a:focus-visible { outline: none; }
+.breve > a:focus-visible::before { outline: 3px solid var(--testo); outline-offset: 1px; border-radius: 4px; }
 .breve .pill { vertical-align: .08em; }
 .breve-dettagli { display: block; margin-top: .1rem; font-size: .92rem; color: var(--testo-2); }
-.breve.stato-revocato > a, .breve.stato-concluso > a { text-decoration-line: underline line-through; }
+.breve.stato-revocato > a, .breve.stato-concluso > a { text-decoration-line: line-through; }
 .continuano { margin: .2rem 0 .4rem; }
 .elenco-schede + .continuano { margin-top: .9rem; }
 .continuano-eti { margin: 0 0 .35rem; font-weight: 700; color: var(--rosso-scritta); }
@@ -359,7 +379,7 @@ details.altri[open] { color: var(--testo); }
    del computer) un riquadro per mezzo, due per riga, da toccare per i dettagli. */
 .et-riga { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .6rem; width: 100%; min-height: 48px; padding: .5rem .1rem; border: 0; background: none; color: var(--testo); font: inherit; text-align: left; cursor: pointer; }
 .et-riga:hover { background: var(--pannello-2); }
-.et-riga:hover .et-nome { text-decoration: underline 2px var(--rosso); text-underline-offset: 3px; }
+.et-riga:hover .et-nome { text-decoration: underline 2px currentColor; text-underline-offset: 3px; }
 .et-nome { font-weight: 700; }
 .et-riga .pill { margin-left: auto; white-space: nowrap; font-size: .9rem; padding: .15rem .6rem; }
 .et-breve { flex-basis: 100%; font-size: .9rem; color: var(--testo-2); }
@@ -418,9 +438,9 @@ details.altri[open] { color: var(--testo); }
   .giornata > .giornata-titolo { grid-column: 1; grid-row: 1 / span 4; margin: -.1rem 0 0; }
 }
 
-/* Chiedi, calendario e città in fondo alla home: tre servizi sotto una riga spessa, affiancati sul computer. */
-.servizi { display: grid; gap: 0 3rem; margin-top: 2.6rem; padding-top: .3rem; border-top: 3px solid var(--testo); }
-.servizio h2 { margin-top: 1.6rem; }
+/* Le città principali in fondo alla home, sotto una riga spessa come le altre sezioni. */
+.principali { margin: 2.4rem 0 1.2rem; padding-top: .2rem; border-top: 3px solid var(--testo); }
+.principali h2 { margin-top: 1rem; font-size: 1.3rem; }
 .chat { margin: 1.4rem 0 .4rem; padding: 1.1rem 1rem 1rem; }
 .chat h2 { margin-top: 0; font-size: 1.3rem; }
 .chat-risposte { display: grid; gap: .6rem; margin-bottom: .8rem; }
@@ -435,14 +455,24 @@ details.altri[open] { color: var(--testo); }
 .suggerimenti button { min-height: 44px; padding: .4rem .8rem; border-radius: 8px; border: 1.5px solid var(--binario-forte); background: var(--pagina); color: var(--testo); font: inherit; font-size: .92rem; cursor: pointer; }
 .suggerimenti button:hover { border-color: var(--testo); }
 .chat-link { margin-top: .6rem; }
-.link-sotto { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1.5rem; font-weight: 700; }
-.link-sotto a { display: inline-flex; align-items: center; min-height: 44px; }
+/* Altri collegamenti in fondo a una sezione: pulsanti con il bordo, come i pulsanti secondari. */
+.link-sotto { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .55rem; margin: .9rem 0 0; font-weight: 700; }
+.link-sotto a { display: inline-flex; align-items: center; gap: .75rem; min-height: 50px; padding: .5rem 1.1rem; border: 2px solid var(--testo); border-radius: 10px; text-decoration: none; }
+.link-sotto a::after { border-color: var(--testo); }
+.link-sotto a:hover { background: var(--pannello-2); }
 
-/* Città e regioni: un indice di fermate, una per riga, senza riquadri. */
-.griglia-link { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; column-gap: 1.2rem; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
-.griglia-link a { display: flex; align-items: center; justify-content: space-between; gap: .4rem; min-height: 48px; padding: .45rem 0; border-bottom: 1px solid var(--binario); color: var(--testo); font-weight: 700; text-decoration: none; }
-.griglia-link a:hover { color: var(--rosso-scritta); border-bottom-color: var(--rosso); }
+/* Città, regioni e altri luoghi: pulsanti con il nome e la freccetta, due per riga sul telefono. */
+.griglia-link { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
+.griglia-link a { display: flex; align-items: center; justify-content: space-between; gap: .6rem; height: 100%; min-height: 52px; padding: .5rem .85rem .5rem 1rem; border: 1.5px solid var(--binario); border-radius: var(--raggio); background: var(--pagina); color: var(--testo); font-weight: 700; line-height: 1.2; text-decoration: none; }
+.griglia-link a:hover { border-color: var(--testo-2); background: var(--pannello); }
 .griglia-link .conta { font-weight: 700; color: var(--rischio); }
+
+/* Indice delle città: la casella per cercare, poi città e regioni in ordine alfabetico. */
+.cerca { gap: .35rem; max-width: 30rem; margin: 1.2rem 0 .2rem; }
+.cerca label { font-weight: 700; }
+.cerca .campo { -webkit-appearance: none; appearance: none; }
+.cerca .nota { margin: 0; min-height: 1.4em; }
+.indice h2 { margin: 1.5rem 0 .8rem; font-size: 1.3rem; }
 
 /* Sezioni delle pagine (fasce garantite, domande, calendario): sotto una riga spessa, come le tabelle degli orari. */
 .riquadro, .faq { margin: 2.4rem 0 1.2rem; padding-top: .2rem; border-top: 3px solid var(--testo); }
@@ -517,19 +547,18 @@ textarea.codice { width: 100%; min-height: 6rem; border: 2px solid var(--binario
 .elenco-feed li { margin-bottom: .4rem; }
 .calendario .scegli, [data-pagina="calendario"] .scegli, [data-pagina="incorpora"] .scegli { margin: 1rem 0 .4rem; }
 
-/* Elenco delle città: le regioni in colonne, come l'indice delle fermate di una rete (sul telefono una colonna). */
-body[data-pagina="elenco"] { --max: 74rem; }
-[data-pagina="elenco"] .contenuto { columns: 15rem; column-gap: 2.6rem; }
-[data-pagina="elenco"] .contenuto > :not(section) { column-span: all; }
-[data-pagina="elenco"] .contenuto > section { break-inside: avoid; padding-top: .1rem; }
-[data-pagina="elenco"] .contenuto > section > h2 { margin-top: 1.4rem; font-size: 1.25rem; }
-[data-pagina="elenco"] .elenco-settori { max-width: 50rem; }
-
 /* Pagine di testo, settori, stato */
 .testo h2 { margin-top: 1.8rem; }
+/* Settori: ogni riga si tocca tutta (nome con la freccetta e spiegazione sotto). */
 .elenco-settori { list-style: none; padding: 0; display: grid; gap: 0; border-top: 3px solid var(--testo); }
-.elenco-settori li { padding: .8rem 0; border-bottom: 1px solid var(--binario); }
+.elenco-settori li { position: relative; padding: .8rem .2rem; border-bottom: 1px solid var(--binario); }
+.elenco-settori li:hover { background: var(--pannello); }
 .elenco-settori h2 { margin: 0 0 .2rem; font-size: 1.15rem; }
+.elenco-settori h2::after { margin-left: .5rem; transform: translateY(-.1em) rotate(-45deg); }
+.elenco-settori h2 a { text-decoration: none; }
+.elenco-settori h2 a::before { content: ""; position: absolute; inset: 0; }
+.elenco-settori h2 a:focus-visible { outline: none; }
+.elenco-settori h2 a:focus-visible::before { outline: 3px solid var(--testo); outline-offset: 1px; border-radius: 4px; }
 .elenco-settori p { margin: 0; color: var(--testo-2); }
 .tabella { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
 .tabella th, .tabella td { text-align: left; padding: .5rem .4rem; border-bottom: 1px solid var(--binario); vertical-align: top; }
@@ -548,7 +577,6 @@ body[data-pagina="elenco"] { --max: 74rem; }
 
 @media (min-width: 40rem) {
   h1, .apertura h1 { font-size: 2.45rem; }
-  [data-pagina="elenco"] .contenuto > section .griglia-link { grid-template-columns: minmax(0, 1fr); }
   .sciopero h1 { font-size: 2.1rem; }
   .apertura { padding-top: 2.2rem; }
   .scegli { grid-template-columns: auto minmax(16rem, 24rem); align-items: center; }
@@ -560,25 +588,6 @@ body[data-pagina="elenco"] { --max: 74rem; }
   .fatti li:last-child:nth-child(odd):not(.largo) { grid-column: 1 / -1; }
   .fatti li.largo { grid-column: 1 / -1; }
   .viaggio, .chat, .feed { padding-left: 1.3rem; padding-right: 1.3rem; }
-}
-/* Computer: l'elenco dei giorni a sinistra, gli strumenti a destra; in fondo i servizi affiancati. */
-@media (min-width: 62rem) {
-  .colonne { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); grid-template-rows: auto 1fr; align-items: start; }
-  .colonne > .colonna-elenchi { grid-column: 1; grid-row: 1; }
-  .colonne > .viaggio { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; }
-  .colonne > .ora-per-ora { grid-column: 1; grid-row: 2; }
-  .colonne.una-colonna { grid-template-columns: minmax(0, 46rem); }
-  .colonne.una-colonna > .ora-per-ora { grid-column: 1; }
-  /* Città, regioni e settori: l'elenco arriva a 60 giorni ed è lungo, quindi «Ora per ora» sta a destra, sotto il modulo. */
-  [data-pagina="zona"] .colonne:not(.una-colonna) { grid-template-rows: auto 1fr; }
-  [data-pagina="zona"] .colonne:not(.una-colonna) > .colonna-elenchi { grid-row: 1 / span 2; }
-  [data-pagina="zona"] .colonne:not(.una-colonna) > .viaggio { grid-row: 1; }
-  [data-pagina="zona"] .colonne:not(.una-colonna) > .ora-per-ora { grid-column: 2; grid-row: 2; margin-top: .4rem; }
-  .servizi { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "chat cal" "chat citta"; align-items: start; }
-  .servizi > .chat { grid-area: chat; }
-  .servizi > .servizio:nth-of-type(2) { grid-area: cal; }
-  .servizi > .servizio:nth-of-type(3) { grid-area: citta; }
-  [data-pagina="zona"] .contenuto > .riquadro, [data-pagina="zona"] .faq, [data-pagina="zona"] .contenuto > section[aria-labelledby] { max-width: 46rem; }
 }
 /* Telefono: il menu sta su una riga sola (la voce «Settori» resta nel piè di pagina e nella home). */
 @media (max-width: 30rem) {
@@ -595,7 +604,8 @@ body[data-pagina="elenco"] { --max: 74rem; }
   .l-sigla { font-size: .74rem; }
 }
 @media print {
-  .testata, .pie, .bottoni, .tema-btn, .chat, .scegli, .viaggio, .linea { display: none !important; }
+  .testata, .pie, .bottoni, .tema-btn, .chat, .scegli, .viaggio, .linea, .viste-barra, .cerca { display: none !important; }
+  .js .vista:not(.attiva) { display: block; }
   body { background: #fff; color: #000; }
   .risposta { color: #000; background: none; box-shadow: none; clip-path: none; border: 2px solid #000; padding: .8rem; }
   .risposta a { color: #000; }
@@ -606,6 +616,7 @@ body[data-pagina="elenco"] { --max: 74rem; }
 .solo-js, .solo-js-inline { display: none !important; }
 .js .solo-js { display: block !important; }
 .js .solo-js-inline { display: inline-flex !important; }
-.js .scegli.solo-js { display: grid !important; }
+.js .scegli.solo-js, .js .cerca.solo-js { display: grid !important; }
+.js .viste-barra.solo-js { display: grid !important; }
 .js .tema-btn { visibility: visible; }
 .js [hidden].solo-js-inline { display: none !important; }

@@ -447,9 +447,102 @@ function avviaViaggioSePresente() {
   }).catch(() => {});
 }
 
+// ---------- schede: «Scioperi», «Ora per ora», «Posso partire?» ----------
+
+/**
+ * Una scheda alla volta (vedi htmlViste in scripts/lib/pagine.mjs). Le schede sono link alle parti della pagina: senza
+ * JavaScript non servono e le parti stanno una sotto l'altra; con JavaScript si vede solo la parte scelta. Tastiera:
+ * frecce, Inizio e Fine tra le schede. Un indirizzo con #ancora (un giorno della linea, una parte della pagina) apre la
+ * scheda che la contiene; un indirizzo condiviso di «Posso partire?» (?v=...) apre quella scheda.
+ */
+function avviaViste() {
+  const barra = document.querySelector('[data-viste]');
+  if (!barra) return;
+  const schede = [...barra.querySelectorAll('.vista-tab')];
+  const viste = schede.map((s) => document.getElementById(s.getAttribute('href').slice(1)));
+  if (!schede.length || viste.some((v) => !v)) return;
+  barra.setAttribute('role', 'tablist');
+  barra.setAttribute('aria-label', 'Cosa vuoi vedere');
+  schede.forEach((s, i) => {
+    s.setAttribute('role', 'tab');
+    s.setAttribute('aria-controls', viste[i].id);
+    viste[i].setAttribute('role', 'tabpanel');
+    viste[i].setAttribute('aria-labelledby', s.id);
+  });
+  const mostra = (i) => schede.forEach((s, j) => {
+    const scelta = i === j;
+    s.classList.toggle('attiva', scelta);
+    s.setAttribute('aria-selected', String(scelta));
+    s.tabIndex = scelta ? 0 : -1;
+    viste[j].classList.toggle('attiva', scelta);
+  });
+  const attuale = () => Math.max(0, schede.findIndex((s) => s.classList.contains('attiva')));
+  barra.addEventListener('click', (ev) => {
+    const s = ev.target.closest('.vista-tab');
+    if (!s) return;
+    ev.preventDefault();
+    mostra(schede.indexOf(s));
+  });
+  barra.addEventListener('keydown', (ev) => {
+    if (ev.key === ' ') { ev.preventDefault(); ev.target.click(); return; }
+    const verso = { ArrowRight: attuale() + 1, ArrowLeft: attuale() - 1, Home: 0, End: schede.length - 1 }[ev.key];
+    if (verso === undefined) return;
+    ev.preventDefault();
+    const j = (verso + schede.length) % schede.length;
+    mostra(j);
+    schede[j].focus();
+  });
+  const daIndirizzo = () => {
+    let id = '';
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { /* ancora non valida: si resta dove si è */ }
+    const bersaglio = id ? document.getElementById(id) : null;
+    let i = bersaglio ? viste.findIndex((v) => v.contains(bersaglio)) : -1;
+    if (i < 0 && new URLSearchParams(location.search).has('v')) i = viste.findIndex((v) => v.id === 'vista-viaggio');
+    if (i < 0) return;
+    mostra(i);
+    if (bersaglio && bersaglio !== viste[i]) bersaglio.scrollIntoView();
+  };
+  mostra(attuale());
+  daIndirizzo();
+  window.addEventListener('hashchange', daIndirizzo);
+}
+
+// ---------- indice delle città: cerca mentre scrivi ----------
+
+/** Nome senza accenti, apostrofi, spazi e trattini: «L'Aquila» si trova con «laquila», «Forlì» con «forli». */
+function chiaveRicerca(t) {
+  return String(t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function avviaCerca() {
+  const campo = document.getElementById('cerca-luogo');
+  if (!campo) return;
+  const voci = [...document.querySelectorAll('.indice li[data-nome]')];
+  const nomi = voci.map((li) => chiaveRicerca(li.dataset.nome));
+  const sezioni = [...document.querySelectorAll('.indice')];
+  const esito = document.getElementById('cerca-esito');
+  const filtra = () => {
+    const q = chiaveRicerca(campo.value);
+    let trovate = 0;
+    voci.forEach((li, i) => { const si = !q || nomi[i].includes(q); li.hidden = !si; if (si) trovate += 1; });
+    sezioni.forEach((s) => { s.hidden = !s.querySelector('li[data-nome]:not([hidden])'); });
+    if (esito) esito.textContent = q && !trovate ? 'Nessuna città o regione con questo nome. Le città più piccole non hanno una pagina: cerca la tua regione.' : '';
+  };
+  campo.addEventListener('input', filtra);
+  // Invio con un solo risultato: si apre la sua pagina.
+  campo.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter') return;
+    const visibili = voci.filter((li) => !li.hidden);
+    if (campo.value.trim() && visibili.length === 1) { ev.preventDefault(); visibili[0].querySelector('a').click(); }
+  });
+  if (campo.value) filtra();
+}
+
 // ---------- avvio ----------
 
 avviaTema();
+avviaViste();
+avviaCerca();
 aggiornaTempi();
 controllaFreschezza();
 avviaPulsanti();

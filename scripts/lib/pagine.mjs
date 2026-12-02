@@ -277,16 +277,31 @@ function aggiornatoTesto(ctx) {
 // ---------- Pagine ----------
 
 /**
- * Elenco dei giorni (con la linea in alto), «Posso partire?» e «Ora per ora». Sul telefono stanno uno sotto l'altro
- * nell'ordine dell'HTML, che è anche l'ordine di lettura; sul computer «Posso partire?» sta nella colonna di destra e
- * «Ora per ora» sotto l'elenco dei giorni (vedi .colonne in src/stile.css). Senza il modulo resta una colonna sola.
+ * Le schede sotto la risposta, una cosa alla volta: «Scioperi» (la linea dei giorni e l'elenco), «Ora per ora» (le barre
+ * e le fasce garantite; si chiama «Fasce garantite» se le barre non ci sono) e «Posso partire?». Senza JavaScript sono
+ * una sotto l'altra, ognuna con il suo titolo; con JavaScript se ne vede una alla volta e la barra in alto passa dall'una
+ * all'altra (avviaViste in src/js/app.mjs). La prima è visibile da subito, quindi la pagina non si sposta. Le schede
+ * senza contenuto non ci sono; con una sola scheda non c'è la barra.
  */
-function htmlColonne(elenchiHtml, { viaggio = '', ore = '' } = {}) {
-  return `<div class="colonne${viaggio ? '' : ' una-colonna'}">
-<div class="colonna-elenchi">
-${elenchiHtml}
-</div>${viaggio ? `\n${viaggio}` : ''}${ore ? `\n${ore}` : ''}
+export function htmlViste(scioperiHtml, { ore = '', fasce = '', viaggio = '' } = {}) {
+  const viste = [
+    ['scioperi', 'Scioperi', scioperiHtml],
+    ['ore', ore ? 'Ora per ora' : 'Fasce garantite', `${ore}${ore && fasce ? '\n' : ''}${fasce}`],
+    ['viaggio', 'Posso partire?', viaggio],
+  ].filter((v) => v[2]);
+  const barra = viste.length > 1 ? `<div class="viste-barra solo-js" data-viste>${viste.map(([id, nome], i) => `<a class="vista-tab${i ? '' : ' attiva'}" href="#vista-${id}" id="tab-${id}">${e(nome)}</a>`).join('')}</div>\n` : '';
+  return `<div class="viste">
+${barra}${viste.map(([id, , html], i) => `<div class="vista${i ? '' : ' attiva'}" id="vista-${id}">\n${html}\n</div>`).join('\n')}
 </div>`;
+}
+
+/** Bottoni per le città più cercate e per tutte le altre (home): gli stessi collegamenti di prima, da toccare. */
+function htmlCittaPrincipali(citta) {
+  return `<section class="principali" aria-labelledby="citta-titolo">
+<h2 id="citta-titolo">Città principali</h2>
+<ul class="griglia-link">${citta.map((c) => `<li><a href="/citta/${e(c.slug)}/">${e(c.nome)}</a></li>`).join('')}</ul>
+<ul class="link-sotto"><li><a href="/citta/">Tutte le città e le regioni</a></li><li><a href="/settore/">Scioperi per settore</a></li></ul>
+</section>`;
 }
 
 export function paginaHome(ctx) {
@@ -298,26 +313,14 @@ export function paginaHome(ctx) {
 </section>
 ${htmlSceltaLuogo(ctx)}
 ${htmlRisposta(rispostaDomani(ctx.compatti, ctx.oggi), domandaPerLuogo())}
-${htmlColonne(`${htmlLinea(elenchi.linea)}
+${htmlViste(`${htmlLinea(elenchi.linea)}
 <div id="elenchi" data-giorni="7" data-oggi="${e(ctx.oggi)}">
 ${htmlElenchi(elenchi, ctx.oggi)}
 </div>`, {
-    viaggio: htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, mezzo: 'tutti', luogo: '' }),
     ore: htmlOraPerOra(giornateDi(ctx.compatti, { giorni: giorniOrePerOra(ctx), mezzi: ['treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] }), { busCitta: citta.map((c) => ({ nome: c.nome, url: `/citta/${c.slug}/` })) }),
+    viaggio: htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, mezzo: 'tutti', luogo: '' }),
   })}
-<div class="servizi">
-${htmlAssistente(true)}
-<section class="servizio" aria-labelledby="cal-titolo">
-<h2 id="cal-titolo">Gli scioperi nel calendario del telefono</h2>
-<p>Iscriviti al calendario della tua città: gli scioperi compaiono da soli, con gli orari, e si aggiornano se vengono revocati.</p>
-<p><a class="btn" href="/calendario/">Scegli il tuo calendario</a></p>
-</section>
-<section class="servizio" aria-labelledby="citta-titolo">
-<h2 id="citta-titolo">Città principali</h2>
-<ul class="griglia-link">${citta.map((c) => `<li><a href="/citta/${e(c.slug)}/">${e(c.nome)}</a></li>`).join('')}</ul>
-<ul class="link-sotto"><li><a href="/citta/">Tutte le città e le regioni</a></li><li><a href="/settore/">Scioperi per settore</a></li></ul>
-</section>
-</div>
+${htmlCittaPrincipali(citta)}
 ${htmlPubblicita(ctx.aff)}`;
   return pagina({
     sito: ctx.sito, versione: ctx.versione, percorso: '/', tipoPagina: 'home',
@@ -520,11 +523,10 @@ function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, 
 <h1>${e(titoloH1)}</h1>
 <p class="sotto">${intro} ${aggiornatoTesto(ctx)}</p>
 ${htmlRisposta(r, domanda)}
-${htmlColonne(`${htmlLinea(elenchi.linea)}
+${htmlViste(`${htmlLinea(elenchi.linea)}
 <div id="elenchi" data-giorni="${giorniAvanti}" data-dettaglio="${dettaglio}" data-oggi="${e(ctx.oggi)}">
 ${htmlElenchi(elenchi, ctx.oggi)}
-</div>`, { viaggio: viaggio ? htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, ...viaggio }) : '', ore: orePerOra })}
-${fasceHtml || ''}
+</div>`, { ore: orePerOra, fasce: fasceHtml || '', viaggio: viaggio ? htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, ...viaggio }) : '' })}
 <section class="faq" aria-labelledby="faq-titolo">
 <h2 id="faq-titolo">Domande frequenti</h2>
 ${faq.slice(1).map((f) => `<h3>${e(f.domanda)}</h3>\n${f.html}`).join('\n')}
@@ -647,15 +649,29 @@ export function paginaSettore(ctx, st) {
   });
 }
 
+/**
+ * Indice delle città e delle regioni: tutte in ordine alfabetico, come si cercano (prima le città, poi le regioni), con
+ * una casella che filtra mentre si scrive (avviaCerca in src/js/app.mjs). Senza JavaScript restano i due elenchi.
+ */
 export function paginaElencoCitta(ctx) {
+  const perNome = (a, b) => a.nome.localeCompare(b.nome, 'it');
+  const voce = (url, nome) => `<li data-nome="${e(nome)}"><a href="${url}">${e(nome)}</a></li>`;
   const corpo = `${htmlBriciole([['Home', '/'], ['Città e regioni', null]])}
 <h1>Scioperi per città e regione</h1>
 <p class="sotto">Scegli la tua città o la tua regione: vedi gli scioperi locali, regionali e nazionali che ti riguardano.</p>
-${ctx.REGIONI.map((r) => {
-    const citta = cittaDellaRegione(r);
-    return `<section aria-labelledby="reg-${e(r.slug)}"><h2 id="reg-${e(r.slug)}"><a href="/regione/${e(r.slug)}/">${e(r.nome)}</a></h2>
-${citta.length ? `<ul class="griglia-link">${citta.map((c) => `<li><a href="/citta/${e(c.slug)}/">${e(c.nome)}</a></li>`).join('')}</ul>` : ''}</section>`;
-  }).join('\n')}`;
+<div class="cerca solo-js">
+<label for="cerca-luogo">Cerca la tua città o regione</label>
+<input id="cerca-luogo" class="campo" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" placeholder="Es.: Bologna">
+<p class="nota" id="cerca-esito" aria-live="polite"></p>
+</div>
+<section class="indice" aria-labelledby="t-citta">
+<h2 id="t-citta">Città</h2>
+<ul class="griglia-link" id="elenco-citta">${ctx.CITTA.slice().sort(perNome).map((c) => voce(`/citta/${e(c.slug)}/`, c.nome)).join('')}</ul>
+</section>
+<section class="indice" aria-labelledby="t-regioni">
+<h2 id="t-regioni">Regioni</h2>
+<ul class="griglia-link" id="elenco-regioni">${ctx.REGIONI.slice().sort(perNome).map((r) => voce(`/regione/${e(r.slug)}/`, r.nome)).join('')}</ul>
+</section>`;
   return pagina({ sito: ctx.sito, versione: ctx.versione, percorso: '/citta/', tipoPagina: 'elenco', titolo: 'Scioperi per città e regione', descrizione: 'Scioperi dei trasporti in ogni regione e nelle principali città italiane: bus, tram, metro, treni e aerei, dai dati ufficiali.', corpo });
 }
 
