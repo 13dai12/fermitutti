@@ -443,7 +443,7 @@ textarea.codice { width: 100%; min-height: 6rem; border: 1.5px solid var(--bordo
   .fatti li.largo { grid-column: 1 / -1; }
   .riepilogo .eti { font-size: .9rem; }
   .viaggio { padding: 1.2rem 1.4rem 1rem; }
-  .viaggio-form { grid-template-columns: 1.6fr 1fr 1.4fr 1.4fr; }
+  .viaggio-form { grid-template-columns: minmax(0, 2.1fr) minmax(7rem, .9fr) minmax(0, 1.5fr) minmax(0, 1.3fr); }
   .v-giorno, .v-dove { grid-column: auto; }
   .v-data { grid-column: 1 / -1; }
 }
