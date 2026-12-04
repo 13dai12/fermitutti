@@ -9,12 +9,19 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), browsing-topics=()
   Cross-Origin-Opener-Policy: same-origin
+  Speculation-Rules: "/regole-anticipo.json"
+
+# Regole per scaricare in anticipo la pagina di un link quando ci si appoggia sopra o lo si sta per toccare: il clic
+# apre una pagina già pronta. Solo il documento HTML (niente prerender: nessuno script gira prima del clic).
+/regole-anticipo.json
+  Content-Type: application/speculationrules+json
 
 # Unica eccezione: il widget si può incorporare in altri siti. La sua politica di sicurezza (niente script)
 # sta in un tag <meta> nella pagina stessa; frame-ancestors non si può mettere nel <meta>, quindi l'incorporamento è permesso.
 /widget/*
   ! Content-Security-Policy
   ! X-Frame-Options
+  ! Speculation-Rules
   X-Robots-Tag: noindex
 
 # File con la versione nel percorso (/r/<versione>/...): non cambiano mai, si tengono in memoria a lungo.

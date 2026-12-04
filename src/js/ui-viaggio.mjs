@@ -231,6 +231,69 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
   }).catch(() => { sostituisci(esito, el('p', { class: 'esito-attesa' }, t.errore)); });
 }
 
+// ---------- «Adesso»: come va ogni mezzo in questo momento, nei giorni di sciopero ----------
+
+/** Gli stessi nomi del riquadro statico (NOMI_ADESSO in scripts/lib/pagine.mjs). */
+const NOMI_ADESSO = {
+  it: { treno: 'Treni regionali', 'treno-lunga': 'Frecce, Intercity e Italo', 'bus-metro': 'Bus, tram e metro', aereo: 'Aerei', nave: 'Traghetti e navi', taxi: 'Taxi' },
+  en: { treno: 'Regional trains', 'treno-lunga': 'Frecce, Intercity and Italo', 'bus-metro': 'Buses, trams and metro', aereo: 'Flights', nave: 'Ferries', taxi: 'Taxis' },
+};
+
+/**
+ * Il riquadro «Adesso» (htmlAdesso in scripts/lib/pagine.mjs): per ogni mezzo con uno sciopero oggi, l'esito di «Posso
+ * partire?» per questo momento, con le stesse regole e gli stessi dati. Si rifà ogni minuto e quando si torna sulla
+ * pagina. Senza sciopero oggi (per esempio dopo la mezzanotte, o in home con una città senza scioperi) si nasconde.
+ * @param {object} p - { sezione, caricaScioperi, caricaBase, luogoAttuale: () => zona o null, lingua }
+ * @returns {() => void} la funzione che lo ridisegna (la home la chiama quando si sceglie un altro luogo)
+ */
+export function avviaAdesso({ sezione, caricaScioperi, caricaBase, luogoAttuale, lingua = 'it' }) {
+  const elenco = sezione.querySelector('.adesso-elenco');
+  const etichetta = sezione.querySelector('.adesso-eti');
+  const ora = sezione.querySelector('.adesso-ora');
+  const nomi = NOMI_ADESSO[lingua] || NOMI_ADESSO.it;
+  const base = (sezione.dataset.mezzi || '').split(',').filter((m) => MEZZI.some((x) => x.id === m));
+  // Nella pagina di uno sciopero: solo quello sciopero, nel suo luogo, con tutti i suoi mezzi.
+  const idSciopero = sezione.dataset.sciopero || null;
+  let luogoSciopero = null;
+  if (idSciopero) { try { luogoSciopero = JSON.parse(sezione.dataset.luogo || 'null'); } catch { luogoSciopero = null; } }
+  let dati = null;
+  const disegna = () => {
+    if (!dati || !elenco) return;
+    const oggi = oggiRoma();
+    const minuto = minutoAdesso();
+    const luogo = idSciopero ? luogoSciopero : luogoAttuale();
+    // In home, con una città scelta, anche bus e metro di quella città.
+    const mezzi = !idSciopero && luogo && luogo.tipo === 'citta' && !base.includes('bus-metro') ? ['bus-metro', ...base] : base;
+    const scioperi = idSciopero ? dati.scioperi.filter((s) => String(s.id) === idSciopero)
+      : (luogo ? dati.scioperi : dati.scioperi.filter((s) => s.zona === 'nazionale'));
+    const righe = [];
+    for (const mezzo of ORDINE.filter((m) => mezzi.includes(m))) {
+      const r = esitoViaggio({ scioperi, fasce: dati.fasce, franchigie: dati.franchigie, giorno: oggi, ora: hhmm(minuto), mezzo, luogo, oggi, lingua });
+      // Traghetti e taxi solo con uno sciopero del loro settore, come in «Ora per ora».
+      const proprio = idSciopero || (mezzo !== 'nave' && mezzo !== 'taxi') ? true : r.giornata.scioperi.some(({ s }) => s.settore === (mezzo === 'nave' ? 'traghetti' : 'taxi'));
+      if (!r.giornata.scioperi.length || !proprio) continue;
+      const nome = mezzo === 'bus-metro' && r.azienda ? `${nomi[mezzo]}: ${r.azienda}` : nomi[mezzo];
+      righe.push(el('li', { class: `ad-voce et-${r.stato}`, 'data-mezzo': mezzo },
+        el('span', { class: 'ad-nome' }, nome),
+        // «Non alla tua ora» qui non ha senso: adesso quel mezzo va normalmente (lo sciopero è finito o deve cominciare).
+        el('span', { class: 'ad-stato' }, r.stato === 'regolare' ? (lingua === 'en' ? 'Normal service' : 'Servizio normale') : r.etichetta),
+        r.breve ? el('span', { class: 'ad-breve' }, r.breve) : null));
+    }
+    sezione.hidden = !righe.length;
+    if (!righe.length) return;
+    sostituisci(elenco, ...righe);
+    if (etichetta) etichetta.textContent = lingua === 'en' ? 'Right now' : 'Adesso';
+    if (ora) ora.textContent = lingua === 'en' ? `at ${oraTesto(minuto)}` : `alle ${oraTesto(minuto)}`;
+  };
+  Promise.all([caricaScioperi(), caricaBase()]).then(([s, b]) => {
+    dati = { scioperi: s.scioperi, fasce: b.fasce || [], franchigie: b.franchigie || [] };
+    disegna();
+    setInterval(() => { if (!document.hidden) disegna(); }, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) disegna(); });
+  }).catch(() => {});
+  return disegna;
+}
+
 /** Nelle barre statiche («Ora per ora»): via i giorni passati, segno dell'ora attuale sulle barre di oggi. */
 export function aggiornaOrePerOra(documento = document) {
   const oggi = oggiRoma();

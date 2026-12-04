@@ -11,7 +11,7 @@ import { cittaDaProvincia, cittaDellaRegione, regioneDaNome } from './luoghi.mjs
 import { fascePerSciopero, htmlFasce, ferroviariePer, tplPerCitta, tplPerRegione, aeree, tplTutte, TUTTE as TUTTE_FASCE, testoFasce, linkFonte } from './fasce.mjs';
 import { htmlDirittiVolo, htmlAlternative, htmlPubblicita, LINK_UE_DIRITTI_AEREI } from './affiliati.mjs';
 import { giornateDi, prossimiGiorni, htmlOraPerOra, htmlControlloViaggio } from './giornate.mjs';
-import { LINK_LEGGE_146 } from '../../src/js/viaggio.mjs';
+import { LINK_LEGGE_146, oraTesto } from '../../src/js/viaggio.mjs';
 import { orariMezzi, orariPerMezzo } from '../../src/js/orari.mjs';
 import { htmlRimborsi } from './rimborsi.mjs';
 import { readFileSync } from 'node:fs';
@@ -207,6 +207,51 @@ export function htmlRisposta(r, domanda) {
 </section>`;
 }
 
+/** I nomi dei mezzi nel riquadro «Adesso» (gli stessi di «Ora per ora»; nel browser NOMI_ADESSO in src/js/ui-viaggio.mjs). */
+const NOMI_ADESSO = { treno: 'Treni regionali', 'treno-lunga': 'Frecce, Intercity e Italo', 'bus-metro': 'Bus, tram e metro', aereo: 'Aerei', nave: 'Traghetti e navi', taxi: 'Taxi' };
+
+/** La giornata di sciopero di un mezzo in poche parole: «tutto il giorno, con fasce garantite», «dalle 21:00». */
+function giornataInBreve(g) {
+  const toccati = g.segmenti.filter((x) => x.stato !== 'normale');
+  if (!toccati.length) return '';
+  const da = toccati[0].da, a = toccati[toccati.length - 1].a;
+  let quando;
+  if (da === 0 && a === 1440) quando = 'tutto il giorno';
+  else if (da === 0) quando = `fino alle ${oraTesto(a)}`;
+  else if (a === 1440) quando = `dalle ${oraTesto(da)}`;
+  else quando = `dalle ${oraTesto(da)} alle ${oraTesto(a)}`;
+  const garantite = g.segmenti.some((x) => x.stato === 'garantito') ? ', con fasce garantite' : '';
+  const incerto = g.segmenti.some((x) => x.stato === 'incerto') ? ', orari non indicati' : '';
+  return `${quando}${garantite}${incerto}`;
+}
+
+/**
+ * «Adesso»: nei giorni di sciopero, sotto la risposta, un riquadro per mezzo con come va in questo momento. Nella pagina
+ * c'è la giornata in breve («Sciopero oggi, fino alle 21:00, con fasce garantite»), leggibile anche senza JavaScript; il
+ * browser lo rifà ogni minuto con l'ora vera (avviaAdesso in src/js/ui-viaggio.mjs), con le stesse regole di «Posso partire?».
+ * Senza sciopero oggi il riquadro c'è ma è nascosto: lo usa la home quando si sceglie una città.
+ */
+export function htmlAdesso(ctx, { luogo = null, mezzi, conTab = true, scioperi = ctx.compatti, id = null }) {
+  // Nella pagina di uno sciopero si mostrano tutti i suoi mezzi (anche traghetti e taxi), come in «Ora per ora».
+  const [oggi] = giornateDi(scioperi, { giorni: [ctx.oggi], maxGiorni: 1, luogo, mezzi, ...(id ? { soloSpecifici: [] } : {}) });
+  const visti = new Set();
+  const righe = [];
+  for (const g of oggi ? oggi.giornate : []) {
+    if (visti.has(g.mezzo)) continue;
+    visti.add(g.mezzo);
+    const nome = g.titolo || NOMI_ADESSO[g.mezzo];
+    righe.push(`<li class="ad-voce et-rischio" data-mezzo="${e(g.mezzo)}"><span class="ad-nome">${e(nome)}</span><span class="ad-stato">Sciopero oggi</span><span class="ad-breve">${e(maiuscolaIniziale(giornataInBreve(g)))}</span></li>`);
+  }
+  const link = conTab ? '<p class="adesso-link"><a href="#vista-ore">Tutta la giornata, ora per ora</a><a href="#vista-viaggio">Controlla il tuo viaggio</a></p>' : '';
+  // Nella pagina di uno sciopero il browser deve sapere quale sciopero e quale luogo (le altre pagine lo sanno già).
+  const perSciopero = id ? ` data-sciopero="${e(id)}" data-luogo="${e(JSON.stringify(luogo))}"` : '';
+  return `<section class="adesso" id="adesso" data-mezzi="${e(mezzi.join(','))}"${perSciopero} aria-labelledby="adesso-titolo"${righe.length ? '' : ' hidden'}>
+<h2 id="adesso-titolo"><span class="adesso-eti">Oggi, mezzo per mezzo</span> <span class="adesso-ora"></span></h2>
+<ul class="adesso-elenco">${righe.join('')}</ul>
+${link}
+</section>`;
+}
+
 /** Prossimi scioperi per giorno, con lo stesso testo dei dati strutturati (testoProssimi). Il browser lo rifà con nodoProssimi. */
 function htmlProssimi(gruppi, dove) {
   if (!gruppi.length) return `<p id="faq-prossimi">${e(testoProssimi([], dove))}</p>`;
@@ -297,11 +342,16 @@ function aggiornatoTesto(ctx) {
  * senza contenuto non ci sono; con una sola scheda non c'è la barra.
  */
 export function htmlViste(scioperiHtml, { ore = '', fasce = '', viaggio = '' } = {}) {
-  const viste = [
+  return htmlSchede([
     ['scioperi', 'Scioperi', scioperiHtml],
     ['ore', ore ? 'Ora per ora' : 'Fasce garantite', `${ore}${ore && fasce ? '\n' : ''}${fasce}`],
     ['viaggio', 'Posso partire?', viaggio],
-  ].filter((v) => v[2]);
+  ]);
+}
+
+/** Le schede, date come [id, nome, html]: quelle vuote non ci sono; con una sola scheda non c'è la barra. */
+function htmlSchede(elenco) {
+  const viste = elenco.filter((v) => v[2]);
   const barra = viste.length > 1 ? `<div class="viste-barra solo-js" data-viste>${viste.map(([id, nome], i) => `<a class="vista-tab${i ? '' : ' attiva'}" href="#vista-${id}" id="tab-${id}">${e(nome)}</a>`).join('')}</div>\n` : '';
   return `<div class="viste">
 ${barra}${viste.map(([id, , html], i) => `<div class="vista${i ? '' : ' attiva'}" id="vista-${id}">\n${html}\n</div>`).join('\n')}
@@ -322,10 +372,12 @@ export function paginaHome(ctx) {
   const citta = ['roma', 'milano', 'napoli', 'torino', 'palermo', 'genova', 'bologna', 'firenze', 'bari', 'catania', 'venezia', 'verona'].map((s) => ctx.CITTA.find((c) => c.slug === s)).filter(Boolean);
   const corpo = `<section class="apertura">
 <h1>Scioperi dei trasporti: oggi, domani e nei prossimi giorni</h1>
-<p class="sotto">Treni, aerei, bus e metro in tutta Italia, dal calendario ufficiale del Ministero dei Trasporti. ${aggiornatoTesto(ctx)}</p>
+<p class="sotto">Lo sciopero tocca il tuo viaggio? Leggiamo il calendario ufficiale dei trasporti ogni 30 minuti e ti diciamo orari, fasce garantite e revoche, mezzo per mezzo e città per città.</p>
+${aggiornatoTesto(ctx) ? `<p class="aggiornato">${aggiornatoTesto(ctx)}</p>` : ''}
 </section>
 ${htmlSceltaLuogo(ctx)}
 ${htmlRisposta(rispostaDomani(ctx.compatti, ctx.oggi), domandaPerLuogo())}
+${htmlAdesso(ctx, { mezzi: ['treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] })}
 ${htmlViste(`${htmlLinea(elenchi.linea)}
 <div id="elenchi" data-giorni="7" data-oggi="${e(ctx.oggi)}">
 ${htmlElenchi(elenchi, ctx.oggi)}
@@ -430,6 +482,8 @@ export function paginaSciopero(ctx, s) {
   const mezziSciopero = [...new Set(Object.keys(c.finestre || {}).flatMap((x) => ({ treni: ['treno', 'treno-lunga'], 'bus-metro': zona ? ['bus-metro'] : [], aerei: ['aereo'], traghetti: ['nave'], taxi: ['taxi'] })[x] || []))];
   const busAltrove = !zona && (c.finestre || {})['bus-metro'] ? (regione ? cittaDellaRegione(regione) : CITTA_PRINCIPALI.map((x) => ctx.CITTA.find((y) => y.slug === x)).filter(Boolean)).map((x) => ({ nome: x.nome, url: `/citta/${x.slug}/` })) : null;
   const orePerOra = passato ? '' : htmlOraPerOra(giornateDi([c], { giorni: giorniSciopero, maxGiorni: 3, luogo: luogoSciopero, mezzi: mezziSciopero, soloSpecifici: [] }), { busCitta: busAltrove });
+  // «Adesso» nella pagina dello sciopero: solo questo sciopero, nei suoi giorni e nella sua zona.
+  const adessoSciopero = passato || !mezziSciopero.length ? '' : htmlAdesso(ctx, { luogo: luogoSciopero, mezzi: mezziSciopero, scioperi: [c], id: c.id, conTab: false });
   const controllo = passato ? '' : htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, giorno: c.inizio >= ctx.oggi ? c.inizio : null, mezzo: mezziSciopero[0] || 'tutti', luogo: zona ? `c:${zona.slug}` : (regione ? `r:${regione.slug}` : '') });
   const dettagli = [
     ['Settore', s.settore], ['Rilevanza', s.rilevanza], ['Regione', s.regione], ['Provincia', s.provincia || 'Tutte'],
@@ -457,9 +511,8 @@ ${s.note ? `<li class="largo"><span class="eti">Note del Ministero</span><span c
 <a class="btn btn-secondario" href="/ics/sciopero/${e(s.slug)}.ics">Aggiungi al calendario</a>
 <button type="button" class="btn btn-secondario solo-js-inline" data-condividi="${e(`${ctx.sito.urlBase}/sciopero/${s.slug}/`)}" data-titolo="${e(titolo)}">Condividi</button>
 </div>
-${orePerOra}
-${controllo}
-${htmlFasce(gruppiFasce)}
+${adessoSciopero}
+${htmlSchede([['ore', 'Ora per ora', orePerOra], ['viaggio', 'Posso partire?', controllo], ['garantite', 'Fasce garantite', htmlFasce(gruppiFasce)]])}
 ${aereo ? htmlDirittiVolo(s, ctx.aff) : ''}
 ${['treni', 'aerei', 'generale', 'piu-settori'].includes(s.settore_slug) && !s.esclude_trasporti && stato !== 'revocato' && stato !== 'rimosso' ? htmlRimandoRimborsi() : ''}
 ${viaggio ? htmlAlternative(s, ctx.aff) : ''}
@@ -525,7 +578,7 @@ function htmlFasceCitta(c) {
  *   prossimi scioperi; faqFasce: { domanda, testo } facoltativa; coda: la fine della descrizione; giorniAvanti e dettaglio:
  *   i giorni degli elenchi e quelli con le schede intere (vedi GIORNI_ZONA in src/js/elenchi.mjs).
  */
-function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, fasceHtml, feed, briciole, extra = '', dove, domanda, senza, conFasce, faqProssimi, faqFasce = null, coda, giorniAvanti = GIORNI_ZONA, dettaglio = GIORNI_DETTAGLIO, viaggio = null, orePerOra = '' }) {
+function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, fasceHtml, feed, briciole, extra = '', dove, domanda, senza, conFasce, faqProssimi, faqFasce = null, coda, giorniAvanti = GIORNI_ZONA, dettaglio = GIORNI_DETTAGLIO, viaggio = null, orePerOra = '', adesso = null }) {
   const elenchi = costruisciElenchi(ctx.compatti, ctx.oggi, { zona, settori, giorniAvanti, dettaglio });
   const r = rispostaDomani(ctx.compatti, ctx.oggi, { zona, settori, dove });
   const prossimi = prossimiScioperi(ctx.compatti, ctx.oggi, { zona, settori });
@@ -534,8 +587,10 @@ function paginaZona(ctx, { percorso, titoloH1, intro, zona, settori, attributi, 
   // La prima domanda è il riquadro in alto: in fondo si ripetono solo le altre.
   const corpo = `${htmlBriciole(briciole)}
 <h1>${e(titoloH1)}</h1>
-<p class="sotto">${intro} ${aggiornatoTesto(ctx)}</p>
+<p class="sotto">${intro}</p>
+${aggiornatoTesto(ctx) ? `<p class="aggiornato">${aggiornatoTesto(ctx)}</p>` : ''}
 ${htmlRisposta(r, domanda)}
+${adesso ? htmlAdesso(ctx, { ...adesso, conTab: Boolean(orePerOra && viaggio) }) : ''}
 ${htmlViste(`${htmlLinea(elenchi.linea)}
 <div id="elenchi" data-giorni="${giorniAvanti}" data-dettaglio="${dettaglio}" data-oggi="${e(ctx.oggi)}">
 ${htmlElenchi(elenchi, ctx.oggi)}
@@ -587,6 +642,7 @@ export function paginaCitta(ctx, c) {
     extra,
     viaggio: { mezzo: 'tutti', luogo: `c:${c.slug}` },
     orePerOra: htmlOraPerOra(giornateDi(ctx.compatti, { giorni: giorniOrePerOra(ctx), luogo: { tipo: 'citta', provincia: c.provincia, regione: c.regione, nome: c.nome }, mezzi: ['bus-metro', 'treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] })),
+    adesso: { luogo: { tipo: 'citta', provincia: c.provincia, regione: c.regione, nome: c.nome }, mezzi: ['bus-metro', 'treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] },
   });
 }
 
@@ -623,6 +679,7 @@ export function paginaRegione(ctx, r) {
     viaggio: { mezzo: 'tutti', luogo: `r:${r.slug}` },
     orePerOra: htmlOraPerOra(giornateDi(ctx.compatti, { giorni: giorniOrePerOra(ctx), luogo: { tipo: 'regione', regione: r.nome, nome: r.nome }, mezzi: ['treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] }),
       { busCitta: citta.map((x) => ({ nome: x.nome, url: `/citta/${x.slug}/` })) }),
+    adesso: { luogo: { tipo: 'regione', regione: r.nome, nome: r.nome }, mezzi: ['treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] },
   });
 }
 
@@ -659,8 +716,12 @@ export function paginaSettore(ctx, st) {
     orePerOra: { treni: ['treno', 'treno-lunga'], aerei: ['aereo'], traghetti: ['nave'], taxi: ['taxi'] }[st.slug]
       ? htmlOraPerOra(giornateDi(ctx.compatti, { giorni: giorniOrePerOra(ctx), mezzi: { treni: ['treno', 'treno-lunga'], aerei: ['aereo'], traghetti: ['nave'], taxi: ['taxi'] }[st.slug], soloSpecifici: [] }))
       : '',
+    adesso: MEZZI_ADESSO_SETTORE[st.slug] ? { mezzi: MEZZI_ADESSO_SETTORE[st.slug] } : null,
   });
 }
+
+/** I mezzi del riquadro «Adesso» nelle pagine dei settori (bus e metro no: cambiano da città a città). */
+const MEZZI_ADESSO_SETTORE = { treni: ['treno', 'treno-lunga'], aerei: ['aereo'], traghetti: ['nave'], taxi: ['taxi'], generale: ['treno', 'treno-lunga', 'aereo', 'nave', 'taxi'], 'piu-settori': ['treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] };
 
 /**
  * Indice delle città e delle regioni: tutte in ordine alfabetico, come si cercano (prima le città, poi le regioni), con

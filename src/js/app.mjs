@@ -445,9 +445,20 @@ function avviaAssistente() {
 
 const lingua = document.documentElement.lang === 'en' ? 'en' : 'it';
 
+/** Il luogo della pagina per «Adesso»: in home quello scelto in alto, nelle pagine di città e regioni il loro. */
+function luogoAttuale() {
+  const sel = document.getElementById('scegli-luogo');
+  if (sel) return zonaDaOpzione(sel.options[sel.selectedIndex]);
+  const b = document.body.dataset;
+  if (b.zonaTipo === 'citta') return { tipo: 'citta', provincia: b.zonaProvincia, regione: b.zonaRegione, nome: b.zonaNome };
+  if (b.zonaTipo === 'regione') return { tipo: 'regione', regione: b.zonaRegione, nome: b.zonaRegione };
+  return null;
+}
+
 function avviaViaggioSePresente() {
   const sezione = document.getElementById('viaggio');
-  if (!sezione && !document.querySelector('.ora-per-ora')) return;
+  const adesso = document.getElementById('adesso');
+  if (!sezione && !adesso && !document.querySelector('.ora-per-ora')) return;
   import('./ui-viaggio.mjs').then((m) => {
     m.aggiornaOrePerOra();
     if (sezione) {
@@ -455,6 +466,11 @@ function avviaViaggioSePresente() {
         sezione, caricaScioperi: scioperi, caricaBase: base, memoria, lingua,
         urlSciopero: lingua === 'en' ? (slug) => `/en/strike/${slug}/` : (slug) => `/sciopero/${slug}/`,
       });
+    }
+    if (adesso) {
+      const ridisegnaAdesso = m.avviaAdesso({ sezione: adesso, caricaScioperi: scioperi, caricaBase: base, luogoAttuale, lingua });
+      const sel = document.getElementById('scegli-luogo');
+      if (sel) sel.addEventListener('change', () => ridisegnaAdesso());
     }
   }).catch(() => {});
 }

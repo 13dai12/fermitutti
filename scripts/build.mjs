@@ -197,6 +197,12 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   scrivi(join(uscita, '_routes.json'), `${JSON.stringify({ version: 1, include: ['/api/stato'], exclude: [] })}\n`);
   // Gli archivi del web non copiano la pagina Privacy, che contiene il nome del titolare. Google invece deve poterla
   // leggere per vedere il noindex, quindi il gruppo «*» non la blocca.
+  // Scaricare in anticipo le pagine dei link (vedi src/_headers, Speculation-Rules): solo pagine del sito, mai calendari,
+  // dati, widget o la funzione; «moderate» vuol dire al passaggio del mouse o all'inizio del tocco, non tutto subito.
+  const nonAnticipare = ['/ics/*', '/dati/*', '/api/*', '/widget/*', '/r/*', '/og/*', '/*.ics', '/*.json', '/*.txt', '/*.xml'];
+  scrivi(join(uscita, 'regole-anticipo.json'), `${JSON.stringify({
+    prefetch: [{ where: { and: [{ href_matches: '/*' }, ...nonAnticipare.map((x) => ({ not: { href_matches: x } }))] }, eagerness: 'moderate' }],
+  })}\n`);
   scrivi(join(uscita, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /widget/\n\nUser-agent: ia_archiver\nUser-agent: archive.org_bot\nDisallow: /widget/\nDisallow: /privacy/\n\nSitemap: ${sito.urlBase}/sitemap.xml\n`);
   // Chiave IndexNow (vedi config/sito.mjs e scripts/indexnow.mjs): i motori leggono questo file per verificare gli avvisi.
   if (sito.indexNow) scrivi(join(uscita, `${chiaveIndexNow(sito.indexNow)}.txt`), sito.indexNow);

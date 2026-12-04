@@ -108,6 +108,15 @@ body {
   background: var(--pagina);
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+/* Da una pagina all'altra: la testata resta ferma e il resto cambia con una dissolvenza breve, come in un'app (solo nei
+   browser che lo sanno fare; senza, si cambia pagina come sempre). Niente movimento per chi lo ha chiesto al sistema. */
+@view-transition { navigation: auto; }
+.testata { view-transition-name: testata; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+/* Cambiando scheda il contenuto compare con un movimento breve, per far capire che è cambiato. */
+@keyframes compari { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.js .vista.attiva { animation: compari .18s ease-out; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 /* I link nel testo: una riga sottile del colore del testo, come nei libri. Mai rossa: una riga rossa sotto una parola
    sembra un errore di battitura. I nomi da toccare (scioperi, città, regioni, settori) sono pulsanti, senza riga. */
@@ -166,6 +175,7 @@ img, svg { max-width: 100%; }
 .apertura h1, .contenuto > h1 { max-width: 40rem; }
 .contenuto > h1 { margin-top: .2rem; }
 .sotto { max-width: 46rem; font-size: 1.02rem; color: var(--testo-2); }
+.aggiornato { margin-top: -.4rem; font-size: .88rem; color: var(--testo-2); }
 
 /* Un solo luogo per tutta la pagina: etichetta e campo sulla stessa riga quando c'è spazio. */
 .scegli { display: grid; justify-content: start; gap: .35rem .9rem; margin: .6rem 0 0; max-width: 46rem; }
@@ -200,6 +210,24 @@ img, svg { max-width: 100%; }
 .risposta p { margin: 0; }
 #risposta-testo { font-size: 1.22rem; font-weight: 700; line-height: 1.35; text-wrap: pretty; }
 .risposta p + p { margin-top: .6rem; }
+
+/* «Adesso»: nei giorni di sciopero, sotto la fascia, un riquadro per mezzo con come va in questo momento. Stesso segno di
+   «Posso partire?»: la riga colorata in alto dice lo stato (rosso a rischio, verde garantito, azzurro non a quest'ora). */
+.adesso { margin: 1.2rem 0 1.4rem; }
+.adesso h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; margin: 0 0 .6rem; font-size: 1.2rem; }
+.adesso-ora { font-size: 1rem; font-weight: 400; color: var(--testo-2); font-variant-numeric: tabular-nums; }
+.adesso-elenco { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; list-style: none; margin: 0; padding: 0; }
+@media (min-width: 40rem) { .adesso-elenco { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ad-voce { --stato: var(--garantito-barra); display: flex; flex-direction: column; gap: .2rem; min-height: 6.2rem; padding: .75rem .7rem .65rem; border: 1.5px solid var(--binario); border-radius: var(--raggio); background: var(--pagina); box-shadow: inset 0 5px 0 var(--stato); }
+.ad-voce.et-rischio { --stato: var(--rischio-barra); }
+.ad-voce.et-regolare { --stato: var(--regolare-barra); }
+.ad-nome { font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.ad-stato { font-size: .92rem; font-weight: 700; }
+.et-rischio .ad-stato { color: var(--rischio); }
+.et-garantito .ad-stato, .et-nessuno .ad-stato { color: var(--garantito); }
+.et-regolare .ad-stato { color: var(--regolare); }
+.ad-breve { font-size: .86rem; line-height: 1.3; color: var(--testo-2); }
+.adesso-link { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: .7rem 0 0; font-size: .95rem; }
 .risposta a { color: var(--sul-colore); text-decoration-color: currentColor; }
 .risposta a:hover { color: var(--sul-colore); text-decoration-thickness: 3px; }
 .risposta :focus-visible { outline-color: var(--sul-colore); }
@@ -481,7 +509,7 @@ details.altri[open] { color: var(--testo); }
 .link-sotto a:hover { background: var(--pannello-2); }
 
 /* Città, regioni e altri luoghi: pulsanti con il nome e la freccetta, due per riga sul telefono. */
-.griglia-link { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
+.griglia-link { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); }
 .griglia-link a { display: flex; align-items: center; justify-content: space-between; gap: .6rem; height: 100%; min-height: 52px; padding: .5rem .85rem .5rem 1rem; border: 1.5px solid var(--binario); border-radius: var(--raggio); background: var(--pagina); color: var(--testo); font-weight: 700; line-height: 1.2; text-decoration: none; }
 .griglia-link a:hover { border-color: var(--testo-2); background: var(--pannello); }
 .griglia-link .conta { font-weight: 700; color: var(--rischio); }
@@ -525,7 +553,7 @@ blockquote.citazione { margin: .3rem 0; padding: .3rem .9rem; border-left: 4px s
 .stato-grande.revocato { background: var(--fascia-no); }
 .stato-grande.rimosso, .stato-grande.concluso { background: var(--segno-concluso); }
 .fatti { display: grid; grid-template-columns: 1fr; column-gap: 1.6rem; margin: 0 0 1.2rem; padding: 0; list-style: none; border-top: 3px solid var(--testo); }
-.fatti li { padding: .7rem 0 .75rem; border-bottom: 1px solid var(--binario); }
+.fatti > li { padding: .7rem 0 .75rem; border-bottom: 1px solid var(--binario); }
 .fatti .eti { display: block; font-size: .86rem; color: var(--testo-2); font-weight: 700; }
 .fatti .val { font-size: 1.1rem; font-weight: 700; overflow-wrap: anywhere; }
 .fatti .val.grande { font-size: 1.3rem; }
@@ -604,8 +632,8 @@ textarea.codice { width: 100%; min-height: 6rem; border: 2px solid var(--binario
   .linea { --segno: 1.85rem; }
   .l-sigla { font-size: .85rem; }
   .fatti { grid-template-columns: 1fr 1fr; }
-  .fatti li:last-child:nth-child(odd):not(.largo) { grid-column: 1 / -1; }
-  .fatti li.largo { grid-column: 1 / -1; }
+  .fatti > li:last-child:nth-child(odd):not(.largo) { grid-column: 1 / -1; }
+  .fatti > li.largo { grid-column: 1 / -1; }
   .viaggio, .chat, .feed { padding-left: 1.3rem; padding-right: 1.3rem; }
 }
 /* Telefono: il menu sta su una riga sola (la voce «Settori» resta nel piè di pagina e nella home). */
