@@ -107,7 +107,11 @@ function finestraDaModalita(resto, s, giorno = null) {
     if (m[1] && !g) return incerto('date non chiare');
     return { tipo: 'giornata', dal: g || s.inizio, al: g || s.fine };
   }
-  if (/MODALITA' TERRITORIALI/.test(t)) return incerto('territoriali');
+  if (/MODALITA' TERRITORIALI/.test(t)) {
+    // «24 ORE CON MODALITA' TERRITORIALI»: tutta la giornata, con le fasce garantite decise da ogni azienda.
+    const ore = /^(\d{1,2}) ORE\b/.exec(resto);
+    return ore ? { ...incerto('territoriali'), ore: +ore[1] } : incerto('territoriali');
+  }
   if (/MODALITA' NON COMUNICATE/.test(t)) return incerto('non comunicate');
   if (/VARIE MODALITA'|MODALITA' VARIE/.test(t)) return incerto('varie');
   return incerto('testo non chiaro');
@@ -165,7 +169,7 @@ export function finestreSciopero(s) {
   if (comune) return uguale(comune);
   const testo = pulisci(s.modalita);
   if (!generale) {
-    const f = finestraDaModalita(testo, s) || { tipo: 'incerto', dal: s.inizio, al: s.fine, motivo: 'testo non chiaro' };
+    const f = interaGiornata(finestraDaModalita(testo, s), null) || { tipo: 'incerto', dal: s.inizio, al: s.fine, motivo: 'testo non chiaro' };
     return uguale(f);
   }
   // Di più settori: un'intestazione comune («INTERA GIORNATA») e i pezzi dei singoli settori.
@@ -191,7 +195,20 @@ export function finestreSciopero(s) {
   const out = {};
   for (const x of toccati) {
     if (doppi.has(x)) out[x] = { tipo: 'incerto', dal: s.inizio, al: s.fine, motivo: 'testo non chiaro' };
-    else out[x] = perSettore.get(x) || regolaComune || { tipo: 'incerto', dal: s.inizio, al: s.fine, motivo: 'testo non chiaro' };
+    else out[x] = interaGiornata(perSettore.get(x), regolaComune) || regolaComune || { tipo: 'incerto', dal: s.inizio, al: s.fine, motivo: 'testo non chiaro' };
   }
   return out;
+}
+
+/**
+ * «INTERA GIORNATA - … TPL: MODALITA' TERRITORIALI»: per bus e metro lo sciopero dura tutta la giornata, ma orari e fasce
+ * garantite li decide ogni azienda. Si segna con `intera`, così chi conosce le fasce dell'azienda può dire «sciopero» fuori
+ * dalle fasce e «garantito» dentro; senza fasce l'orario resta non indicato. Non vale se il pezzo dice una durata più breve
+ * («4 ORE CON MODALITA' TERRITORIALI»): quali ore lo decide l'azienda, e il sito non lo sa.
+ */
+function interaGiornata(f, regolaComune) {
+  if (!f || f.tipo !== 'incerto' || f.motivo !== 'territoriali') return f;
+  const intera = f.ore != null ? f.ore >= 24 : Boolean(regolaComune && regolaComune.tipo === 'giornata');
+  const { ore, ...resto } = f;
+  return intera ? { ...resto, intera: true } : resto;
 }

@@ -85,11 +85,19 @@ export const GIORNI_LINEA = 7;
 export function statoGiorno(lista, giorno, zona = null) {
   const pieni = lista.filter((s) => giornoPieno(s, giorno));
   const parziali = lista.filter((s) => giornoParziale(s, giorno));
-  const conta = zona ? () => true : (s) => s.zona === 'nazionale';
+  const conta = zona ? (s) => !inAltroComune(s, zona) : (s) => s.zona === 'nazionale';
   if (pieni.some(conta)) return 'sciopero';
   if (parziali.some(conta)) return 'parte';
-  if (pieni.length || parziali.length) return 'locale';
+  if (pieni.length || parziali.length) return zona ? 'provincia' : 'locale';
   return 'nessuno';
+}
+
+/**
+ * Vero se nella pagina di una città lo sciopero è di un altro comune della provincia («bus a Civitavecchia» nella pagina di
+ * Roma): si mostra, ma non fa dire «sciopero a Roma».
+ */
+export function inAltroComune(s, zona) {
+  return Boolean(zona && zona.tipo === 'citta' && s.comune);
 }
 
 /** Lo stato del giorno in parole, per chi legge con il sintetizzatore e per la legenda della linea. */
@@ -97,6 +105,7 @@ export const STATI_GIORNO = {
   sciopero: 'sciopero',
   parte: 'in parte, solo per alcuni settori',
   locale: 'solo scioperi locali',
+  provincia: 'solo in altri comuni della provincia',
   nessuno: 'nessuno sciopero',
 };
 const ABBREVIAZIONI = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];

@@ -3,7 +3,7 @@
 import { oggiRoma, dataMedia, dataOraRoma } from './date.mjs';
 import { costruisciElenchi, STATI_GIORNO, ancoraGiorno } from './elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from './risposta.mjs';
-import { schedaModello, voceBreveModello, testoAltri, testoProclamazioni } from './schede.mjs';
+import { schedaModello, voceBreveModello, gruppiBrevi, testoAltri, testoProclamazioni } from './schede.mjs';
 import { controlloRecente } from './stato.mjs';
 import { el, sostituisci } from './dom.mjs';
 
@@ -111,6 +111,7 @@ function nodoScheda(m, livello) {
     el('p', { class: 'scheda-etichette' }, m.etichette.flatMap((x, i) => [i ? ' ' : null, el('span', { class: `pill ${x.classe}` }, x.testo)])),
     el(h, { class: 'scheda-titolo' }, el('a', { href: m.url }, m.titolo)),
     el('p', { class: 'scheda-quando' }, m.quando, m.orario ? el('span', { class: 'scheda-orario' }, m.orario) : null),
+    m.orari ? el('ul', { class: 'scheda-orari' }, m.orari.map((o) => el('li', null, el('span', { class: 'om-mezzi' }, o.mezzi), ` ${o.testo}`))) : null,
     m.modalita ? el('p', { class: 'scheda-modalita' }, `Orari: ${m.modalita}`) : null,
     m.chi ? el('p', { class: 'scheda-chi' }, m.chi) : null,
     m.garantite ? el('p', { class: 'scheda-garantite' }, m.garantite) : null,
@@ -129,7 +130,18 @@ function nodoBreve(m) {
 }
 
 function nodoBrevi(lista, oggi, giorno) {
-  return lista && lista.length ? el('ul', { class: 'elenco-brevi' }, lista.map((s) => nodoBreve(voceBreveModello(s, oggi, { giorno })))) : null;
+  if (!lista || !lista.length) return null;
+  const voci = gruppiBrevi(lista.map((s) => voceBreveModello(s, oggi, { giorno })));
+  return el('ul', { class: 'elenco-brevi' }, voci.map((x) => (x.voce ? nodoBreve(x.voce) : nodoGruppoBrevi(x.gruppo))));
+}
+
+/** Stessa struttura di htmlGruppoBrevi in scripts/lib/pagine.mjs. */
+function nodoGruppoBrevi(g) {
+  return el('li', { class: 'breve gruppo-brevi' }, el('details', null,
+    el('summary', null, el('span', { class: 'gb-titolo' }, g.titolo),
+      g.stato ? ' ' : null, g.stato ? el('span', { class: `pill ${g.stato.classe}` }, g.stato.testo) : null,
+      ' ', el('span', { class: 'breve-dettagli' }, g.sommario)),
+    el('ul', { class: 'elenco-brevi' }, g.voci.map(nodoBreve))));
 }
 
 /** Stesso testo di TESTO_CONTINUANO in scripts/lib/pagine.mjs. */

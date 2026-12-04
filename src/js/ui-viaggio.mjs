@@ -1,6 +1,6 @@
 // «Posso partire?» nel browser: legge il modulo, calcola l'esito con src/js/viaggio.mjs e lo disegna senza innerHTML.
 // Si carica solo nelle pagine che hanno il modulo (import dinamico da app.mjs). Le scelte restano in localStorage.
-import { esitoViaggio, MEZZI, nomeMezzo, oraTesto, STATI_GIORNATA } from './viaggio.mjs';
+import { esitoViaggio, MEZZI, nomeMezzo, oraTesto, oreTratto, STATI_GIORNATA } from './viaggio.mjs';
 import { oggiRoma, partiRoma, aggiungiGiorni, dataMedia, isoValida, differenzaGiorni } from './date.mjs';
 import { aCitta } from './risposta.mjs';
 import { el, svg, sostituisci } from './dom.mjs';
@@ -71,7 +71,7 @@ export function nodoBarra(g, minuto = null) {
 
 function nodoFasi(g, lingua) {
   const stati = STATI_GIORNATA[lingua] || STATI_GIORNATA.it;
-  return el('ul', { class: 'fasi' }, g.segmenti.map((x) => el('li', { class: `f-${x.stato}` }, el('span', { class: 'fasi-ore' }, `${oraTesto(x.da)}–${oraTesto(x.a)}`), ` ${stati[x.stato]}`)));
+  return el('ul', { class: 'fasi' }, g.segmenti.map((x) => el('li', { class: `f-${x.stato}` }, el('span', { class: 'fasi-ore' }, oreTratto(x, g, lingua)), ` ${stati[x.stato]}`)));
 }
 
 /** Zona come in filtri.mjs, dall'opzione scelta nel modulo. */
@@ -185,7 +185,7 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
       return;
     }
     const r = esitoViaggio({ ...comune, mezzo: selMezzo.value });
-    const richiesta = `${nomeMezzo(selMezzo.value, lingua)} ${dove}, ${quando}`;
+    const richiesta = `${nomeMezzo(selMezzo.value, lingua)} ${dove}${r.azienda ? ` (${r.azienda})` : ''}, ${quando}`;
     const testoWa = `${richiesta}: ${r.etichetta}${r.breve ? ` (${r.breve})` : ''}. ${t.controlla} ${indirizzo}`;
     const copia = el('button', { type: 'button', class: 'btn btn-secondario btn-piccolo' }, t.copia);
     copia.addEventListener('click', async () => { try { await navigator.clipboard.writeText(indirizzo); copia.textContent = t.copiato; } catch { /* niente appunti: resta il link */ } });
@@ -193,7 +193,11 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
     esito.className = `esito esito-${r.stato}`;
     sostituisci(esito,
       el('p', { class: 'esito-stato' }, el('span', { class: `pill esito-pill p-${r.stato}` }, r.etichetta), ' ', el('span', { class: 'esito-richiesta' }, richiesta)),
-      el('figure', { class: 'giornata' }, nodoBarra(r.giornata, r.minuto), nodoFasi(r.giornata, lingua)),
+      // Bus e metro con più aziende: una barra per azienda, con il nome e il suo esito.
+      ...(r.aziende ? r.aziende.map((a) => el('figure', { class: 'giornata' },
+        el('figcaption', { class: 'giornata-titolo' }, a.nome, ' ', el('span', { class: `pill esito-pill p-${a.stato}` }, a.etichetta)),
+        nodoBarra(a.giornata, r.minuto), nodoFasi(a.giornata, lingua)))
+        : [el('figure', { class: 'giornata' }, nodoBarra(r.giornata, r.minuto), nodoFasi(r.giornata, lingua))]),
       el('ul', { class: 'esito-frasi' }, r.frasi.map((f) => el('li', null, f))),
       r.scioperi.length ? el('p', { class: 'esito-scioperi' }, `${t.scioperi} `, r.scioperi.flatMap((s, i) => [i ? '; ' : null, el('a', { href: s.url }, s.titolo)])) : null,
       el('p', { class: 'esito-fonti' }, `${t.fonti} `, [...r.fonti.map((f) => el('a', { href: f.url, rel: 'noopener' }, f.testo)), el('a', { href: MIT, rel: 'noopener' }, t.ministero)].flatMap((a, i) => [i ? ', ' : null, a])),

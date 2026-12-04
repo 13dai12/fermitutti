@@ -9,7 +9,7 @@
 // dice «in parte» e rimanda agli orari, e i titoli non li nominano.
 import { aggiungiGiorni, dataMedia, dataBreve } from './date.mjs';
 import { toccaZona, toccaSettore, ordinaScioperi, attivo, attivoTra, giornoPieno as pieno, giornoParziale as parziale } from './filtri.mjs';
-import { raggruppa, principaleDi } from './elenchi.mjs';
+import { raggruppa, principaleDi, inAltroComune } from './elenchi.mjs';
 
 const minuscola = (t) => (t ? t[0].toLowerCase() + t.slice(1) : '');
 const maiuscola = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
@@ -67,7 +67,10 @@ export function domandaPerLuogo(dove = '') {
  */
 export function rispostaDomani(scioperi, oggi, { zona = null, settori = null, dove = '' } = {}) {
   const domani = aggiungiGiorni(oggi, 1);
-  const lista = pertinenti(scioperi, zona, settori);
+  // Nella pagina di una città gli scioperi di altri comuni della provincia non fanno dire «sciopero a Roma»: si citano a parte.
+  const tutti = pertinenti(scioperi, zona, settori);
+  const lista = tutti.filter((s) => !inAltroComune(s, zona));
+  const altrove = tutti.filter((s) => inAltroComune(s, zona));
   const oggiPieni = nelGiorno(lista, oggi, pieno);
   const oggiParziali = nelGiorno(lista, oggi, parziale);
   const domaniPieni = nelGiorno(lista, domani, pieno);
@@ -78,6 +81,8 @@ export function rispostaDomani(scioperi, oggi, { zona = null, settori = null, do
   if (domaniPieni.length) frasi.push(`Sì. Domani, ${dataMedia(domani)}, c'è sciopero${qui}: ${elenco(domaniPieni)}.`);
   else if (domaniParziali.length) frasi.push(`In parte. Domani, ${dataMedia(domani)}, per alcuni settori ${inParte(domaniParziali, domani)}: guarda gli orari qui sotto.`);
   else frasi.push(`No. Domani, ${dataMedia(domani)}, non c'è sciopero${qui} nel calendario ufficiale.`);
+  const domaniAltrove = nelGiorno(altrove, domani, (s, g) => attivoTra(s, g));
+  if (domaniAltrove.length) frasi.push(`In provincia: ${elenco(domaniAltrove)}.`);
   // Subito dopo la frase su domani, perché parlano di domani.
   if (!domaniPieni.length) {
     // Chi cerca «sciopero domani» spesso ha sentito parlare di uno sciopero poi revocato o spostato: lo si dice.
@@ -98,7 +103,11 @@ export function rispostaDomani(scioperi, oggi, { zona = null, settori = null, do
       : `Oggi, ${dataMedia(oggi)}, per alcuni settori ${inParte(oggiParziali, oggi)}.`);
   }
   if (!domaniPieni.length && !domaniParziali.length) {
-    const dopo = ordinaScioperi(lista.filter((s) => attivo(s) && s.da > domani)).sort((a, b) => a.da.localeCompare(b.da))[0];
+    // A parità di giorno, prima gli scioperi più grandi: nazionali, poi regionali, poi locali (in home il prossimo
+    // sciopero di tutta Italia non è quello dei bus di un piccolo comune, se lo stesso giorno c'è uno sciopero nazionale).
+    const ampiezza = { nazionale: 0, regione: 1 };
+    const dopo = ordinaScioperi(lista.filter((s) => attivo(s) && s.da > domani))
+      .sort((a, b) => a.da.localeCompare(b.da) || (ampiezza[a.zona] ?? 2) - (ampiezza[b.zona] ?? 2))[0];
     if (dopo) {
       frasi.push(`Il prossimo è ${dataMedia(dopo.inizio)}: ${minuscola(dopo.titolo)}${giaDal(dopo)}.`);
       link = { testo: `Vai allo sciopero di ${dataMedia(dopo.inizio)}`, url: `/sciopero/${dopo.slug}/` };

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { normalizza } from '../scripts/lib/normalizza.mjs';
 import { compatto } from '../scripts/lib/presenta.mjs';
-import { giornata, esitoViaggio, franchigiaDel, validaFranchigie, intervalliFasce, minuti, oraTesto, giornataTesto } from '../src/js/viaggio.mjs';
+import { giornata, giornateBus, esitoViaggio, franchigiaDel, validaFranchigie, intervalliFasce, minuti, oraTesto, giornataTesto } from '../src/js/viaggio.mjs';
 
 const FRANCHIGIE = JSON.parse(readFileSync(new URL('../data/franchigie.json', import.meta.url), 'utf8')).franchigie;
 
@@ -68,11 +68,15 @@ test('posso partire? treno regionale: fascia garantita, a rischio, dopo la fine,
 
 test('posso partire? bus a Roma con le fasce ATAC, aerei con le fasce ENAC, navi senza orari', () => {
   const g = giornata({ scioperi: [GENERALE], fasce: FASCE, giorno: '2026-12-04', mezzo: 'bus-metro', luogo: ROMA });
-  assert.deepEqual(g.segmenti, [{ da: 0, a: 510, stato: 'garantito' }, { da: 510, a: 1020, stato: 'incerto' }, { da: 1020, a: 1200, stato: 'garantito' }, { da: 1200, a: 1440, stato: 'incerto' }]);
+  // Intera giornata con modalità territoriali e fasce di ATAC note: sciopero fuori dalle fasce, garantito dentro.
+  assert.deepEqual(g.segmenti, [{ da: 0, a: 510, stato: 'garantito' }, { da: 510, a: 1020, stato: 'sciopero' }, { da: 1020, a: 1200, stato: 'garantito' }, { da: 1200, a: 1440, stato: 'sciopero' }]);
+  assert.equal(giornataTesto(g), 'inizio servizio-8:30 fascia garantita; 8:30-17:00 sciopero; 17:00-20:00 fascia garantita; 20:00-24:00 sciopero');
   assert.equal(esito({ giorno: '2026-12-04', ora: '18:30', mezzo: 'bus-metro', luogo: ROMA, dove: 'a Roma' }).stato, 'garantito');
   const bus = esito({ giorno: '2026-12-04', ora: '12:00', mezzo: 'bus-metro', luogo: ROMA, dove: 'a Roma' });
   assert.equal(bus.stato, 'rischio');
-  assert.ok(bus.frasi.some((f) => f.startsWith("Orari: gli orari li decide ogni azienda")));
+  assert.ok(bus.frasi.some((f) => f.startsWith('Alle 12:00 c\'è sciopero per ATAC e non è una fascia garantita')));
+  assert.ok(bus.frasi.some((f) => f.startsWith('Bus e metro: il calendario ufficiale dice «modalità territoriali»')));
+  assert.equal(bus.azienda, 'ATAC');
   assert.ok(bus.frasi.some((f) => f === 'La prossima fascia garantita è dalle 17:00 alle 20:00.'));
   assert.equal(esito({ giorno: '2026-12-04', ora: '08:00', mezzo: 'aereo', luogo: ROMA, dove: 'a Roma' }).stato, 'garantito');
   assert.equal(esito({ giorno: '2026-12-04', ora: '13:00', mezzo: 'aereo', luogo: ROMA, dove: 'a Roma' }).stato, 'rischio');
@@ -164,11 +168,54 @@ test('due aziende con fasce diverse: è garantito solo l\'orario garantito da tu
   const altra = { id: 'roma-altra', tipo: 'tpl', citta: 'Roma', regione: 'Lazio', azienda: 'Altra', fasce: [{ giorni: 'tutti', dalle: '06:00', alle: '08:00' }], fonte: 'https://esempio.it/', origine: 'regola' };
   const g = giornata({ scioperi: [GENERALE], fasce: [ATAC, altra], giorno: '2026-12-04', mezzo: 'bus-metro', luogo: ROMA });
   assert.deepEqual(g.segmenti.filter((x) => x.stato === 'garantito').map((x) => [x.da, x.a]), [[360, 480]], 'ATAC fino alle 8:30, l\'altra dalle 6 alle 8: insieme dalle 6 alle 8');
-  const e = esitoViaggio({ scioperi: [GENERALE], fasce: [ATAC, altra], franchigie: FRANCHIGIE, oggi: '2026-12-02', giorno: '2026-12-04', ora: '07:00', mezzo: 'bus-metro', luogo: ROMA, dove: 'a Roma' });
+  // «Posso partire?» invece guarda un'azienda alla volta: la principale dà l'esito, le altre hanno una frase e la loro barra.
+  const p = { scioperi: [GENERALE], fasce: [{ ...ATAC, principale: true }, altra], franchigie: FRANCHIGIE, oggi: '2026-12-02', giorno: '2026-12-04', mezzo: 'bus-metro', luogo: ROMA, dove: 'a Roma' };
+  const e = esitoViaggio({ ...p, ora: '07:00' });
   assert.equal(e.stato, 'garantito');
-  assert.match(e.frasi[0], /ATAC e Altra devono garantire/);
-  assert.equal(esitoViaggio({ scioperi: [GENERALE], fasce: [ATAC, altra], franchigie: FRANCHIGIE, oggi: '2026-12-02', giorno: '2026-12-04', ora: '08:15', mezzo: 'bus-metro', luogo: ROMA, dove: 'a Roma' }).stato, 'rischio');
+  assert.match(e.frasi[0], /dalle 0:00 alle 8:30 ATAC deve garantire/);
+  assert.ok(e.frasi.includes('Altra: garantito fino alle 8:00.'));
+  assert.deepEqual(e.aziende.map((a) => [a.nome, a.stato]), [['ATAC', 'garantito'], ['Altra', 'garantito']]);
+  const dopo = esitoViaggio({ ...p, ora: '08:15' });
+  assert.equal(dopo.stato, 'garantito', 'per ATAC alle 8:15 è ancora fascia garantita');
+  assert.ok(dopo.frasi.some((f) => f.startsWith('Altra: sciopero')));
+  assert.match(dopo.breve, /altre aziende diverse/);
 });
+
+const ANM = { id: 'napoli-anm', tipo: 'tpl', citta: 'Napoli', regione: 'Campania', azienda: 'ANM', fasce: [], avvisi: 'https://www.anm.it/', origine: null, principale: true };
+
+test('Napoli: ANM senza fasce e EAV con l\'avviso del 4 dicembre hanno due barre diverse, mai le fasce di EAV per ANM', () => {
+  const fasce = [...TRENI, ...AEREI, ANM, EAV];
+  const gruppi = giornateBus({ scioperi: [GENERALE], fasce, giorno: '2026-12-04', luogo: NAPOLI });
+  assert.deepEqual(gruppi.map((x) => x.aziende), [['ANM'], ['EAV (Circumvesuviana e bus regionali)']]);
+  assert.deepEqual(gruppi[0].giornata.segmenti, [{ da: 0, a: 1440, stato: 'incerto' }], 'ANM: fasce non note');
+  assert.deepEqual(gruppi[1].giornata.segmenti, [{ da: 0, a: 330, stato: 'sciopero' }, { da: 330, a: 510, stato: 'garantito' }, { da: 510, a: 1440, stato: 'sciopero' }]);
+  const e = esitoViaggio({ scioperi: [GENERALE], fasce, franchigie: FRANCHIGIE, oggi: '2026-12-02', giorno: '2026-12-04', ora: '07:00', mezzo: 'bus-metro', luogo: NAPOLI, dove: 'a Napoli' });
+  assert.equal(e.stato, 'rischio', 'ANM è l\'azienda dei bus di Napoli e non ha fasce note');
+  assert.equal(e.azienda, 'ANM');
+  assert.ok(e.frasi.includes('EAV: garantito fino alle 8:30.'));
+  // Uno sciopero della sola ANM non tocca EAV.
+  const soloAnm = compattoDi({ inizio: '2027-01-15', settore: 'Trasporto pubblico locale', modalita: '4 ORE: DALLE 8.30 ALLE 12.30', categoria: 'PERSONALE SOC. ANM DI NAPOLI', regione: 'Campania', provincia: 'Napoli', rilevanza: 'Locale' });
+  const g2 = giornateBus({ scioperi: [soloAnm], fasce, giorno: '2027-01-15', luogo: NAPOLI });
+  assert.equal(g2[1].giornata.scioperi.length, 0, 'EAV: nessuno sciopero');
+  const e2 = esitoViaggio({ scioperi: [soloAnm], fasce, franchigie: FRANCHIGIE, oggi: '2027-01-10', giorno: '2027-01-15', ora: '09:00', mezzo: 'bus-metro', luogo: NAPOLI, dove: 'a Napoli' });
+  assert.equal(e2.stato, 'rischio');
+  assert.ok(e2.frasi.includes('EAV: nessuno sciopero.'));
+});
+
+test('lo sciopero dei bus di un altro comune (CSP a Civitavecchia) non è lo sciopero dei bus di Roma', () => {
+  const csp = compattoDi({ inizio: '2026-12-15', settore: 'Trasporto pubblico locale', modalita: '4 ORE: DALLE 8.30 ALLE 12.30', categoria: 'PERSONALE SOC. CSP DI CIVITAVECCHIA (RM)', regione: 'Lazio', provincia: 'Roma', rilevanza: 'Territoriale' });
+  assert.equal(csp.titolo, 'Bus, tram e metro a Civitavecchia (Roma)');
+  assert.equal(csp.comune, 'Civitavecchia');
+  assert.equal(csp.azienda, 'CSP');
+  const fasce = [{ ...ATAC, principale: true }];
+  const gruppi = giornateBus({ scioperi: [csp], fasce, giorno: '2026-12-15', luogo: ROMA });
+  assert.deepEqual(gruppi.map((x) => [x.aziende, x.comune]), [[['ATAC'], null], [['CSP'], 'Civitavecchia']]);
+  const e = esitoViaggio({ scioperi: [csp], fasce, franchigie: FRANCHIGIE, oggi: '2026-12-02', giorno: '2026-12-15', ora: '10:00', mezzo: 'bus-metro', luogo: ROMA, dove: 'a Roma' });
+  assert.equal(e.stato, 'nessuno');
+  assert.ok(e.frasi[0].startsWith('Nessuno sciopero di bus, tram e metro (ATAC) a Roma'));
+  assert.ok(e.frasi.includes('CSP a Civitavecchia: sciopero fino alle 12:30.'));
+});
+
 
 test('orari dello sciopero scritti dall\'azienda (ATM): sciopero solo in quelle ore, mai fasce ricavate per differenza', () => {
   const ATM = { id: 'milano-atm', tipo: 'tpl', citta: 'Milano', regione: 'Lombardia', azienda: 'ATM', fasce: [], sciopero_orari: [{ dalle: '08:45', alle: '15:00' }, { dalle: '18:00', alle: 'fine servizio' }], citazione: 'Le nostre linee potrebbero non essere garantite dalle 8:45 alle 15 e dopo le 18, fino al termine del servizio.', fonte: 'https://www.atm.it/', avvisi: 'https://www.atm.it/avvisi', origine: 'avviso', avviso_del: '2026-12-04' };

@@ -15,7 +15,8 @@ test('sciopero generale del 4 dicembre: orari diversi per treni, aerei, bus e na
   const f = finestreSciopero(s);
   assert.deepEqual(f.treni, { tipo: 'orario', dal: '2026-12-03T21:00', al: '2026-12-04T21:00' });
   assert.deepEqual(f.aerei, { tipo: 'orario', dal: '2026-12-04T00:00', al: '2026-12-05T00:00' });
-  assert.deepEqual(f['bus-metro'], { tipo: 'incerto', dal: '2026-12-04', al: '2026-12-04', motivo: 'territoriali' });
+  // «Intera giornata … TPL: modalità territoriali»: tutto il giorno, con le fasce decise da ogni azienda.
+  assert.deepEqual(f['bus-metro'], { tipo: 'incerto', dal: '2026-12-04', al: '2026-12-04', motivo: 'territoriali', intera: true });
   assert.deepEqual(f.traghetti, { tipo: 'incerto', dal: '2026-12-04', al: '2026-12-04', motivo: 'non comunicate' });
   assert.equal(f.autostrade, undefined, 'solo i mezzi di chi viaggia');
 });
@@ -70,4 +71,14 @@ test('«escluso servizio trasporto passeggeri»: fuori tutti i mezzi di chi viag
   const c = analizzaCoinvolgimento('generale', 'SCIOPERO GENERALE', 'INTERA GIORNATA - ESCLUSO SERVIZIO TRASPORTO PASSEGGERI');
   assert.deepEqual(c.esclusi.sort(), ['aerei', 'bus-metro', 'ncc', 'taxi', 'traghetti', 'treni']);
   assert.equal(c.escludeTrasporti, false, 'le merci possono restare');
+});
+
+test('modalità territoriali: tutta la giornata solo con «24 ore» o con l\'intestazione «intera giornata»', () => {
+  const tpl24 = sciopero({ inizio: '2027-03-06', settore: 'Trasporto pubblico locale', modalita: "24 ORE CON MODALITA' TERRITORIALI", categoria: 'PERSONALE AZIENDE TRASPORTO PUBBLICO LOCALE' });
+  assert.deepEqual(finestreSciopero(tpl24)['bus-metro'], { tipo: 'incerto', dal: '2027-03-06', al: '2027-03-06', motivo: 'territoriali', intera: true });
+  const tpl4 = sciopero({ inizio: '2027-03-06', settore: 'Trasporto pubblico locale', modalita: "4 ORE CON MODALITA' TERRITORIALI", categoria: 'PERSONALE AZIENDE TRASPORTO PUBBLICO LOCALE' });
+  assert.deepEqual(finestreSciopero(tpl4)['bus-metro'], { tipo: 'incerto', dal: '2027-03-06', al: '2027-03-06', motivo: 'territoriali' }, 'quali 4 ore lo decide l\'azienda');
+  const piu = sciopero({ inizio: '2027-02-01', settore: 'Plurisettoriale', categoria: 'PERSONALE AZIENDE ATTIVITA\' FERROVIARIE, TRASPORTO PUBBLICO LOCALE, MARITTIME E AEREE',
+    modalita: "1/2 FERROVIARIO 8 ORE: DALLE 9.00 ALLE 17.00 - 2/2 TPL E MARITTIMO 4 ORE CON MODALITA' TERRITORIALI - 3/2 AEREO: 4 ORE: DALLE 10.00 ALLE 14.00" });
+  assert.equal(finestreSciopero(piu)['bus-metro'].intera, undefined);
 });

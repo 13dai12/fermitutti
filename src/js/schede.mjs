@@ -1,6 +1,7 @@
 // Modello delle schede degli scioperi, condiviso tra la build (HTML statico) e il browser (DOM).
 // Riceve oggetti "compatti" (vedi scripts/lib/presenta.mjs) con i testi già pronti.
 import { differenzaGiorni, dataMedia, dataBreve, NOMI_GIORNI, giornoSettimana } from './date.mjs';
+import { orariMezzi, orariPerMezzo } from './orari.mjs';
 
 export const STATI = {
   confermato: { testo: 'Confermato', classe: 'confermato', spiegazione: 'È nel calendario ufficiale del Ministero e non risulta revocato.' },
@@ -54,7 +55,8 @@ export function quandoTesto(s, oggi) {
 }
 
 /**
- * Modello di una scheda: { id, classe, url, titolo, quando, orario (breve) o modalita (testo lungo), chi, garantite, etichette: [{testo, classe}],
+ * Modello di una scheda: { id, classe, url, titolo, quando, orario (breve), orari (mezzo per mezzo: [{ mezzi, testo }]) o
+ * modalita (testo lungo), chi, garantite, etichette: [{testo, classe}],
  * note: [testo], link: {testo, url}|null, proclamazioni: [{testo, url}]|null }. I sindacati non compaiono nella scheda: sono
  * nella pagina di ogni sciopero. Se `s.gruppo` contiene più scioperi identici per chi viaggia, la scheda li elenca tutti.
  */
@@ -85,7 +87,9 @@ export function schedaModello(s, oggi, { giorno = null } = {}) {
     titolo: s.titolo,
     quando: quandoTesto(s, oggi),
     orario: s.orario || null,
-    modalita: s.orario ? null : (accorcia(s.modalita) || null),
+    // Scioperi generali e di più settori: gli orari mezzo per mezzo al posto del testo ufficiale, che è nella pagina.
+    orari: orariPerMezzo(s) ? orariMezzi(s.finestre) : null,
+    modalita: s.orario || orariPerMezzo(s) ? null : (accorcia(s.modalita) || null),
     chi: s.chi,
     proclamazioni: s.gruppo && s.gruppo.length > 1 ? s.gruppo.map((x) => ({ testo: x.sindacati || 'Sindacati non indicati', url: `/sciopero/${x.slug}/` })) : null,
     garantite: stato === 'revocato' || stato === 'rimosso' || stato === 'concluso' ? null : (s.garantite || null),
@@ -105,7 +109,41 @@ export function voceBreveModello(s, oggi, { giorno = null } = {}) {
   const stato = statoMostrato(s, oggi);
   // Solo l'orario già letto (non il testo grezzo della modalità) e chi sciopera in breve: il resto è nella pagina.
   const dettagli = [m.orario, accorcia(m.chi, 60)].filter(Boolean).join(' · ');
-  return { id: m.id, classe: `breve stato-${(STATI[stato] || STATI.confermato).classe}`, url: m.url, titolo: m.titolo, dettagli, stato: stato === 'confermato' ? null : m.etichette[0] };
+  return { id: m.id, classe: `breve stato-${(STATI[stato] || STATI.confermato).classe}`, url: m.url, titolo: m.titolo, dettagli, orario: m.orario, chi: accorcia(m.chi, 60), stato: stato === 'confermato' ? null : m.etichette[0] };
+}
+
+/** Da quante righe uguali in un giorno si fa un gruppo apribile («Aerei in tutta Italia · 7 scioperi»). */
+export const MIN_GRUPPO_BREVI = 3;
+
+/**
+ * Le righe brevi di un giorno, con quelle che hanno lo stesso titolo e lo stesso stato raccolte in un gruppo apribile:
+ * sette righe «Aerei in tutta Italia» (gli scioperi ENAV del 15 gennaio) diventano una riga sola, con il numero e gli
+ * orari, che si apre sull'elenco completo. Ogni sciopero resta raggiungibile con il suo link.
+ * @param {Array} modelli - righe di voceBreveModello, nell'ordine della pagina
+ * @returns {Array<{ voce } | { gruppo: { titolo, stato, sommario, voci } }>} nell'ordine della prima riga di ogni gruppo
+ */
+export function gruppiBrevi(modelli) {
+  const chiave = (m) => `${m.titolo}|${m.stato ? m.stato.testo : ''}`;
+  const conta = new Map();
+  for (const m of modelli) conta.set(chiave(m), (conta.get(chiave(m)) || 0) + 1);
+  const fatti = new Map();
+  const out = [];
+  for (const m of modelli) {
+    const k = chiave(m);
+    if (conta.get(k) < MIN_GRUPPO_BREVI) { out.push({ voce: m }); continue; }
+    // Dentro il gruppo il titolo sarebbe sempre lo stesso: ogni riga dice chi sciopera, con l'orario sotto.
+    const dentro = { ...m, titolo: m.chi || m.titolo, dettagli: m.orario || '' };
+    if (fatti.has(k)) { fatti.get(k).voci.push(dentro); continue; }
+    const g = { titolo: m.titolo, stato: m.stato, voci: [dentro] };
+    fatti.set(k, g);
+    out.push({ gruppo: g });
+  }
+  for (const { gruppo: g } of out) {
+    if (!g) continue;
+    const orari = [...new Set(g.voci.map((m) => m.orario).filter(Boolean))];
+    g.sommario = `${g.voci.length} scioperi${orari.length ? ` · ${orari.join(', ')}` : ''}`;
+  }
+  return out;
 }
 
 /** Il sommario dell'elenco apribile degli scioperi che di norma non toccano chi viaggia. */

@@ -96,7 +96,7 @@ export function copertura(s, settore, giorno) {
     return a < b ? { da: a, a: b, intervalli: [[a, b]], certo: true, tipo: 'orario', dal: f.dal, al: f.al } : null;
   }
   if (giorno < f.dal || giorno > f.al) return null;
-  return { da: 0, a: 1440, intervalli: [[0, 1440]], certo: f.tipo === 'giornata', tipo: f.tipo, motivo: f.motivo || null };
+  return { da: 0, a: 1440, intervalli: [[0, 1440]], certo: f.tipo === 'giornata', tipo: f.tipo, motivo: f.motivo || null, intera: Boolean(f.intera) };
 }
 
 // ---------- fasce garantite ----------
@@ -228,6 +228,9 @@ export function giornata({ scioperi, fasce = [], giorno, mezzo, luogo = null }) 
   const usate = [];
   for (const r of rilevanti) {
     r.voci = vociPerSciopero(voci, r.s, m);
+    // «Intera giornata, TPL: modalità territoriali»: lo sciopero dura tutto il giorno e le fasce le decide l'azienda.
+    // Con le fasce dell'azienda l'orario è noto: sciopero fuori dalle fasce, garantito dentro.
+    if (m.id === 'bus-metro' && !r.cop.certo && r.cop.intera && r.cop.motivo === 'territoriali' && r.voci.length) r.cop = { ...r.cop, certo: true };
     // Più aziende per lo stesso mezzo (bus di una città, regionali di una regione): è garantito solo l'orario garantito
     // da tutte, così non si promette mai una fascia che una delle aziende non ha.
     let comuni = null;
@@ -263,13 +266,107 @@ export function giornata({ scioperi, fasce = [], giorno, mezzo, luogo = null }) 
     garantiti: garantiti.filter((g) => g.da < g.a).sort((x, y) => x.da - y.da),
     voci, usate,
     revocati: revocatiDelGiorno(scioperi, giorno, m, luogo),
+    servizio: estremiServizio(usate, giorno),
   };
+}
+
+/**
+ * Le fasce usate cominciano a «inizio servizio» o finiscono a «fine servizio»? Allora la barra va da 0 o fino a 24, ma
+ * in parole si dice «inizio servizio–8:30»: di notte bus e metro non girano, e «0:00–8:30 garantito» non è preciso.
+ */
+function estremiServizio(voci, giorno) {
+  const t = tipoGiorno(giorno);
+  const delGiorno = (v) => (v.fasce || []).filter((f) => f.giorni === 'tutti' || f.giorni === t || (t === 'sabato' && f.giorni === 'feriali'));
+  return {
+    inizio: voci.some((v) => delGiorno(v).some((f) => f.dalle === 'inizio servizio')),
+    fine: voci.some((v) => delGiorno(v).some((f) => f.alle === 'fine servizio')),
+  };
+}
+
+/** Gli orari di un tratto in parole: «6:00–9:00», «inizio servizio–8:30», «17:30–fine servizio». */
+export function oreTratto(x, g, lingua = 'it') {
+  const en = lingua === 'en';
+  const inizio = x.da === 0 && x.stato === 'garantito' && g.servizio && g.servizio.inizio ? (en ? 'start of service' : 'inizio servizio') : oraTesto(x.da);
+  const fine = x.a === 1440 && x.stato === 'garantito' && g.servizio && g.servizio.fine ? (en ? 'end of service' : 'fine servizio') : oraTesto(x.a);
+  return `${inizio}–${fine}`;
+}
+
+// ---------- bus, tram e metro azienda per azienda ----------
+
+/** Il nome dell'azienda senza la spiegazione tra parentesi: «Cotral (bus e treni regionali del Lazio)» -> «Cotral». */
+export function nomeCorto(azienda) {
+  return String(azienda || '').replace(/\s*\(.*\)\s*$/, '').trim();
+}
+
+/** Le aziende di bus e metro note per la città (voci delle fasce, anche senza orari), la principale per prima. */
+function aziendeCitta(fasce, luogo) {
+  if (!luogo || luogo.tipo !== 'citta') return [];
+  return fasce.filter((v) => v.tipo === 'tpl' && v.citta === luogo.nome)
+    .sort((a, b) => Number(Boolean(b.principale)) - Number(Boolean(a.principale)));
+}
+
+const stessiSegmenti = (x, y) => x.length === y.length && x.every((s, i) => s.da === y[i].da && s.a === y[i].a && s.stato === y[i].stato);
+
+/**
+ * Bus, tram e metro di una città, azienda per azienda. Uno sciopero vale per le aziende della città che nomina. Uno sciopero
+ * che non nomina un'azienda (generale, di tutto il settore) vale per tutte, ognuna con le sue fasce. Lo sciopero di un'altra
+ * azienda (la categoria ufficiale ne scrive il nome, «SOC. AIR CAMPANIA», ma non è tra quelle note della città) ha una
+ * giornata a parte, con il nome e, se è un altro comune della provincia, il comune («CSP a Civitavecchia»): così lo
+ * sciopero di un'azienda non diventa mai lo sciopero di tutti i bus della città. Le aziende con la stessa giornata stanno
+ * insieme. Senza aziende note per la città: una sola giornata, come per gli altri mezzi.
+ * @returns {Array<{ aziende: string[], comune: string|null, nota: boolean, giornata }>} prima la principale (`nota`: è
+ *   un'azienda nota della città), poi le altre aziende della città, poi quelle di altri comuni
+ */
+export function giornateBus({ scioperi, fasce = [], giorno, luogo }) {
+  const voci = aziendeCitta(fasce, luogo);
+  const m = mezzoDa('bus-metro');
+  if (!voci.length) return [{ aziende: [], comune: null, nota: false, giornata: giornata({ scioperi, fasce, giorno, mezzo: 'bus-metro', luogo }) }];
+  const note = voci.map((v) => ({ voci: [v], aziende: [v.azienda], comune: null, nota: true, scioperi: [] }));
+  const altre = new Map();
+  // Anche i revocati del giorno, così ogni azienda sa dire «risulta revocato».
+  for (const s of scioperi) {
+    if (!(s.da <= giorno && giorno <= s.a) || !toccaZona(s, luogo) || !toccaSettore(s, [m.settore])) continue;
+    const nominate = note.filter((gr) => nomina(s, gr.voci[0]));
+    if (nominate.length) { for (const gr of nominate) gr.scioperi.push(s); continue; }
+    if (s.azienda || s.comune) {
+      const k = `${s.azienda || ''}|${s.comune || ''}`;
+      if (!altre.has(k)) altre.set(k, { voci: [], aziende: [s.azienda || ''], comune: s.comune || null, nota: false, scioperi: [] });
+      altre.get(k).scioperi.push(s);
+      continue;
+    }
+    for (const gr of note) gr.scioperi.push(s);
+  }
+  const ordinati = [...note, ...[...altre.values()].sort((a, b) => Number(Boolean(a.comune)) - Number(Boolean(b.comune)))];
+  const calcolati = ordinati.map((gr) => ({ ...gr, giornata: giornata({ scioperi: gr.scioperi, fasce: gr.voci, giorno, mezzo: 'bus-metro', luogo }) }));
+  // Aziende note con la stessa giornata e le stesse fonti: una sola barra («ATAC e Cotral»).
+  const uniti = [];
+  for (const gr of calcolati) {
+    const gemello = gr.nota && uniti.find((u) => u.nota && stessiSegmenti(u.giornata.segmenti, gr.giornata.segmenti)
+      && u.giornata.scioperi.length === gr.giornata.scioperi.length && u.giornata.scioperi.every((x, i) => x.s.id === gr.giornata.scioperi[i].s.id));
+    if (gemello) {
+      gemello.aziende.push(...gr.aziende);
+      for (const v of gr.giornata.usate) if (!gemello.giornata.usate.includes(v)) gemello.giornata.usate.push(v);
+      for (const v of gr.giornata.voci) if (!gemello.giornata.voci.includes(v)) gemello.giornata.voci.push(v);
+      gemello.giornata.garantiti = gemello.giornata.garantiti.map((x) => ({ ...x, aziende: [...new Set([...(x.aziende || []), ...gr.aziende])] }));
+    } else {
+      uniti.push({ ...gr, aziende: [...gr.aziende], giornata: { ...gr.giornata, usate: [...gr.giornata.usate], voci: [...gr.giornata.voci] } });
+    }
+  }
+  return uniti.map(({ aziende, comune, nota, giornata: g }) => ({ aziende, comune, nota, giornata: g }));
+}
+
+/** «ATAC e Cotral», «CSP a Civitavecchia», «Air Campania»: i nomi brevi del gruppo di aziende. */
+export function nomeGruppo(gr, lingua = 'it') {
+  const nomi = gr.aziende.map(nomeCorto).filter(Boolean);
+  const e = lingua === 'en' ? ' and ' : ' e ';
+  const elenco = nomi.length > 1 ? `${nomi.slice(0, -1).join(', ')}${e}${nomi[nomi.length - 1]}` : (nomi[0] || (lingua === 'en' ? 'another company' : 'un\'altra azienda'));
+  return gr.comune ? `${elenco} ${lingua === 'en' ? 'in' : 'a'} ${gr.comune}` : elenco;
 }
 
 /** La giornata in una riga di testo: «0:00-6:00 sciopero; 6:00-9:00 fascia garantita; …» (per chi non vede la barra). */
 export function giornataTesto(g, lingua = 'it') {
   const stati = STATI_GIORNATA[lingua] || STATI_GIORNATA.it;
-  return g.segmenti.map((x) => `${oraTesto(x.da)}-${oraTesto(x.a)} ${stati[x.stato]}`).join('; ');
+  return g.segmenti.map((x) => `${oreTratto(x, g, lingua).replace('–', '-')} ${stati[x.stato]}`).join('; ');
 }
 
 // ---------- franchigie ----------
@@ -401,11 +498,37 @@ function breveDi(stato, g, t, lingua) {
  * @returns {{ stato: 'nessuno'|'regolare'|'garantito'|'rischio', etichetta, frasi: string[], fonti: {testo,url}[],
  *   scioperi: {titolo,url,ics,chi}[], giornata, minuto }}
  */
-export function esitoViaggio({ scioperi, fasce = [], franchigie = [], giorno, ora, mezzo, luogo = null, dove = '', oggi, lingua = 'it', urlSciopero = (slug) => `/sciopero/${slug}/` }) {
+export function esitoViaggio(p) {
+  const { mezzo, luogo = null, fasce = [], lingua = 'it' } = p;
+  if (mezzo !== 'bus-metro' || !aziendeCitta(fasce, luogo).length) return esitoBase(p);
+  // Bus e metro in una città con aziende note: l'esito è quello dell'azienda principale; le altre aziende toccate quel
+  // giorno (o note per la città) si dicono in una frase ciascuna e hanno la loro barra.
+  const en = lingua === 'en';
+  const gruppi = giornateBus({ scioperi: p.scioperi, fasce, giorno: p.giorno, luogo });
+  const esiti = gruppi.map((gr) => ({ gr, r: esitoBase({ ...p, giornataPronta: gr.giornata, perAzienda: nomeGruppo(gr, lingua) }) }));
+  const { gr: primo, r } = esiti[0];
+  let diverse = false;
+  for (const { gr, r: x } of esiti.slice(1)) {
+    if (x.stato === 'nessuno' && !gr.nota) continue;
+    if (x.stato !== r.stato) diverse = true;
+    const come = x.stato === 'nessuno' ? (en ? 'no strike' : 'nessuno sciopero') : minuscolaIniziale(x.breve || x.etichetta);
+    r.frasi.push(`${nomeGruppo(gr, lingua)}: ${come}.`);
+    for (const f of x.fonti) if (!r.fonti.some((y) => y.url === f.url)) r.fonti.push(f);
+    for (const sc of x.scioperi) if (!r.scioperi.some((y) => y.url === sc.url)) r.scioperi.push(sc);
+  }
+  if (diverse && r.breve !== undefined) r.breve = `${r.breve ? `${r.breve} · ` : ''}${en ? 'other companies differ' : 'altre aziende diverse'}`;
+  r.azienda = primo.aziende.length ? nomeGruppo(primo, lingua) : null;
+  r.aziende = esiti.length > 1 ? esiti.map(({ gr, r: x }) => ({ nome: nomeGruppo(gr, lingua), nota: gr.nota, stato: x.stato, etichetta: x.etichetta, breve: x.breve, giornata: gr.giornata })) : null;
+  return r;
+}
+
+const minuscolaIniziale = (t) => (t ? t[0].toLowerCase() + t.slice(1) : t);
+
+function esitoBase({ scioperi, fasce = [], franchigie = [], giorno, ora, mezzo, luogo = null, dove = '', oggi, lingua = 'it', urlSciopero = (slug) => `/sciopero/${slug}/`, giornataPronta = null, perAzienda = null }) {
   const en = lingua === 'en';
   const m = mezzoDa(mezzo);
   const nomi = (NOMI[lingua] || NOMI.it)[mezzo];
-  const g = giornata({ scioperi, fasce, giorno, mezzo, luogo });
+  const g = giornataPronta || giornata({ scioperi, fasce, giorno, mezzo, luogo });
   const t = Math.min(1439, Math.max(0, minuti(ora)));
   const seg = g.segmenti.find((x) => x.da <= t && t < x.a);
   const frasi = [];
@@ -419,7 +542,8 @@ export function esitoViaggio({ scioperi, fasce = [], franchigie = [], giorno, or
 
   if (!g.scioperi.length) {
     stato = 'nessuno';
-    frasi.push(en ? `No ${nomi.di} strike${qui} on ${quando} in the official calendar.` : `Nessuno sciopero ${nomi.di}${qui} per ${quando} nel calendario ufficiale.`);
+    const chi = perAzienda ? ` (${perAzienda})` : '';
+    frasi.push(en ? `No ${nomi.di} strike${chi}${qui} on ${quando} in the official calendar.` : `Nessuno sciopero ${nomi.di}${chi}${qui} per ${quando} nel calendario ufficiale.`);
     if (revocati.length) {
       const elenco = revocati.join('; ').replace(/^./, (c) => c.toLowerCase());
       frasi.push(en ? `A strike planned for that day has been called off: ${elenco}.` : `Uno sciopero previsto per quel giorno risulta revocato: ${elenco}.`);
@@ -465,11 +589,16 @@ export function esitoViaggio({ scioperi, fasce = [], franchigie = [], giorno, or
     frasi.push(en ? 'Guaranteed hours can change from strike to strike: the company\'s notice is what counts.' : "Le fasce possono cambiare da sciopero a sciopero: fa fede l'avviso dell'azienda.");
   } else {
     stato = 'rischio';
-    frasi.push(en ? `At ${oraTesto(t)} there is a strike and it is not within guaranteed hours: ${nomi.rischio}.` : `Alle ${oraTesto(t)} c'è sciopero e non è una fascia garantita: ${nomi.rischio}.`);
+    const per = perAzienda ? (en ? ` for ${perAzienda}` : ` per ${perAzienda}`) : '';
+    frasi.push(en ? `At ${oraTesto(t)} there is a strike${per} and it is not within guaranteed hours: ${nomi.rischio}.` : `Alle ${oraTesto(t)} c'è sciopero${per} e non è una fascia garantita: ${nomi.rischio}.`);
     const finestre = [...new Set(elencoScioperi.map((x) => x.finestra))];
     frasi.push(en ? `The strike: ${finestre.join('; ')}.` : `Lo sciopero: ${finestre.join('; ')}.`);
     const incerti = g.scioperi.filter(({ cop }) => !cop.certo);
     if (incerti.length && seg.stato === 'incerto') frasi.push(`${(en ? 'Hours: ' : 'Orari: ')}${motivoTesto(incerti[0].cop.motivo, lingua)}.`);
+    else if (g.scioperi.some(({ cop }) => cop.intera && cop.motivo === 'territoriali')) {
+      frasi.push(en ? 'Buses and metro: the official calendar says "local arrangements", so the strike lasts all day and each company sets its guaranteed hours.'
+        : 'Bus e metro: il calendario ufficiale dice «modalità territoriali», cioè sciopero per tutta la giornata con le fasce garantite decise da ogni azienda.');
+    }
     const prossima = g.garantiti.find((x) => x.da > t);
     if (prossima) frasi.push(en ? `The next guaranteed hours are from ${oraTesto(prossima.da)} to ${oraTesto(prossima.a)}.` : `La prossima fascia garantita è dalle ${oraTesto(prossima.da)} alle ${oraTesto(prossima.a)}.`);
     const fine = g.segmenti.find((x) => x.da > t && x.stato === 'normale');

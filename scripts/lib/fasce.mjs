@@ -189,9 +189,19 @@ export function linkFonte(v) {
 }
 
 /** Le fasce come le riceve l'assistente nel browser (public/dati/base.json). */
+/** Vero se la voce è dell'azienda dei bus della sua città (azienda_bus in data/luoghi.json, stessa prima parola). */
+function aziendaPrincipale(v) {
+  const c = CITTA.find((x) => x.nome === v.citta);
+  if (!c || !c.azienda_bus) return false;
+  const prima = (t) => chiaveLuogo(String(t).replace(/\(.*\)/, '')).split(' ')[0];
+  return prima(v.azienda) === prima(c.azienda_bus);
+}
+
 export function perAssistente(voci = TUTTE) {
   return voci.filter((v) => v.mostra !== false).map((v) => ({
     id: v.id, tipo: v.tipo, citta: v.citta || null, regione: v.regione || (v.ambito !== 'nazionale' ? v.ambito : null), azienda: v.azienda,
+    // L'azienda dei bus della città (azienda_bus in data/luoghi.json): il controllo del viaggio parte da lei.
+    principale: v.tipo === 'tpl' && aziendaPrincipale(v),
     fasce: v.fasce, sciopero_orari: v.sciopero_orari || null, citazione: v.fasce_testo, fonte: linkFonte(v), avvisi: v.pagina_scioperi_url, origine: v.origine, avviso_del: v.avviso_del, verificato_il: v.verificato_il, nota: v.note || null,
   }));
 }

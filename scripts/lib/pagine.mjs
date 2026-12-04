@@ -1,7 +1,7 @@
 // Modelli delle pagine. Ogni valore variabile passa da e() o urlSicuro().
 import { e, urlSicuro, pagina } from './html.mjs';
 import { dataLunga, dataMedia, dataBreve, dataOraRoma, aggiungiGiorni } from './date.mjs';
-import { schedaModello, voceBreveModello, testoAltri, STATI, statoMostrato, testoProclamazioni } from '../../src/js/schede.mjs';
+import { schedaModello, voceBreveModello, gruppiBrevi, testoAltri, STATI, statoMostrato, testoProclamazioni } from '../../src/js/schede.mjs';
 import { costruisciElenchi, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTAGLIO, STATI_GIORNO, ancoraGiorno } from '../../src/js/elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from '../../src/js/risposta.mjs';
 import { titoloPagina, titoliPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto } from './presenta.mjs';
@@ -12,6 +12,7 @@ import { fascePerSciopero, htmlFasce, ferroviariePer, tplPerCitta, tplPerRegione
 import { htmlDirittiVolo, htmlAlternative, htmlPubblicita, LINK_UE_DIRITTI_AEREI } from './affiliati.mjs';
 import { giornateDi, prossimiGiorni, htmlOraPerOra, htmlControlloViaggio } from './giornate.mjs';
 import { LINK_LEGGE_146 } from '../../src/js/viaggio.mjs';
+import { orariMezzi, orariPerMezzo } from '../../src/js/orari.mjs';
 import { htmlRimborsi } from './rimborsi.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -39,9 +40,14 @@ export function htmlScheda(m, livello = 3) {
 <p class="scheda-etichette">${m.etichette.map((x) => `<span class="pill ${e(x.classe)}">${e(x.testo)}</span>`).join(' ')}</p>
 <${h} class="scheda-titolo"><a href="${urlSicuro(m.url)}">${e(m.titolo)}</a></${h}>
 <p class="scheda-quando">${e(m.quando)}${m.orario ? `<span class="scheda-orario">${e(m.orario)}</span>` : ''}</p>
-${m.modalita ? `<p class="scheda-modalita">Orari: ${e(m.modalita)}</p>` : ''}${m.chi ? `<p class="scheda-chi">${e(m.chi)}</p>` : ''}${m.garantite ? `<p class="scheda-garantite">${e(m.garantite)}</p>` : ''}
+${m.orari ? htmlOrariMezzi(m.orari, 'scheda-orari') : ''}${m.modalita ? `<p class="scheda-modalita">Orari: ${e(m.modalita)}</p>` : ''}${m.chi ? `<p class="scheda-chi">${e(m.chi)}</p>` : ''}${m.garantite ? `<p class="scheda-garantite">${e(m.garantite)}</p>` : ''}
 ${m.note.map((n) => `<p class="scheda-nota">${e(n)}</p>`).join('')}${m.link ? `<p class="scheda-nota"><a href="${urlSicuro(m.link.url)}">${e(m.link.testo)}</a></p>` : ''}${m.proclamazioni ? `<details class="scheda-proclamazioni"><summary>${e(testoProclamazioni(m.proclamazioni.length))}</summary><ul>${m.proclamazioni.map((p) => `<li><a href="${urlSicuro(p.url)}">${e(p.testo)}</a></li>`).join('')}</ul></details>` : ''}
 </li>`;
+}
+
+/** Gli orari mezzo per mezzo (src/js/orari.mjs): «Treni dalle 21:00 di giovedì 3 alle 21:00 di venerdì 4», uno per riga. */
+export function htmlOrariMezzi(orari, classe) {
+  return `<ul class="${e(classe)}">${orari.map((o) => `<li><span class="om-mezzi">${e(o.mezzi)}</span> ${e(o.testo)}</li>`).join('')}</ul>`;
 }
 
 /** Riga breve di uno sciopero lontano: titolo con il link alla sua pagina, stato se non è confermato, orari e chi sciopera. */
@@ -50,7 +56,14 @@ export function htmlVoceBreve(m) {
 }
 
 function htmlBrevi(lista, oggi, giorno) {
-  return lista && lista.length ? `<ul class="elenco-brevi">${lista.map((s) => htmlVoceBreve(voceBreveModello(s, oggi, { giorno }))).join('')}</ul>` : '';
+  if (!lista || !lista.length) return '';
+  const voci = gruppiBrevi(lista.map((s) => voceBreveModello(s, oggi, { giorno })));
+  return `<ul class="elenco-brevi">${voci.map((x) => (x.voce ? htmlVoceBreve(x.voce) : htmlGruppoBrevi(x.gruppo))).join('')}</ul>`;
+}
+
+/** Un gruppo di righe con lo stesso titolo nello stesso giorno: una riga che si apre sull'elenco (gruppiBrevi). */
+function htmlGruppoBrevi(g) {
+  return `<li class="breve gruppo-brevi"><details><summary><span class="gb-titolo">${e(g.titolo)}</span>${g.stato ? ` <span class="pill ${e(g.stato.classe)}">${e(g.stato.testo)}</span>` : ''} <span class="breve-dettagli">${e(g.sommario)}</span></summary><ul class="elenco-brevi">${g.voci.map(htmlVoceBreve).join('')}</ul></details></li>`;
 }
 
 /** Testo prima degli scioperi già mostrati più su che sono in corso anche in quel giorno (stesso testo nel browser). */
@@ -396,7 +409,7 @@ export function paginaSciopero(ctx, s) {
   if (s.esclude_trasporti) avvisoStato.push('<p class="avviso avviso-ok">Secondo il Ministero questo sciopero generale <strong>esclude il settore dei trasporti</strong>: treni, aerei, bus e metro non dovrebbero fermarsi per questo sciopero.</p>');
   const fatti = [
     ['Quando', maiuscolaIniziale(s.inizio === s.fine ? dataLunga(s.inizio) : `da ${dataLunga(s.inizio)} a ${dataLunga(s.fine)}`), 'grande'],
-    ['Orari', orario || leggibile(s.modalita) || 'non comunicati', ''],
+    ['Orari', orario || leggibile(s.modalita) || 'non comunicati', '', orariPerMezzo(c) ? htmlOrariMezzi(orariMezzi(c.finestre), 'fatto-orari') : null],
     ['Dove', luogoTesto(s), ''],
     ['Chi sciopera', leggibile(s.categoria) || 'non indicato', ''],
   ];
@@ -433,7 +446,7 @@ export function paginaSciopero(ctx, s) {
 <p class="stato-grande ${e(info.classe)}">${e(info.testo)}</p>
 ${avvisoStato.join('\n')}
 <ul class="fatti">
-${fatti.map(([eti, val, cl]) => `<li><span class="eti">${e(eti)}</span><span class="val ${cl}">${e(val)}</span></li>`).join('\n')}
+${fatti.map(([eti, val, cl, html]) => `<li${html ? ' class="largo"' : ''}><span class="eti">${e(eti)}</span>${html ? `<div class="val">${html}</div>` : `<span class="val ${cl}">${e(val)}</span>`}</li>`).join('\n')}
 ${anticipo ? `<li class="largo"><span class="eti">Attenzione</span><span class="val">${e(anticipo)}</span></li>` : ''}
 ${coinvolti ? `<li class="largo"><span class="eti">Settori</span><span class="val">${e(coinvolti)}</span></li>` : ''}
 ${esclusi ? `<li class="largo"><span class="eti">Esclusi</span><span class="val">${e(esclusi)}</span></li>` : ''}

@@ -235,16 +235,16 @@ img, svg { max-width: 100%; }
 .fermata > a:focus-visible { outline-offset: 2px; }
 .l-sciopero > a::before, .l-sciopero > .l-voce::before { border-radius: 22%; background: linear-gradient(var(--sul-colore), var(--sul-colore)) center / 56% 18% no-repeat, var(--rosso); }
 .l-parte > a::before, .l-parte > .l-voce::before { border-radius: 22%; border: 3px solid var(--rosso); background: linear-gradient(var(--rosso), var(--rosso)) center / 50% 17% no-repeat, var(--pagina); }
-.l-locale > a::before, .l-locale > .l-voce::before { top: calc(var(--segno) / 2 - .6rem); width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 4px solid var(--pagina); background: var(--rosso); }
+.l-locale > a::before, .l-locale > .l-voce::before, .l-provincia > a::before, .l-provincia > .l-voce::before { top: calc(var(--segno) / 2 - .6rem); width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 4px solid var(--pagina); background: var(--rosso); }
 .l-nessuno > a::before, .l-nessuno > .l-voce::before { top: calc(var(--segno) / 2 - .55rem); width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 4px solid var(--binario-forte); background: var(--pagina); }
 .fermata:first-child > ::before { outline: 3px solid var(--testo); outline-offset: 3px; }
-.fermata.l-nessuno:first-child > ::before, .fermata.l-locale:first-child > ::before { outline-offset: 1px; }
+.fermata.l-nessuno:first-child > ::before, .fermata.l-locale:first-child > ::before, .fermata.l-provincia:first-child > ::before { outline-offset: 1px; }
 .linea-legenda { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; list-style: none; margin: .55rem 0 0; padding: 0; font-size: .8rem; color: var(--testo-2); }
 .linea-legenda li { display: inline-flex; align-items: center; gap: .4rem; }
 .linea-legenda li::before { content: ""; flex: none; width: .95rem; height: .95rem; }
 .linea-legenda .l-sciopero::before { border-radius: 22%; background: linear-gradient(var(--sul-colore), var(--sul-colore)) center / 56% 18% no-repeat, var(--rosso); }
 .linea-legenda .l-parte::before { border-radius: 22%; border: 2px solid var(--rosso); background: linear-gradient(var(--rosso), var(--rosso)) center / 50% 17% no-repeat, var(--pagina); }
-.linea-legenda .l-locale::before { width: .6rem; height: .6rem; margin: 0 .18rem; border-radius: 50%; background: var(--rosso); }
+.linea-legenda .l-locale::before, .linea-legenda .l-provincia::before { width: .6rem; height: .6rem; margin: 0 .18rem; border-radius: 50%; background: var(--rosso); }
 .linea-legenda .l-nessuno::before { width: .75rem; height: .75rem; margin: 0 .1rem; border-radius: 50%; border: 3px solid var(--binario-forte); }
 
 /* L'elenco dei giorni sulla linea verticale: ogni giorno è una fermata, con lo stesso segno della linea in alto. */
@@ -258,7 +258,7 @@ img, svg { max-width: 100%; }
 .giorno-titolo::before { --m: 1.15rem; left: calc(-2.5rem + .8rem + 3px - var(--m) / 2); top: calc(.6em - var(--m) / 2); width: var(--m); height: var(--m); border-radius: 50%; border: 4px solid var(--binario-forte); background: var(--pagina); }
 .giorno.g-sciopero > h2::before, .giorno-titolo.g-sciopero::before { border: 0; border-radius: 22%; background: linear-gradient(var(--sul-colore), var(--sul-colore)) center / 56% 18% no-repeat, var(--rosso); }
 .giorno.g-parte > h2::before, .giorno-titolo.g-parte::before { border: 3px solid var(--rosso); border-radius: 22%; background: linear-gradient(var(--rosso), var(--rosso)) center / 50% 17% no-repeat, var(--pagina); }
-.giorno.g-locale > h2::before, .giorno-titolo.g-locale::before { border: 4px solid var(--pagina); background: var(--rosso); }
+.giorno.g-locale > h2::before, .giorno-titolo.g-locale::before, .giorno.g-provincia > h2::before, .giorno-titolo.g-provincia::before { border: 4px solid var(--pagina); background: var(--rosso); }
 .giorno.g-periodo > h2::before { --m: 1.1rem; border: 0; background: var(--binario-forte); }
 .data-sezione { font-size: .95rem; font-weight: 400; color: var(--testo-2); letter-spacing: 0; }
 .giorno-titolo { margin: 1.5rem 0 .6rem; font-size: 1.05rem; }
@@ -292,6 +292,13 @@ img, svg { max-width: 100%; }
 .scheda-quando { margin: 0 0 .25rem; font-weight: 700; }
 .scheda-orario { display: block; font-weight: 400; color: var(--testo); font-variant-numeric: tabular-nums; }
 .scheda-modalita { margin: 0 0 .25rem; color: var(--testo-2); font-size: .95rem; overflow-wrap: anywhere; }
+/* Orari mezzo per mezzo (scioperi generali): il nome del mezzo in grassetto, poi l'orario, uno per riga. */
+.scheda-orari, .fatto-orari { list-style: none; margin: 0 0 .3rem; padding: 0; }
+.scheda-orari { font-size: .95rem; color: var(--testo-2); }
+.scheda-orari li, .fatto-orari li { margin: .1rem 0; }
+.om-mezzi { font-weight: 700; color: var(--testo); }
+.fatto-orari { font-size: 1.05rem; font-weight: 400; }
+.fatto-orari li { margin: .25rem 0; }
 .scheda-chi { margin: 0; font-size: .92rem; color: var(--testo-2); overflow-wrap: anywhere; }
 .scheda-garantite { margin: .5rem 0 0; font-size: .95rem; font-weight: 700; color: var(--garantito); }
 .scheda-garantite::before { content: "✓ " / ""; }
@@ -317,6 +324,18 @@ img, svg { max-width: 100%; }
 .breve .pill { vertical-align: .08em; }
 .breve-dettagli { display: block; margin-top: .1rem; font-size: .92rem; color: var(--testo-2); }
 .breve.stato-revocato > a, .breve.stato-concluso > a { text-decoration-line: line-through; }
+/* Righe uguali nello stesso giorno (gruppiBrevi): una riga che si apre, con la freccetta in giù, sull'elenco completo. */
+.breve.gruppo-brevi { padding: 0; }
+.breve.gruppo-brevi::after { display: none; }
+.breve.gruppo-brevi:hover { background: none; }
+.gruppo-brevi summary { position: relative; list-style: none; min-height: 0; padding: .65rem 1.9rem .65rem .1rem; font-weight: 400; }
+.gruppo-brevi summary::-webkit-details-marker { display: none; }
+.gruppo-brevi summary:hover { background: var(--pannello); }
+.gruppo-brevi summary::after { content: ""; position: absolute; right: .6rem; top: 50%; margin-top: -.42rem; width: .5rem; height: .5rem; border-right: 2.5px solid var(--testo-2); border-bottom: 2.5px solid var(--testo-2); transform: rotate(45deg); }
+.gruppo-brevi details[open] > summary::after { margin-top: -.12rem; transform: rotate(-135deg); }
+.gb-titolo { font-weight: 700; }
+.gruppo-brevi .elenco-brevi { margin: 0 0 .5rem .9rem; padding-left: .2rem; border-left: 3px solid var(--binario); }
+.gruppo-brevi .breve:first-child { border-top: 0; }
 .continuano { margin: .2rem 0 .4rem; }
 .elenco-schede + .continuano { margin-top: .9rem; }
 .continuano-eti { margin: 0 0 .35rem; font-weight: 700; color: var(--rosso-scritta); }

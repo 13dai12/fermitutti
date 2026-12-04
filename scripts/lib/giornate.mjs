@@ -3,7 +3,7 @@
 // (src/js/ui-viaggio.mjs), con le stesse classi. La barra è un SVG con attributi (niente style: la CSP non lo permette).
 import { e, urlSicuro } from './html.mjs';
 import { dataMedia, aggiungiGiorni } from './date.mjs';
-import { giornata, STATI_GIORNATA, oraTesto, nomeMezzo } from '../../src/js/viaggio.mjs';
+import { giornata, giornateBus, nomeGruppo, STATI_GIORNATA, oraTesto, oreTratto, nomeMezzo } from '../../src/js/viaggio.mjs';
 import { perAssistente } from './fasce.mjs';
 
 const FASCE = perAssistente();
@@ -18,6 +18,8 @@ const TESTI = {
     busAltrove: 'Bus, tram e metro: gli orari e le fasce garantite cambiano da città a città.',
     scegli: 'Guarda la tua città',
     fonti: 'Fasce garantite:',
+    senzaFasce: 'Fasce garantite non trovate su una pagina ufficiale: controlla gli',
+    avvisiDi: (azienda) => `avvisi di ${azienda}`,
     legenda: 'Legenda',
   },
   en: {
@@ -29,6 +31,8 @@ const TESTI = {
     busAltrove: 'Buses, trams and metro: hours and guaranteed times change from city to city.',
     scegli: 'See your city',
     fonti: 'Guaranteed hours:',
+    senzaFasce: 'Guaranteed hours not found on an official page: check the',
+    avvisiDi: (azienda) => `${azienda} notices`,
     legenda: 'Key',
   },
 };
@@ -42,7 +46,7 @@ export function htmlBarra(g) {
 /** I tratti della giornata in parole: «0:00-6:00 sciopero» (per tutti: chi non vede i colori, chi legge col sintetizzatore, i motori). */
 export function htmlFasi(g, lingua = 'it') {
   const stati = STATI_GIORNATA[lingua] || STATI_GIORNATA.it;
-  return `<ul class="fasi">${g.segmenti.map((x) => `<li class="f-${e(x.stato)}"><span class="fasi-ore">${oraTesto(x.da)}–${oraTesto(x.a)}</span> ${e(stati[x.stato])}</li>`).join('')}</ul>`;
+  return `<ul class="fasi">${g.segmenti.map((x) => `<li class="f-${e(x.stato)}"><span class="fasi-ore">${e(oreTratto(x, g, lingua))}</span> ${e(stati[x.stato])}</li>`).join('')}</ul>`;
 }
 
 /** Una giornata per un mezzo: titolo, barra, testo, aziende delle fasce usate. */
@@ -50,11 +54,14 @@ export function htmlGiornata(g, { titolo, nota = '', lingua = 'it' }) {
   const t = TESTI[lingua] || TESTI.it;
   const aziende = g.usate.filter((v) => (v.fasce || []).length);
   const fonti = aziende.length ? `<p class="giornata-fonti">${e(t.fonti)} ${aziende.map((v) => (v.fonte ? `<a href="${urlSicuro(v.fonte)}" rel="noopener">${e(v.azienda)}</a>` : e(v.azienda))).join(', ')}.</p>` : '';
+  // Aziende di bus e metro senza fasce lette su una pagina ufficiale (per esempio ANM): lo si dice, con i loro avvisi.
+  const senzaFasce = g.mezzo === 'bus-metro' ? g.voci.filter((v) => !(v.fasce || []).length && !(v.sciopero_orari || []).length && v.avvisi) : [];
+  const avvisi = senzaFasce.length ? `<p class="giornata-fonti">${e(t.senzaFasce)} ${senzaFasce.map((v) => `<a href="${urlSicuro(v.avvisi)}" rel="noopener">${e(t.avvisiDi(v.azienda))}</a>`).join(', ')}.</p>` : '';
   return `<figure class="giornata" data-giorno="${e(g.giorno)}" data-mezzo="${e(g.mezzo)}">
 <figcaption class="giornata-titolo">${e(titolo)}</figcaption>
 ${htmlBarra(g)}
 ${htmlFasi(g, lingua)}
-${nota ? `<p class="giornata-nota">${e(nota)}</p>` : ''}${fonti}
+${nota ? `<p class="giornata-nota">${e(nota)}</p>` : ''}${fonti}${avvisi}
 </figure>`;
 }
 
@@ -75,12 +82,31 @@ export function giornateDi(compatti, { giorni, maxGiorni = 2, luogo = null, mezz
   const out = [];
   for (const giorno of giorni) {
     if (out.length >= maxGiorni) break;
-    const giornate = mezzi.map((mezzo) => giornata({ scioperi, fasce: FASCE, giorno, mezzo, luogo }))
+    const giornate = mezzi.flatMap((mezzo) => (mezzo === 'bus-metro' && luogo && luogo.tipo === 'citta'
+      ? giornateBusCitta({ scioperi, giorno, luogo })
+      : [giornata({ scioperi, fasce: FASCE, giorno, mezzo, luogo })]))
       .filter(conSciopero)
       .filter((g) => !soloSpecifici.includes(g.mezzo) || g.scioperi.some(({ s }) => s.settore === SETTORE_DI[g.mezzo]));
     if (giornate.length) out.push({ giorno, giornate });
   }
   return out;
+}
+
+/**
+ * Bus, tram e metro in una città: una barra per azienda (o per gruppo di aziende con la stessa giornata), con il nome
+ * nel titolo. Le aziende note senza sciopero quel giorno si nominano sotto l'ultima barra: «Nessuno sciopero per EAV».
+ */
+function giornateBusCitta({ scioperi, giorno, luogo }) {
+  const gruppi = giornateBus({ scioperi, fasce: FASCE, giorno, luogo });
+  const con = gruppi.filter((gr) => conSciopero(gr.giornata));
+  const senza = gruppi.filter((gr) => gr.nota && !conSciopero(gr.giornata));
+  // Nel titolo della barra il nome intero, che dice anche cosa gestisce l'azienda («EAV (Circumvesuviana e bus regionali)»).
+  const nomeIntero = (gr) => (gr.aziende.length === 1 && gr.aziende[0] ? `${gr.aziende[0]}${gr.comune ? ` a ${gr.comune}` : ''}` : nomeGruppo(gr));
+  return con.map((gr, i) => ({
+    ...gr.giornata,
+    titolo: gr.aziende.length ? `${TESTI.it.nomi['bus-metro']}: ${nomeIntero(gr)}` : null,
+    dopo: i === con.length - 1 && senza.length ? `Nessuno sciopero per ${senza.map((x) => nomeGruppo(x)).join(', ')}.` : '',
+  }));
 }
 
 /** I giorni da oggi in avanti, oggi compreso: ['2026-12-02', '2026-12-03', …]. */
@@ -112,7 +138,7 @@ export function htmlOraPerOra(giorniCalcolati, { lingua = 'it', titoloLivello = 
   const corpo = giorniCalcolati.map(({ giorno, giornate }) => {
     const d = dataMedia(giorno, lingua);
     return `<${hGiorno} class="ore-giorno">${e(d[0].toUpperCase() + d.slice(1))}</${hGiorno}>
-${giornate.map((g) => htmlGiornata(g, { titolo: t.nomi[g.mezzo], nota: notaTreni(g, t), lingua })).join('\n')}`;
+${giornate.map((g) => htmlGiornata(g, { titolo: g.titolo || t.nomi[g.mezzo], nota: [notaTreni(g, t), g.dopo || ''].filter(Boolean).join(' '), lingua })).join('\n')}`;
   }).join('\n');
   const bus = busCitta && busCitta.length ? `<p class="ore-bus">${e(t.busAltrove)} ${e(t.scegli)}: ${busCitta.map((c) => `<a href="${urlSicuro(c.url)}">${e(c.nome)}</a>`).join(', ')}.</p>` : '';
   return `<section class="ora-per-ora" id="${e(id)}" aria-labelledby="${e(id)}-titolo">

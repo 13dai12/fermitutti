@@ -5,6 +5,7 @@ import { infoSettore } from './normalizza.mjs';
 import { cittaDaProvincia } from './luoghi.mjs';
 import { fasceInBreve } from './fasce.mjs';
 import { finestreSciopero } from './finestre.mjs';
+import { chiaveLuogo } from '../../src/js/filtri.mjs';
 
 const settori = JSON.parse(readFileSync(new URL('../../data/settori.json', import.meta.url), 'utf8'));
 const nomeBreve = Object.fromEntries(Object.values(settori).map((s) => [s.slug, s.breve]));
@@ -14,7 +15,7 @@ const SIGLE = new Set(('ANM ATM ATAC GTT AMT ATB ATV ACTV AVM SASA SETA TEP TPER
   'USB CUB SGB ORSA FAISA CISAL CONFAIL FILT FIT FNA FAST CONFSAL SBB BLS LTE EVM TX ATVO DOIT ACC PDM PDB PV NCC ITA IVRI SBM SGC USI CAT CLAP SIAL CIB ' +
   'ADL LMO OSR OST OSP RSA RSU TUA SGM ATP CSC AMACO ATAM ATAF NET SAD TFT ARST CTP ANAV COBAS UGLTA UNICOBAS CONFIAL FILCAMS FISASCAT FIOM FLAI SLC ' +
   'UILTRASPORTI FAISA-CISAL OOSS SPA SRL GSE ADR SEA SAVE GESAP SAC GESAC AVIAPARTNER SAGAT TAV ATI CCNL DPCM UE EU UGL-FNA FNA ATR ATI RAI AMIU APAM ' +
-  'KLM SAS TAP LOT CSA UILPA FP FLP CONFEDERAZIONE').split(' ').filter((x) => x.length <= 12));
+  'KLM SAS TAP LOT CSA UILPA FP FLP CONFEDERAZIONE AMC FASA CSP GOA MNS GSA FSE').split(' ').filter((x) => x.length <= 12));
 // Parole comuni che vanno in minuscolo.
 const MINUSCOLE = new Set(('di da del dello della dei degli delle e ed il lo la i gli le in per con su al allo alla ai agli alle a nel nello nella nei nelle ' +
   'sul sulla tra fra dal dalla dalle dai alle ore che non o un una uno anche presso come tutti tutte tutto tutta ' +
@@ -90,20 +91,50 @@ export function orarioTesto(s) {
   return `dalle ${ora(o.dalle)} di ${NOMI_GIORNI[giornoSettimana(s.inizio)]} alle ${ora(o.alle)} ${gf}`;
 }
 
-/** "a Napoli", "in Lombardia", "in tutta Italia". */
+/** La città della provincia dello sciopero locale («Roma» per la provincia di Roma). */
+function cittaDi(s) {
+  const c = cittaDaProvincia(s.provincia);
+  return c ? c.nome : leggibile(s.provincia);
+}
+
+/**
+ * Il comune scritto in fondo alla categoria ufficiale, se non è la città della provincia: «PERSONALE SOC. CSP DI
+ * CIVITAVECCHIA (RM)» in provincia di Roma -> «Civitavecchia». Così lo sciopero dei bus di Civitavecchia non diventa
+ * «bus a Roma». Solo per gli scioperi locali e solo nella forma «DI <COMUNE> (<SIGLA>)», che il Ministero usa per i comuni.
+ */
+export function comuneDi(s) {
+  if (s.zona_tipo === 'nazionale' || s.zona_tipo === 'regione') return null;
+  const m = /\bDI ([A-ZÀ-Ý][A-ZÀ-Ý' ]{1,40}?) \(([A-Z]{2})\)$/.exec(String(s.categoria ?? '').toUpperCase().replace(/\s+/g, ' ').trim());
+  if (!m || chiaveLuogo(m[1]) === chiaveLuogo(cittaDi(s))) return null;
+  return leggibile(m[1]);
+}
+
+/**
+ * Il nome dell'azienda scritto nella categoria ufficiale dopo «SOC.»: «PERSONALE SOC. CSP DI CIVITAVECCHIA (RM)» -> «CSP»,
+ * «PERSONALE SOC. AIR CAMPANIA DI NAPOLI» -> «Air Campania». null se il testo non nomina una società.
+ */
+export function aziendaDi(s) {
+  const t = String(s.categoria ?? '').toUpperCase().replace(/\s+/g, ' ').trim();
+  const m = /\bSOCC?(?:\.\s*|\s+)(.+)$/.exec(t);
+  if (!m) return null;
+  const nome = m[1].split(/\s+(?:DI|DEL|DELLA|DELLE|DEI|DEGLI|OPERANTE|OPERANTI|ADDETT[OAIE]|PRESSO|BACINO|UNITA'|APPALTO|SETTORE|IN|PER)(?=\s|$)|[,(;:]/)[0].trim();
+  if (!nome || nome.length > 60) return null;
+  return accorciaEtichetta(leggibile(nome), 45) || null;
+}
+
+/** "a Napoli", "a Civitavecchia (Roma)", "in Lombardia", "in tutta Italia". */
 export function doveTesto(s) {
   if (s.zona_tipo === 'nazionale') return 'in tutta Italia';
   if (s.zona_tipo === 'regione') return `in ${s.zona_nome}`;
-  const c = cittaDaProvincia(s.provincia);
-  const nome = c ? c.nome : leggibile(s.provincia);
-  return `a ${nome}`;
+  const comune = comuneDi(s);
+  return comune ? `a ${comune} (${cittaDi(s)})` : `a ${cittaDi(s)}`;
 }
 
 export function luogoTesto(s) {
   if (s.zona_tipo === 'nazionale') return 'Tutta Italia';
   if (s.zona_tipo === 'regione') return s.zona_nome;
-  const c = cittaDaProvincia(s.provincia);
-  return `${c ? c.nome : leggibile(s.provincia)} (${s.regione})`;
+  const comune = comuneDi(s);
+  return comune ? `${comune}, provincia di ${cittaDi(s)} (${s.regione})` : `${cittaDi(s)} (${s.regione})`;
 }
 
 /** Titolo breve per schede e calendari: "Bus, tram e metro a Napoli". */
@@ -149,12 +180,19 @@ export function titoliPagina(s, etichetta = null) {
   const fine = etichetta ? ` (${etichetta})` : '';
   const testa = testaTitolo(s);
   const dove = s.zona_tipo === 'nazionale' ? '' : ` ${doveTesto(s)}`;
+  // Uno sciopero di un comune della provincia: nelle versioni corte resta il comune («a Casale Monferrato»), senza la città.
+  const comune = comuneDi(s);
+  const doveCorto = comune ? ` a ${comune}` : dove;
   return [...new Set([
     `${titoloPagina(s)}${fine}`,
     `${testa} ${doveTesto(s)}, ${quandoBreve(s)}${fine}`,
     `${testa}${dove}, ${quandoBreve(s)}${fine}`,
     `${testa}${dove}, ${quandoBreve(s, false)}${fine}`,
     `${testaTitolo(s, true)}${dove}, ${quandoBreve(s, false)}${fine}`,
+    `${testa}${doveCorto}, ${quandoBreve(s)}${fine}`,
+    `${testa}${doveCorto}, ${quandoBreve(s, false)}${fine}`,
+    // Ultima versione per bus e metro: «Sciopero bus» (nei comuni piccoli sono solo bus).
+    ...(s.settore_slug === 'bus-metro' ? [`Sciopero bus${doveCorto}, ${quandoBreve(s, false)}${fine}`] : []),
   ])];
 }
 
@@ -263,6 +301,9 @@ export function compatto(s, perSlug) {
     stato: s.stato,
     titolo: titoloScheda(s),
     chi: leggibile(s.categoria),
+    // Azienda e comune scritti nel testo ufficiale: bus e metro di una città azienda per azienda (src/js/viaggio.mjs).
+    azienda: aziendaDi(s),
+    comune: comuneDi(s),
     sindacati: sindacatiBrevi(s.sindacati),
     orario: orarioTesto(s),
     modalita: leggibile(s.modalita),

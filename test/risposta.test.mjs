@@ -170,3 +170,31 @@ test('nessun titolo dice «nessuno sciopero» e la risposta non promette servizi
     if (risposta) assert.doesNotMatch(risposta[1], /garantit/i, relative(uscita, f));
   }
 });
+
+test('città: lo sciopero di un altro comune della provincia si dice «in provincia», non «sciopero a Roma»', async () => {
+  const { normalizza } = await import('../scripts/lib/normalizza.mjs');
+  const { statoGiorno } = await import('../src/js/elenchi.mjs');
+  const s = normalizza({ id: '7701', inizio: '2026-12-15', fine: '2026-12-15', settore: 'Trasporto pubblico locale', rilevanza: 'Territoriale', regione: 'Lazio', provincia: 'Roma',
+    modalita: '4 ORE: DALLE 8.30 ALLE 12.30', sindacati: 'PROVA', categoria: 'PERSONALE SOC. CSP DI CIVITAVECCHIA (RM)', note: '', proclamazione: '2026-11-20', ricezione: '2026-11-20' });
+  s.slug = `${s.slug_base}-7701`;
+  s.stato = 'confermato';
+  const csp = compatto(s, new Map());
+  const r = rispostaDomani([csp], '2026-12-14', { zona: { ...ROMA, nome: 'Roma' }, dove: 'a Roma' });
+  assert.equal(r.domani, false, 'il titolo non deve dire «sciopero a Roma domani»');
+  assert.match(r.testo, /^No\. Domani, martedì 15 dicembre, non c'è sciopero a Roma nel calendario ufficiale\. In provincia: bus, tram e metro a Civitavecchia \(Roma\)\./);
+  assert.equal(statoGiorno([csp], '2026-12-15', { ...ROMA, nome: 'Roma' }), 'provincia');
+  assert.equal(statoGiorno([csp], '2026-12-15', { tipo: 'regione', regione: 'Lazio' }), 'sciopero', 'nella pagina del Lazio è uno sciopero della regione');
+  // Nella pagina di Civitavecchia non c'è, ma in tutta Italia sì, con il comune giusto.
+  const italia = rispostaDomani([csp], '2026-12-14', {});
+  assert.match(italia.testo, /bus, tram e metro a Civitavecchia \(Roma\)/);
+});
+
+test('in home il prossimo sciopero, a parità di giorno, è quello nazionale', async () => {
+  const locale = compatti.find((s) => s.zona === 'provincia' && s.settore === 'bus-metro');
+  const nazionale = compatti.find((s) => s.zona === 'nazionale' && s.settore !== 'merci' && !s.esclude_trasporti);
+  assert.ok(locale && nazionale);
+  const giorno = '2027-03-10';
+  const sposta = (s, id) => ({ ...s, id, slug: `${s.slug}-${id}`, inizio: giorno, fine: giorno, da: giorno, a: giorno, stato: 'confermato' });
+  const r = rispostaDomani([sposta(locale, 'a1'), sposta(nazionale, 'a2')], '2027-03-01', {});
+  assert.match(r.testo, new RegExp(`Il prossimo è mercoledì 10 marzo: ${nazionale.titolo[0].toLowerCase()}${nazionale.titolo.slice(1).replace(/[()]/g, '.')}`));
+});
