@@ -2,6 +2,7 @@
 // Le regole del protocollo (indexnow.org) chiedono di mandare solo le pagine il cui contenuto è cambiato e di non mandare
 // la stessa pagina più volte al giorno senza motivo. Funzioni senza rete e senza file, provate in test/indexnow.test.mjs.
 import { createHash } from 'node:crypto';
+import { mesiDelSito, firmaMese, slugMese } from './mesi.mjs';
 import { CITTA, REGIONI } from './luoghi.mjs';
 import { elencoSettori } from './normalizza.mjs';
 import { compatto } from './presenta.mjs';
@@ -74,7 +75,19 @@ export function pagineCambiate(prima, dopo) {
   const cPrima = compattiDi(prima.archivio);
   const cDopo = compattiDi(dopo.archivio);
   const zone = pagineDiZona().filter((p) => firmaZona(cPrima, prima.oggi, p) !== firmaZona(cDopo, dopo.oggi, p)).map((p) => p.percorso);
-  return [...zone, ...pagineScioperiCambiate(prima, dopo)];
+  return [...zone, ...pagineMesiCambiate(cPrima, prima.oggi, cDopo, dopo.oggi), ...pagineScioperiCambiate(prima, dopo)];
+}
+
+/**
+ * Pagine dei mesi (scripts/lib/mesi.mjs) da segnalare: quelle in cui cambiano gli scioperi del mese o il loro stato, e
+ * quelle che entrano o escono dalla sitemap (il primo del mese). Con una di loro anche l'elenco dei mesi.
+ */
+export function pagineMesiCambiate(cPrima, oggiPrima, cDopo, oggiDopo) {
+  const prima = mesiDelSito(cPrima, oggiPrima).indicizzati;
+  const dopo = mesiDelSito(cDopo, oggiDopo).indicizzati;
+  const mesi = [...new Set([...prima, ...dopo])].filter((m) => prima.includes(m) !== dopo.includes(m) || firmaMese(cPrima, m) !== firmaMese(cDopo, m));
+  const percorsi = mesi.sort().map((m) => `/scioperi/${slugMese(m)}/`);
+  return percorsi.length ? [...percorsi, '/scioperi/'] : [];
 }
 
 /**

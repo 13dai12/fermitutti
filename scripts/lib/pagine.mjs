@@ -2,7 +2,7 @@
 import { e, urlSicuro, pagina } from './html.mjs';
 import { dataLunga, dataMedia, dataBreve, dataOraRoma, aggiungiGiorni } from './date.mjs';
 import { schedaModello, voceBreveModello, gruppiBrevi, testoAltri, STATI, statoMostrato, testoProclamazioni } from '../../src/js/schede.mjs';
-import { costruisciElenchi, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTAGLIO, STATI_GIORNO, ancoraGiorno } from '../../src/js/elenchi.mjs';
+import { costruisciElenchi, raggruppa, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTAGLIO, STATI_GIORNO, ancoraGiorno } from '../../src/js/elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from '../../src/js/risposta.mjs';
 import { titoloPagina, titoliPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto } from './presenta.mjs';
 import { prefissoTitolo } from './contesto.mjs';
@@ -13,6 +13,7 @@ import { htmlDirittiVolo, htmlAlternative, htmlPubblicita, LINK_UE_DIRITTI_AEREI
 import { giornateDi, prossimiGiorni, htmlOraPerOra, htmlControlloViaggio } from './giornate.mjs';
 import { LINK_LEGGE_146, oraTesto } from '../../src/js/viaggio.mjs';
 import { orariMezzi, orariPerMezzo } from '../../src/js/orari.mjs';
+import { nomeMese, slugMese, scioperiDelMese, riassuntoMese, descrizioneMese, franchigieDelMese, giornoNelMese, mesiDelSito } from './mesi.mjs';
 import { htmlRimborsi } from './rimborsi.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -363,7 +364,7 @@ function htmlCittaPrincipali(citta) {
   return `<section class="principali" aria-labelledby="citta-titolo">
 <h2 id="citta-titolo">Città principali</h2>
 <ul class="griglia-link">${citta.map((c) => `<li><a href="/citta/${e(c.slug)}/">${e(c.nome)}</a></li>`).join('')}</ul>
-<ul class="link-sotto"><li><a href="/citta/">Tutte le città e le regioni</a></li><li><a href="/settore/">Scioperi per settore</a></li></ul>
+<ul class="link-sotto"><li><a href="/citta/">Tutte le città e le regioni</a></li><li><a href="/settore/">Scioperi per settore</a></li><li><a href="/scioperi/">Scioperi mese per mese</a></li></ul>
 </section>`;
 }
 
@@ -482,6 +483,10 @@ export function paginaSciopero(ctx, s) {
   const mezziSciopero = [...new Set(Object.keys(c.finestre || {}).flatMap((x) => ({ treni: ['treno', 'treno-lunga'], 'bus-metro': zona ? ['bus-metro'] : [], aerei: ['aereo'], traghetti: ['nave'], taxi: ['taxi'] })[x] || []))];
   const busAltrove = !zona && (c.finestre || {})['bus-metro'] ? (regione ? cittaDellaRegione(regione) : CITTA_PRINCIPALI.map((x) => ctx.CITTA.find((y) => y.slug === x)).filter(Boolean)).map((x) => ({ nome: x.nome, url: `/citta/${x.slug}/` })) : null;
   const orePerOra = passato ? '' : htmlOraPerOra(giornateDi([c], { giorni: giorniSciopero, maxGiorni: 3, luogo: luogoSciopero, mezzi: mezziSciopero, soloSpecifici: [] }), { busCitta: busAltrove });
+  // Il mese dello sciopero, se ha una pagina (il mese scorso, quello in corso e i successivi).
+  const mesi = mesiDi(ctx);
+  const meseSciopero = s.inizio.slice(0, 7);
+  const linkMese = [mesi.passato, ...mesi.indicizzati].includes(meseSciopero) ? `<p class="link-sotto-testo"><a href="/scioperi/${e(slugMese(meseSciopero))}/">Tutti gli scioperi di ${e(nomeMese(meseSciopero))}</a></p>` : '';
   // «Adesso» nella pagina dello sciopero: solo questo sciopero, nei suoi giorni e nella sua zona.
   const adessoSciopero = passato || !mezziSciopero.length ? '' : htmlAdesso(ctx, { luogo: luogoSciopero, mezzi: mezziSciopero, scioperi: [c], id: c.id, conTab: false });
   const controllo = passato ? '' : htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, giorno: c.inizio >= ctx.oggi ? c.inizio : null, mezzo: mezziSciopero[0] || 'tutti', luogo: zona ? `c:${zona.slug}` : (regione ? `r:${regione.slug}` : '') });
@@ -525,6 +530,7 @@ ${htmlIscrizioneBreve(ctx, feedLuogo.nome, `Tutti gli scioperi ${zona ? `di ${zo
 </details>
 </section>
 ${storia.length ? `<section aria-labelledby="storia-titolo"><h2 id="storia-titolo">Cosa è cambiato</h2><ul>${storia.map((x) => `<li><time datetime="${e(x.quando)}">${e(dataOraRoma(x.quando))}</time>: ${e(x.testo)}</li>`).join('')}</ul></section>` : ''}
+${linkMese}
 <p class="nota">Le informazioni possono cambiare fino all'ultimo momento: prima di partire verifica con la tua azienda di trasporto.</p>
 </article>
 ${htmlPubblicita(ctx.aff)}`;
@@ -771,7 +777,7 @@ export function paginaCalendario(ctx) {
   const gruppi = ['Tutta Italia', 'Città', 'Regioni', 'Settori'];
   const corpo = `${htmlBriciole([['Home', '/'], ['Calendario', null]])}
 <h1>Gli scioperi nel calendario del telefono</h1>
-<p class="sotto">Scegli la tua città, la tua regione o un settore: gli scioperi compaiono da soli nel calendario, con orari e fasce garantite, e si aggiornano se vengono revocati o rinviati. Gratis, senza registrazione.</p>
+<p class="sotto">Scegli la tua città, la tua regione o un settore: gli scioperi compaiono da soli nel calendario, con orari e fasce garantite, e si aggiornano se vengono revocati o rinviati. Gratis, senza registrazione. Per leggerli mese per mese: <a href="/scioperi/">scioperi per mese</a>.</p>
 ${htmlSceltaLuogo(ctx, { id: 'scegli-feed', etichetta: 'Quale calendario vuoi?', settori: true })}
 ${htmlIscrizione(ctx, 'italia', 'Tutti gli scioperi in Italia')}
 ${htmlNotaCalendario()}
@@ -1048,5 +1054,95 @@ export function pagina404(ctx) {
 <p>La pagina che cerchi non esiste o è stata tolta. Gli scioperi conclusi da più di due mesi vengono rimossi.</p>
 <p><a class="btn" href="/">Vai agli scioperi di oggi e domani</a></p>
 <p><a href="/citta/">Cerca la tua città</a> · <a href="/assistente/">Chiedi all'assistente</a></p>`,
+  });
+}
+
+// ---------- Scioperi mese per mese (vedi scripts/lib/mesi.mjs) ----------
+
+const mesiPerContesto = new WeakMap();
+/** I mesi con una pagina per questo contesto (calcolati una volta sola). */
+function mesiDi(ctx) {
+  if (!mesiPerContesto.has(ctx)) mesiPerContesto.set(ctx, mesiDelSito(ctx.compatti, ctx.oggi));
+  return mesiPerContesto.get(ctx);
+}
+
+/** Il riassunto del mese, con le fonti ufficiali delle franchigie se ce ne sono. */
+function htmlRiassuntoMese(frasi, franchigie) {
+  const fonti = [...new Map(franchigie.flatMap((f) => f.fonti).map((x) => [x.url, x])).values()];
+  return `<section class="riquadro mese-breve" aria-labelledby="breve-titolo">
+<h2 id="breve-titolo">Il mese in breve</h2>
+<ul>${frasi.map((f) => `<li>${e(f)}</li>`).join('')}</ul>${fonti.length ? `
+<p class="nota">Periodi di franchigia: ${fonti.map((x) => `<a href="${urlSicuro(x.url)}" rel="noopener">${e(x.titolo)}</a>`).join(', ')}.</p>` : ''}
+</section>`;
+}
+
+/**
+ * La pagina di un mese: il riassunto scritto dai dati e tutti gli scioperi giorno per giorno, con le righe uguali raccolte
+ * (gruppiBrevi). mesi: { indicizzati, passato } di mesiDelSito, per i link al mese prima e dopo.
+ */
+export function paginaMese(ctx, mese, mesi) {
+  const nome = nomeMese(mese);
+  const lista = scioperiDelMese(ctx.compatti, mese);
+  const franchigie = franchigieDelMese(FRANCHIGIE, mese);
+  const frasi = riassuntoMese(lista, mese, ctx.oggi, franchigie);
+  const perGiorno = new Map();
+  for (const s of lista) {
+    const g = giornoNelMese(s, mese);
+    if (!perGiorno.has(g)) perGiorno.set(g, []);
+    perGiorno.get(g).push(s);
+  }
+  const giorni = [...perGiorno.keys()].sort().map((g) => {
+    // Lo stesso sciopero proclamato più volte (sindacati diversi) è una riga sola, come nelle schede.
+    const voci = gruppiBrevi(raggruppa(perGiorno.get(g)).map((s) => voceBreveModello(s, ctx.oggi, { giorno: g })));
+    return `<h3 class="mese-giorno" id="${e(ancoraGiorno(g))}">${e(maiuscolaIniziale(dataMedia(g)))}</h3>
+<ul class="elenco-brevi">${voci.map((x) => (x.voce ? htmlVoceBreve(x.voce) : htmlGruppoBrevi(x.gruppo))).join('')}</ul>`;
+  }).join('\n');
+  const tutti = [mesi.passato, ...mesi.indicizzati];
+  const i = tutti.indexOf(mese);
+  const prima = i > 0 ? tutti[i - 1] : null;
+  const dopo = i >= 0 && i < tutti.length - 1 ? tutti[i + 1] : null;
+  const vicini = prima || dopo ? `<ul class="link-sotto mesi-vicini">${prima ? `<li><a href="/scioperi/${e(slugMese(prima))}/">Scioperi di ${e(nomeMese(prima))}</a></li>` : ''}${dopo ? `<li><a href="/scioperi/${e(slugMese(dopo))}/">Scioperi di ${e(nomeMese(dopo))}</a></li>` : ''}<li><a href="/scioperi/">Tutti i mesi</a></li></ul>` : '';
+  const briciole = [['Home', '/'], ['Scioperi per mese', '/scioperi/'], [maiuscolaIniziale(nome), null]];
+  const corpo = `${htmlBriciole(briciole)}
+<h1>Scioperi di ${e(nome)}</h1>
+<p class="sotto">Treni, aerei, bus e metro: tutti gli scioperi dei trasporti del mese, giorno per giorno, dal calendario ufficiale del Ministero. Revoche e rinvii compresi.</p>
+${aggiornatoTesto(ctx) ? `<p class="aggiornato">${aggiornatoTesto(ctx)}</p>` : ''}
+${htmlRiassuntoMese(frasi, franchigie)}
+<section class="mese-giorni" aria-labelledby="giorni-titolo">
+<h2 id="giorni-titolo">Giorno per giorno</h2>
+${giorni || `<p class="nessuno">Per ora nessuno sciopero in calendario a ${e(nome)}.</p>`}
+</section>
+${vicini}
+${htmlIscrizioneBreve(ctx, 'italia', 'Tutti gli scioperi dei trasporti nel tuo calendario: compaiono da soli e si aggiornano se vengono revocati. Puoi anche scegliere solo la tua città.')}
+${htmlPubblicita(ctx.aff)}`;
+  const percorso = `/scioperi/${slugMese(mese)}/`;
+  return pagina({
+    sito: ctx.sito, versione: ctx.versione, percorso, tipoPagina: 'mese', corpo,
+    titolo: `Scioperi ${nome}: treni, aerei, bus e metro`,
+    titoliBrevi: [`Scioperi ${nome}: treni, aerei e bus`, `Scioperi di ${nome}`],
+    descrizione: descrizioneMese(lista, mese),
+    noindex: !mesi.indicizzati.includes(mese),
+    jsonLd: { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: briciole.map(([n, url], k) => ({ '@type': 'ListItem', position: k + 1, name: n, item: `${ctx.sito.urlBase}${url || percorso}` })) },
+  });
+}
+
+/** L'elenco dei mesi: un pulsante per mese, con il numero di scioperi attivi. */
+export function paginaMesi(ctx, mesi) {
+  const voci = mesi.indicizzati.map((m) => {
+    const n = scioperiDelMese(ctx.compatti, m).filter((s) => s.stato === 'confermato' || (s.stato === 'differito' && !s.differito_a)).length;
+    return `<li><a href="/scioperi/${e(slugMese(m))}/">${e(maiuscolaIniziale(nomeMese(m)))} <span class="conta">${e(n === 0 ? 'nessuno sciopero' : (n === 1 ? '1 sciopero' : `${n} scioperi`))}</span></a></li>`;
+  }).join('');
+  const briciole = [['Home', '/'], ['Scioperi per mese', null]];
+  const corpo = `${htmlBriciole(briciole)}
+<h1>Scioperi dei trasporti mese per mese</h1>
+<p class="sotto">Per ogni mese, tutti gli scioperi di treni, aerei, bus e metro in Italia, giorno per giorno, con le revoche e i periodi senza scioperi. Dai dati ufficiali del Ministero, controllati ogni 30 minuti.</p>
+<ul class="griglia-link mesi">${voci}</ul>
+<p><a href="/scioperi/${e(slugMese(mesi.passato))}/">Il mese scorso: ${e(nomeMese(mesi.passato))}</a></p>
+${htmlIscrizioneBreve(ctx, 'italia', 'Tutti gli scioperi dei trasporti nel tuo calendario: compaiono da soli e si aggiornano se vengono revocati.')}`;
+  return pagina({
+    sito: ctx.sito, versione: ctx.versione, percorso: '/scioperi/', tipoPagina: 'elenco', corpo,
+    titolo: 'Scioperi dei trasporti mese per mese',
+    descrizione: `Scioperi di treni, aerei, bus e metro mese per mese: ${mesi.indicizzati.map(nomeMese).join(', ')}. Giorno per giorno, dai dati ufficiali del Ministero.`,
+    jsonLd: { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: briciole.map(([n, url], k) => ({ '@type': 'ListItem', position: k + 1, name: n, item: `${ctx.sito.urlBase}${url || '/scioperi/'}` })) },
   });
 }

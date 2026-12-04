@@ -513,6 +513,13 @@ details.altri[open] { color: var(--testo); }
 .griglia-link a { display: flex; align-items: center; justify-content: space-between; gap: .6rem; height: 100%; min-height: 52px; padding: .5rem .85rem .5rem 1rem; border: 1.5px solid var(--binario); border-radius: var(--raggio); background: var(--pagina); color: var(--testo); font-weight: 700; line-height: 1.2; text-decoration: none; }
 .griglia-link a:hover { border-color: var(--testo-2); background: var(--pannello); }
 .griglia-link .conta { font-weight: 700; color: var(--rischio); }
+/* Scioperi mese per mese: il riassunto in un riquadro, poi i giorni come titoli con le righe brevi sotto. */
+.mese-breve ul { margin: .3rem 0 .4rem; padding-left: 1.1rem; }
+.mese-breve li { margin: .35rem 0; }
+.mese-giorno { margin: 1.4rem 0 .5rem; font-size: 1.1rem; }
+.griglia-link.mesi a { flex-wrap: wrap; }
+.griglia-link.mesi .conta { flex-basis: 100%; font-size: .88rem; font-weight: 400; color: var(--testo-2); }
+.link-sotto-testo { margin: 1.4rem 0 .6rem; font-weight: 700; }
 
 /* Indice delle città: la casella per cercare, poi città e regioni in ordine alfabetico. */
 .cerca { gap: .35rem; max-width: 30rem; margin: 1.2rem 0 .2rem; }

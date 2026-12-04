@@ -48,6 +48,7 @@ function parolaLeggibile(p, primaDellaFrase) {
     const pulito = nucleo.replace(/[.'’]+$/, '');
     let risultato;
     if (/^\d/.test(nucleo) || /^[A-Z](\.[A-Z])+\.?$/.test(nucleo)) risultato = nucleo; // numeri, sigle puntate (B.U.)
+    else if (pre.endsWith('(') && post.startsWith(')') && /^[A-Z]{2}$/.test(nucleo)) risultato = nucleo; // sigla della provincia: (AL), (NA)
     else if (SIGLE.has(pulito)) risultato = nucleo;
     else if (/^[B-DF-HJ-NP-TV-XZ]{2,5}$/.test(pulito)) risultato = nucleo; // sigla senza vocali
     else {
@@ -70,7 +71,7 @@ export function leggibile(testo) {
   let t = String(testo ?? '').replace(/\s+/g, ' ').trim();
   if (!t) return '';
   if (/[a-zà-ÿ]/.test(t)) return t;
-  t = t.replace(/\bSOCC?\.?\s+/g, '').replace(/\bPERS\.\s*/g, 'PERSONALE ').replace(/\bAPT\b/g, 'AEROPORTO').replace(/\bOO\.\s?SS\.?/g, 'SINDACATI');
+  t = t.replace(/\bSOCC?(?:\.\s*|\s+)/g, '').replace(/\bPERS\.\s*/g, 'PERSONALE ').replace(/\bAPT\b/g, 'AEROPORTO').replace(/\bOO\.\s?SS\.?/g, 'SINDACATI');
   // Accento finale scritto con l'apostrofo (MODALITA' -> MODALITÀ, PERCHE' -> PERCHÉ); l'elisione (DELL'AEROPORTO) resta.
   t = t.replace(/CHE['’](?=$|[\s,.;:)])/g, 'CHÉ').replace(/([AEIOU])['’](?=$|[\s,.;:)])/g, (_, v) => ACCENTI[v]);
   const parole = t.split(' ');

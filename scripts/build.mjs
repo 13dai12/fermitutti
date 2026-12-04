@@ -26,6 +26,7 @@ import * as P from './lib/pagine.mjs';
 import { jsSenzaCommenti, cssSenzaCommenti } from './lib/compatta.mjs';
 import { improntaCommit, pagineDiZona } from './lib/indexnow.mjs';
 import { ultimaModificaZona, lastmodSitemap } from './lib/lastmod.mjs';
+import { mesiDelSito, scioperiDelMese, slugMese } from './lib/mesi.mjs';
 import { validaFranchigie } from '../src/js/viaggio.mjs';
 
 export { validaArchivio };
@@ -150,6 +151,12 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   for (const c of CITTA) scriviPagina(`/citta/${c.slug}/`, P.paginaCitta(ctx, c), { lastmod: lastmodZona(`/citta/${c.slug}/`) });
   for (const r of REGIONI) scriviPagina(`/regione/${r.slug}/`, P.paginaRegione(ctx, r), { lastmod: lastmodZona(`/regione/${r.slug}/`) });
   for (const st of settori) scriviPagina(`/settore/${st.slug}/`, P.paginaSettore(ctx, st), { lastmod: lastmodZona(`/settore/${st.slug}/`) });
+  // Scioperi mese per mese: il mese in corso e i successivi nella sitemap, il mese scorso solo raggiungibile (noindex).
+  const mesi = mesiDelSito(compatti, oggi);
+  const lastmodMese = (m) => scioperiDelMese(compatti, m).map((s) => modificati.get(s.id)).filter(Boolean).sort().pop() || stato.ultima_modifica_dati;
+  for (const m of mesi.indicizzati) scriviPagina(`/scioperi/${slugMese(m)}/`, P.paginaMese(ctx, m, mesi), { lastmod: lastmodMese(m) });
+  scriviPagina(`/scioperi/${slugMese(mesi.passato)}/`, P.paginaMese(ctx, mesi.passato, mesi), { sitemap: false });
+  scriviPagina('/scioperi/', P.paginaMesi(ctx, mesi), { lastmod: mesi.indicizzati.map(lastmodMese).filter(Boolean).sort().pop() });
   scriviPagina('/citta/', P.paginaElencoCitta(ctx));
   scriviPagina('/settore/', P.paginaElencoSettori(ctx));
   scriviPagina('/calendario/', P.paginaCalendario(ctx));
