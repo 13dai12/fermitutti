@@ -619,6 +619,18 @@ textarea.codice { width: 100%; min-height: 6rem; border: 2px solid var(--binario
 .tabella th { width: 40%; color: var(--testo-2); font-weight: 700; }
 .tabella thead th { width: auto; border-bottom: 2px solid var(--testo); }
 .tabella-scorre { overflow-x: auto; }
+/* Guide: le tabelle hanno colonne di testo normali (niente prima colonna larga) e citazioni in corpo minore. */
+.guida .tabella th { width: auto; }
+.guida .tabella td, .guida .tabella th { font-size: .95rem; }
+.citazioni li { margin: .5rem 0; }
+/* Sul telefono le tabelle delle guide diventano blocchi, una riga sotto l'altra: niente scorrimento di lato. */
+@media (max-width: 40rem) {
+  .tabella-pila thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tabella-scorre .tabella.tabella-pila, .tabella-pila tbody, .tabella-pila tr, .tabella-pila th, .tabella-pila td { display: block; width: auto; min-width: 0; }
+  .tabella-pila tr { padding: .6rem 0; border-bottom: 1px solid var(--binario); }
+  .tabella-pila th, .tabella-pila td { padding: .08rem 0; border: 0; }
+  .tabella-pila th { font-size: 1.02rem; color: var(--testo); }
+}
 .tabella-scorre .tabella { min-width: 36rem; font-size: .92rem; }
 
 /* Piè di pagina: grigio, tranquillo; la riga rossa del cartello lo apre. */

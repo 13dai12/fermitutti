@@ -63,7 +63,7 @@ function htmlBrevi(lista, oggi, giorno) {
 }
 
 /** Un gruppo di righe con lo stesso titolo nello stesso giorno: una riga che si apre sull'elenco (gruppiBrevi). */
-function htmlGruppoBrevi(g) {
+export function htmlGruppoBrevi(g) {
   return `<li class="breve gruppo-brevi"><details><summary><span class="gb-titolo">${e(g.titolo)}</span>${g.stato ? ` <span class="pill ${e(g.stato.classe)}">${e(g.stato.testo)}</span>` : ''} <span class="breve-dettagli">${e(g.sommario)}</span></summary><ul class="elenco-brevi">${g.voci.map(htmlVoceBreve).join('')}</ul></details></li>`;
 }
 
@@ -364,7 +364,7 @@ function htmlCittaPrincipali(citta) {
   return `<section class="principali" aria-labelledby="citta-titolo">
 <h2 id="citta-titolo">Città principali</h2>
 <ul class="griglia-link">${citta.map((c) => `<li><a href="/citta/${e(c.slug)}/">${e(c.nome)}</a></li>`).join('')}</ul>
-<ul class="link-sotto"><li><a href="/citta/">Tutte le città e le regioni</a></li><li><a href="/settore/">Scioperi per settore</a></li><li><a href="/scioperi/">Scioperi mese per mese</a></li></ul>
+<ul class="link-sotto"><li><a href="/citta/">Tutte le città e le regioni</a></li><li><a href="/settore/">Scioperi per settore</a></li><li><a href="/scioperi/">Scioperi mese per mese</a></li><li><a href="/guide/">Guide: fasce, feste, rimborsi</a></li></ul>
 </section>`;
 }
 
@@ -716,6 +716,8 @@ export function paginaSettore(ctx, st) {
     fasceHtml: htmlFasce(gruppi.filter((g) => g.voci.length), { titolo: 'Fasce garantite' }),
     feed: { nome: `settore-${st.slug}`, titolo: `Scioperi: ${st.nome.toLowerCase()}` },
     briciole: [['Home', '/'], ['Settori', '/settore/'], [st.nome, null]],
+    // La guida del settore, dove c'è: regole spiegate, rimborsi, periodi senza scioperi.
+    extra: GUIDA_DEL_SETTORE[st.slug] ? `<p class="link-sotto-testo"><a href="/guide/${e(GUIDA_DEL_SETTORE[st.slug][0])}/">${e(GUIDA_DEL_SETTORE[st.slug][1])}</a></p>` : '',
     giorniAvanti: GIORNI_SETTORE,
     dettaglio: GIORNI_ZONA,
     viaggio: MEZZO_DEL_SETTORE[st.slug] ? { mezzo: MEZZO_DEL_SETTORE[st.slug], luogo: '' } : null,
@@ -725,6 +727,13 @@ export function paginaSettore(ctx, st) {
     adesso: MEZZI_ADESSO_SETTORE[st.slug] ? { mezzi: MEZZI_ADESSO_SETTORE[st.slug] } : null,
   });
 }
+
+/** La guida di ogni settore (scripts/lib/guide.mjs): indirizzo e testo del link. */
+const GUIDA_DEL_SETTORE = {
+  treni: ['sciopero-treni', 'Guida: sciopero dei treni, cosa sapere'],
+  aerei: ['sciopero-aerei', 'Guida: sciopero degli aerei, cosa sapere'],
+  'bus-metro': ['sciopero-bus-metro', 'Guida: le fasce garantite di bus e metro città per città'],
+};
 
 /** I mezzi del riquadro «Adesso» nelle pagine dei settori (bus e metro no: cambiano da città a città). */
 const MEZZI_ADESSO_SETTORE = { treni: ['treno', 'treno-lunga'], aerei: ['aereo'], traghetti: ['nave'], taxi: ['taxi'], generale: ['treno', 'treno-lunga', 'aereo', 'nave', 'taxi'], 'piu-settori': ['treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] };

@@ -27,6 +27,7 @@ import { jsSenzaCommenti, cssSenzaCommenti } from './lib/compatta.mjs';
 import { improntaCommit, pagineDiZona } from './lib/indexnow.mjs';
 import { ultimaModificaZona, lastmodSitemap } from './lib/lastmod.mjs';
 import { mesiDelSito, scioperiDelMese, slugMese } from './lib/mesi.mjs';
+import { GUIDE, paginaGuida, paginaGuide } from './lib/guide.mjs';
 import { validaFranchigie } from '../src/js/viaggio.mjs';
 
 export { validaArchivio };
@@ -157,6 +158,9 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   for (const m of mesi.indicizzati) scriviPagina(`/scioperi/${slugMese(m)}/`, P.paginaMese(ctx, m, mesi), { lastmod: lastmodMese(m) });
   scriviPagina(`/scioperi/${slugMese(mesi.passato)}/`, P.paginaMese(ctx, mesi.passato, mesi), { sitemap: false });
   scriviPagina('/scioperi/', P.paginaMesi(ctx, mesi), { lastmod: mesi.indicizzati.map(lastmodMese).filter(Boolean).sort().pop() });
+  // Le guide: testi con le regole ufficiali e le parti che vengono dai dati (scripts/lib/guide.mjs).
+  scriviPagina('/guide/', paginaGuide(ctx));
+  for (const g of GUIDE) scriviPagina(`/guide/${g.slug}/`, paginaGuida(ctx, g));
   scriviPagina('/citta/', P.paginaElencoCitta(ctx));
   scriviPagina('/settore/', P.paginaElencoSettori(ctx));
   scriviPagina('/calendario/', P.paginaCalendario(ctx));

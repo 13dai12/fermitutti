@@ -443,6 +443,18 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
 - **Correzioni nate qui:** la sigla della provincia resta maiuscola («(AL)», non «(al)»), «SOCC.AUTOLINEE» diventa «Autolinee».
 - **Verificato:** 418 prove (nuove in `test/mesi.test.mjs`); per i motori cambiano solo le 5 pagine nuove e 5 descrizioni con le sigle; Chromium senza errori; titoli entro 65 caratteri, descrizioni entro 160.
 
+### Guide (4 dicembre 2026, notte)
+- **Perché:** il sito aveva pochissimo testo scritto apposta (rifiuto di AdSense, sezione Affiliazioni), e chi cerca «sciopero treni fasce garantite» o «scioperi Natale» vuole regole spiegate, non solo elenchi.
+- **Pagine** (`scripts/lib/guide.mjs`): `/guide/` e quattro guide, `scioperi-feste`, `sciopero-treni`, `sciopero-aerei`, `sciopero-bus-metro`. Collegate dal piè di pagina («Guide»), dalla home e dalle pagine dei settori treni, aerei, bus e metro.
+- **Regola:** solo fatti già verificati nel progetto, con il link alla fonte. Sono le fasce di `data/fasce_garanzia.json` con le citazioni, le franchigie di `data/franchigie.json`, le fonti dei rimborsi di `scripts/lib/rimborsi.mjs`, il punto 4.2.2.a delle regole ferroviarie e il preavviso della legge 146/1990. Rileggendo ho tolto o corretto alcune frasi:
+  - che i servizi negli aeroporti possano scioperare durante la franchigia: probabilmente rientrano nelle regole del settore aereo, quindi non è certo;
+  - Techno Sky tra i «controllori di volo»: ora è «assistenza al volo»;
+  - due deduzioni non scritte nelle fonti: «di solito la compagnia avvisa» e «tocca i voli che passano da lì».
+  Testi controllati il 4/12/2026 (`TESTI_CONTROLLATI_IL`): vanno ricontrollati quando cambiano le fonti, come le fasce.
+- **Parti che vengono dai dati e si aggiornano da sole:** i prossimi periodi senza scioperi dei 12 mesi successivi (`prossimeFranchigie`, Pasqua calcolata, estate diversa per treni e aerei); che cosa c'è in calendario nel prossimo periodo (per esempio le merci il 18 dicembre); i prossimi scioperi di ogni settore nei 60 giorni (`htmlProssimiDelSettore`); la tabella delle fasce di bus e metro città per città, con «non trovate» e il link agli avvisi dove manca la fonte, e mai fasce per ATM e TPER, i cui avvisi danno le ore di sciopero.
+- **Telefono:** le tabelle delle guide diventano blocchi sotto i 40rem (`.tabella-pila`); serve un selettore più forte di `.tabella-scorre .tabella`, che altrimenti impone la larghezza minima di 36rem e taglia il testo.
+- **Verificato:** 420 prove (nuove in `test/guide.test.mjs`); per i motori cambiano solo le 5 pagine nuove; Chromium senza errori; foto a 360 px e sul computer.
+
 ### Rimborsi: «Cosa ti spetta» (2 dicembre 2026)
 - **Pagina `/rimborsi/`** (nella sitemap, link nel piè di pagina, nelle pagine degli scioperi di treni e aerei e nell'esito «a rischio» del controllo del viaggio): regole per Frecce e Intercity, regionali Trenitalia, Italo, aerei, bus e metro, ognuna con il link alla fonte ufficiale letta il 2/12/2026. Il modulo «Prepara la richiesta» (`src/js/ui-rimborsi.mjs`) dice cosa chiedere e prepara il testo da copiare; tutto nel browser.
 - **Fonti verificate:** regolamento (UE) 2021/782, articoli 18, 19 (indennizzo 25% e 50%; paragrafo 10: gli scioperi del personale dell'impresa ferroviaria non rientrano nelle eccezioni; paragrafo 9: niente indennizzo se il ritardo era noto prima dell'acquisto) e 20; Trenitalia «I rimborsi» (rimborso integrale in caso di sciopero dalla dichiarazione fino alla partenza); condizioni del Regionale, punti 8.1 (domanda entro le 23:59 del giorno prima) e 8.7.1; regolamento (CE) 261/2004, articoli 5, 7, 8 e 9; Corte di giustizia, C-28/20 del 23/3/2021 (lo sciopero del personale del vettore non è una circostanza eccezionale).

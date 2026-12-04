@@ -148,6 +148,7 @@ ${p.corpo}
 <ul class="pie-link">
 <li><a href="/settore/">Scioperi per settore</a></li>
 <li><a href="/scioperi/">Scioperi per mese</a></li>
+<li><a href="/guide/">Guide</a></li>
 <li><a href="/rimborsi/">Rimborsi</a></li>
 <li><a href="/come-funziona/">Come funziona</a></li>
 <li><a href="/fonti/">Fonti dei dati</a></li>
