@@ -1,9 +1,9 @@
 {
  "versione": 1,
- "aggiornato_il": "2026-12-07T12:08:53.621Z",
+ "aggiornato_il": "2026-12-11T17:52:51.862Z",
  "fonte": {
   "url": "https://scioperi.mit.gov.it/mit2/public/scioperi/rss",
-  "aggiornato_al": "07/12/2026"
+  "aggiornato_al": "11/12/2026"
  },
  "scioperi": [
   {
@@ -882,6 +882,45 @@
    "storia": []
   },
   {
+   "id": "8686",
+   "inizio": "2026-12-12",
+   "fine": "2026-12-12",
+   "giorno_da": "2026-12-12",
+   "giorno_a": "2026-12-12",
+   "settore": "Trasporto pubblico locale",
+   "settore_slug": "bus-metro",
+   "rilevanza": "Territoriale",
+   "regione": "Liguria",
+   "provincia": "Genova",
+   "zona_tipo": "provincia",
+   "zona_nome": "Genova",
+   "modalita": "4 ORE: DALLE 11.00 ALLE 15.00",
+   "orario": {
+    "tipo": "orario",
+    "dalle": "11:00",
+    "alle": "15:00",
+    "giornoFine": "2026-12-12"
+   },
+   "coinvolti": [
+    "bus-metro"
+   ],
+   "esclusi": [],
+   "esclude_trasporti": false,
+   "sindacati": "RSA FILT-CGIL/FIT-CISL/UILT-UIL/FAISA-CISAL",
+   "categoria": "PERSONALE SOC. AMT DI GENOVA",
+   "note": "ART. 2, CO. 7 L. 146/90 E S.M.I.",
+   "proclamazione": "2026-12-11",
+   "ricezione": "2026-12-11",
+   "slug": "2026-12-12-bus-metro-genova-amt-genova",
+   "stato": "confermato",
+   "sequence": 0,
+   "visto_prima": "2026-12-11T17:52:51.862Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
+   "modificato_il": "2026-12-11T17:52:51.862Z",
+   "rimosso_il": null,
+   "storia": []
+  },
+  {
    "id": "8594",
    "inizio": "2026-12-14",
    "fine": "2026-12-14",
@@ -915,7 +954,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -954,7 +993,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:38:47.903Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-24T09:38:47.903Z",
    "rimosso_il": null,
    "storia": []
@@ -979,19 +1018,25 @@
    ],
    "esclusi": [],
    "esclude_trasporti": false,
-   "sindacati": "NON COMUNICATE",
+   "sindacati": "OSR FILT-CGIL",
    "categoria": "PERSONALE SOC. MNS TRASPORTI OPERANTE PRESSO LA SEDE OPERATIVA GLS ITALY DI PRATOSARDO (NU)",
    "note": "",
    "proclamazione": "2026-12-02",
    "ricezione": "2026-12-02",
    "slug": "2026-12-14-merci-sardegna-mns-trasporti",
    "stato": "confermato",
-   "sequence": 0,
+   "sequence": 1,
    "visto_prima": "2026-12-02T13:08:53.316Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
-   "modificato_il": "2026-12-02T13:08:53.316Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
+   "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
-   "storia": []
+   "storia": [
+    {
+     "quando": "2026-12-11T17:52:51.862Z",
+     "tipo": "modificato",
+     "testo": "Aggiornati dal Ministero: sindacati."
+    }
+   ]
   },
   {
    "id": "8645",
@@ -1027,7 +1072,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-13T09:38:39.858Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-13T09:38:39.858Z",
    "rimosso_il": null,
    "storia": []
@@ -1066,7 +1111,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-16T10:37:39.919Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-16T10:37:39.919Z",
    "rimosso_il": null,
    "storia": []
@@ -1236,7 +1281,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-03T13:07:53.770Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-12-03T13:07:53.770Z",
    "rimosso_il": null,
    "storia": []
@@ -1275,7 +1320,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-03T13:07:53.770Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-12-03T13:07:53.770Z",
    "rimosso_il": null,
    "storia": []
@@ -1314,7 +1359,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -1353,7 +1398,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T08:37:48.242Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-24T08:37:48.242Z",
    "rimosso_il": null,
    "storia": []
@@ -1392,7 +1437,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T08:37:48.242Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-24T08:37:48.242Z",
    "rimosso_il": null,
    "storia": []
@@ -1431,7 +1476,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-07T08:07:53.304Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-12-07T08:07:53.304Z",
    "rimosso_il": null,
    "storia": []
@@ -1470,7 +1515,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -1509,7 +1554,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:08:38.159Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-24T09:08:38.159Z",
    "rimosso_il": null,
    "storia": []
@@ -1543,7 +1588,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T16:38:48.269Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-24T16:38:48.269Z",
    "rimosso_il": null,
    "storia": []
@@ -1577,7 +1622,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-30T10:07:47.946Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-30T10:07:47.946Z",
    "rimosso_il": null,
    "storia": [],
@@ -1618,7 +1663,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-07T07:37:53.219Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-12-07T07:37:53.219Z",
    "rimosso_il": null,
    "storia": []
@@ -1652,7 +1697,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-07T09:07:53.728Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-12-07T09:07:53.728Z",
    "rimosso_il": null,
    "storia": []
@@ -1723,13 +1768,19 @@
    "proclamazione": "2026-11-21",
    "ricezione": "2026-11-21",
    "slug": "2026-12-17-servizi-ferroviari-nazionale-gam-ps-2",
-   "stato": "confermato",
-   "sequence": 0,
+   "stato": "revocato",
+   "sequence": 1,
    "visto_prima": "2026-11-23T09:07:47.908Z",
    "visto_ultimo": "2026-12-07T12:08:53.621Z",
-   "modificato_il": "2026-11-23T09:07:47.908Z",
-   "rimosso_il": null,
-   "storia": []
+   "modificato_il": "2026-12-11T17:52:51.862Z",
+   "rimosso_il": "2026-12-11T17:52:51.862Z",
+   "storia": [
+    {
+     "quando": "2026-12-11T17:52:51.862Z",
+     "tipo": "revocato",
+     "testo": "Non è più presente nel calendario ufficiale del Ministero."
+    }
+   ]
   },
   {
    "id": "8648",
@@ -1765,7 +1816,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-18T12:07:48.015Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-18T12:07:48.015Z",
    "rimosso_il": null,
    "storia": []
@@ -1804,12 +1855,90 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-23T17:08:07.019Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-23T17:08:07.019Z",
    "rimosso_il": null,
    "storia": [],
    "differito_da": "2026-11-30-merci-napoli-vincenzo-miele",
    "inizio_precedente": "2026-11-30"
+  },
+  {
+   "id": "8681",
+   "inizio": "2027-01-08",
+   "fine": "2027-01-08",
+   "giorno_da": "2027-01-08",
+   "giorno_a": "2027-01-08",
+   "settore": "Trasporto pubblico locale",
+   "settore_slug": "bus-metro",
+   "rilevanza": "Locale",
+   "regione": "Toscana",
+   "provincia": "Firenze",
+   "zona_tipo": "provincia",
+   "zona_nome": "Firenze",
+   "modalita": "24 ORE",
+   "orario": {
+    "tipo": "giornata",
+    "dalle": null,
+    "alle": null,
+    "giornoFine": "2027-01-08"
+   },
+   "coinvolti": [
+    "bus-metro"
+   ],
+   "esclusi": [],
+   "esclude_trasporti": false,
+   "sindacati": "OSP COBAS LAVORO PRIVATO",
+   "categoria": "PERSONALE SOC. GEST SERVIZIO TRANVIA DI FIRENZE",
+   "note": "",
+   "proclamazione": "2026-12-07",
+   "ricezione": "2026-12-08",
+   "slug": "2027-01-08-bus-metro-firenze-gest-tranvia",
+   "stato": "confermato",
+   "sequence": 0,
+   "visto_prima": "2026-12-11T17:52:51.862Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
+   "modificato_il": "2026-12-11T17:52:51.862Z",
+   "rimosso_il": null,
+   "storia": []
+  },
+  {
+   "id": "8685",
+   "inizio": "2027-01-09",
+   "fine": "2027-01-09",
+   "giorno_da": "2027-01-09",
+   "giorno_a": "2027-01-09",
+   "settore": "Trasporto merci",
+   "settore_slug": "merci",
+   "rilevanza": "Nazionale",
+   "regione": "Italia",
+   "provincia": null,
+   "zona_tipo": "nazionale",
+   "zona_nome": "Italia",
+   "modalita": "2 ORE: DALLE 02.01 ALLE 04.00",
+   "orario": {
+    "tipo": "orario",
+    "dalle": "02:01",
+    "alle": "04:00",
+    "giornoFine": "2027-01-09"
+   },
+   "coinvolti": [
+    "merci"
+   ],
+   "esclusi": [],
+   "esclude_trasporti": false,
+   "sindacati": "FIT-CISL/ORSA FERROVIE",
+   "categoria": "PERSONALE SOC. ALTMANN RAIL TRACTION",
+   "note": "",
+   "proclamazione": "2026-12-11",
+   "ricezione": "2026-12-11",
+   "slug": "2027-01-09-merci-nazionale-altmann-rail",
+   "stato": "confermato",
+   "sequence": 0,
+   "visto_prima": "2026-12-11T17:52:51.862Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
+   "modificato_il": "2026-12-11T17:52:51.862Z",
+   "rimosso_il": null,
+   "storia": []
   },
   {
    "id": "8670",
@@ -1845,7 +1974,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T09:38:53.303Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-12-01T09:38:53.303Z",
    "rimosso_il": null,
    "storia": []
@@ -1884,7 +2013,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T09:38:53.303Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-12-01T09:38:53.303Z",
    "rimosso_il": null,
    "storia": []
@@ -1923,7 +2052,7 @@
    "stato": "confermato",
    "sequence": 1,
    "visto_prima": "2026-11-24T14:37:47.924Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-24T15:07:48.349Z",
    "rimosso_il": null,
    "storia": [
@@ -1963,7 +2092,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T10:07:53.281Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-12-01T10:07:53.281Z",
    "rimosso_il": null,
    "storia": []
@@ -2002,7 +2131,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-27T08:38:47.986Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-27T08:38:47.986Z",
    "rimosso_il": null,
    "storia": []
@@ -2041,7 +2170,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-27T08:38:47.986Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-27T08:38:47.986Z",
    "rimosso_il": null,
    "storia": []
@@ -2080,7 +2209,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-12T14:38:39.885Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-12T14:38:39.885Z",
    "rimosso_il": null,
    "storia": []
@@ -2119,7 +2248,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2158,7 +2287,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2197,7 +2326,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2236,7 +2365,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2275,7 +2404,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2314,7 +2443,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2353,7 +2482,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-02T13:23:31.617Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-12-02T13:23:31.617Z",
    "rimosso_il": null,
    "storia": []
@@ -2392,7 +2521,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:08:38.159Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-24T09:08:38.159Z",
    "rimosso_il": null,
    "storia": []
@@ -2431,8 +2560,83 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:08:38.159Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-24T09:08:38.159Z",
+   "rimosso_il": null,
+   "storia": []
+  },
+  {
+   "id": "8683",
+   "inizio": "2027-01-20",
+   "fine": "2027-01-20",
+   "giorno_da": "2027-01-20",
+   "giorno_a": "2027-01-20",
+   "settore": "Ferroviario",
+   "settore_slug": "treni",
+   "rilevanza": "Regionale",
+   "regione": "Liguria",
+   "provincia": null,
+   "zona_tipo": "regione",
+   "zona_nome": "Liguria",
+   "modalita": "8 ORE: DALLE 09.01 ALLE 17.00",
+   "orario": {
+    "tipo": "orario",
+    "dalle": "09:01",
+    "alle": "17:00",
+    "giornoFine": "2027-01-20"
+   },
+   "coinvolti": [
+    "treni"
+   ],
+   "esclusi": [],
+   "esclude_trasporti": false,
+   "sindacati": "OSR FILT-CGIL/FIT-CISL/UILT-UIL/UGL/FAST/ORSA FERROVIE",
+   "categoria": "PERSONALE SOC. FS SECURITY LIGURIA",
+   "note": "",
+   "proclamazione": "2026-12-10",
+   "ricezione": "2026-12-10",
+   "slug": "2027-01-20-treni-liguria-fs-security",
+   "stato": "confermato",
+   "sequence": 0,
+   "visto_prima": "2026-12-11T17:52:51.862Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
+   "modificato_il": "2026-12-11T17:52:51.862Z",
+   "rimosso_il": null,
+   "storia": []
+  },
+  {
+   "id": "8682",
+   "inizio": "2027-01-21",
+   "fine": "2027-01-22",
+   "giorno_da": "2027-01-21",
+   "giorno_a": "2027-01-22",
+   "settore": "Plurisettoriale",
+   "settore_slug": "piu-settori",
+   "rilevanza": "Nazionale",
+   "regione": "Italia",
+   "provincia": null,
+   "zona_tipo": "nazionale",
+   "zona_nome": "Italia",
+   "modalita": "SETTORE FERROVIARIO, TRASPORTO MERCI SU ROTAIA 24 ORE: DALLE 21.00 DEL 21/1 ALLE 20.59 DEL 22/1; *TPL: INTERA PRESTAZIONE DEL 22/1",
+   "orario": null,
+   "coinvolti": [
+    "treni",
+    "bus-metro",
+    "merci"
+   ],
+   "esclusi": [],
+   "esclude_trasporti": false,
+   "sindacati": "CUB TRASPORTI/SGB FERROVIE",
+   "categoria": "PERSONALE IMPRESE CHE SVOLGONO ATTIVITA' FERROVIARIA",
+   "note": "*PER TPL SOCC. FER. SUD EST, GTT, SAD, TRENTINO TRASP., FER. UDINE C., SIST. TERRITORIALI, TFT, FERROTRAMVIARIA, FER.ADR. SANGRITANA-TUA, EAV, FER. GARGANO, FER. CALABRIA",
+   "proclamazione": "2026-12-09",
+   "ricezione": "2026-12-09",
+   "slug": "2027-01-21-piu-settori-nazionale-cub",
+   "stato": "confermato",
+   "sequence": 0,
+   "visto_prima": "2026-12-11T17:52:51.862Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
+   "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
   },
@@ -2470,7 +2674,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-07T12:08:53.621Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-12-07T12:08:53.621Z",
    "rimosso_il": null,
    "storia": []
@@ -2507,7 +2711,7 @@
    "stato": "confermato",
    "sequence": 1,
    "visto_prima": "2026-11-23T14:38:47.985Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-23T15:38:48.295Z",
    "rimosso_il": null,
    "storia": [
@@ -2677,8 +2881,47 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-27T18:07:47.954Z",
-   "visto_ultimo": "2026-12-07T12:08:53.621Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
    "modificato_il": "2026-11-27T18:07:47.954Z",
+   "rimosso_il": null,
+   "storia": []
+  },
+  {
+   "id": "8684",
+   "inizio": "2027-02-12",
+   "fine": "2027-02-12",
+   "giorno_da": "2027-02-12",
+   "giorno_a": "2027-02-12",
+   "settore": "Trasporto pubblico locale",
+   "settore_slug": "bus-metro",
+   "rilevanza": "Locale",
+   "regione": "Campania",
+   "provincia": "Napoli",
+   "zona_tipo": "provincia",
+   "zona_nome": "Napoli",
+   "modalita": "4 ORE: DALLE 19.30 ALLE 23.30",
+   "orario": {
+    "tipo": "orario",
+    "dalle": "19:30",
+    "alle": "23:30",
+    "giornoFine": "2027-02-12"
+   },
+   "coinvolti": [
+    "bus-metro"
+   ],
+   "esclusi": [],
+   "esclude_trasporti": false,
+   "sindacati": "OSR FILT-CGIL/UILT-UIL/UGL-FNA",
+   "categoria": "PERSONALE DIVISIONE TRASPORTO FERROVIARIO SOC. EAV DI NAPOLI",
+   "note": "",
+   "proclamazione": "2026-12-10",
+   "ricezione": "2026-12-10",
+   "slug": "2027-02-12-bus-metro-napoli-divisione-trasporto",
+   "stato": "confermato",
+   "sequence": 0,
+   "visto_prima": "2026-12-11T17:52:51.862Z",
+   "visto_ultimo": "2026-12-11T17:52:51.862Z",
+   "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
   }
