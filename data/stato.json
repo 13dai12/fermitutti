@@ -1,11 +1,11 @@
 {
  "ultima_verifica_riuscita": "2026-12-15T05:08:51.091Z",
- "ultimo_tentativo": "2026-12-15T22:07:51.162Z",
+ "ultimo_tentativo": "2026-12-15T23:07:51.039Z",
  "ultima_modifica_dati": "2026-12-14T23:07:50.995Z",
- "ultima_pubblicazione": "2026-12-15T22:07:51.162Z",
+ "ultima_pubblicazione": "2026-12-15T23:07:51.039Z",
  "fonte_guasta_dal": "2026-12-15T09:37:51.145Z",
  "ultimo_errore": {
-  "quando": "2026-12-15T22:07:51.162Z",
+  "quando": "2026-12-15T23:07:51.039Z",
   "messaggio": "fonte non raggiungibile: HTTP 404"
  },
  "fonte_aggiornata_al": "15/12/2026",
