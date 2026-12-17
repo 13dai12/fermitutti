@@ -16,9 +16,9 @@ export function validaArchivio(archivio) {
   if (!archivio || !Array.isArray(archivio.scioperi)) throw new Error('data/scioperi.json: manca l\'elenco "scioperi"');
   const slug = new Set(), id = new Set();
   for (const s of archivio.scioperi) {
-    const dove = `sciopero ${/^\d{1,9}$/.test(String(s?.id)) ? s.id : '(codice non valido)'}`;
+    const dove = `sciopero ${/^c?\d{1,9}$/.test(String(s?.id)) ? s.id : '(codice non valido)'}`;
     if (!s || typeof s !== 'object') { errori.push('voce non valida'); continue; }
-    if (!/^\d{1,9}$/.test(String(s.id))) errori.push(`${dove}: id non valido`);
+    if (!/^c?\d{1,9}$/.test(String(s.id))) errori.push(`${dove}: id non valido`);
     if (id.has(s.id)) errori.push(`${dove}: id duplicato`);
     id.add(s.id);
     if (typeof s.slug !== 'string' || !RE_SLUG.test(s.slug) || s.slug.length > 120) errori.push(`${dove}: slug non valido`);

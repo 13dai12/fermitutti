@@ -4,7 +4,7 @@ import { elencoSettori, infoSettore } from './normalizza.mjs';
 import { REGIONI, CITTA } from './luoghi.mjs';
 import { fasceInUnaRiga } from './fasce.mjs';
 import { dataLunga, dataMedia } from './date.mjs';
-import { STATI, statoMostrato } from '../../src/js/schede.mjs';
+import { STATI, statoMostrato, spiegazioneStato } from '../../src/js/schede.mjs';
 import { rappresentanti } from '../../src/js/elenchi.mjs';
 
 export function creaContesto({ archivio, stato = {}, oggi, sito, aff, versione }) {
@@ -30,16 +30,15 @@ export function testiEvento(ctx, s) {
   const c = ctx.compattiPerId.get(s.id);
   const nuovo = s.differito_a ? ctx.perSlug.get(s.differito_a) : null;
   let avviso = null;
-  if (s.stato === 'revocato') avviso = STATI.revocato.spiegazione;
-  else if (s.stato === 'rimosso') avviso = STATI.rimosso.spiegazione;
+  if (s.stato === 'revocato' || s.stato === 'rimosso') avviso = spiegazioneStato(s, s.stato);
   else if (nuovo) avviso = `sciopero rinviato a ${dataLunga(nuovo.inizio)}: ${sito.urlBase}/sciopero/${nuovo.slug}/`;
   else if (s.stato === 'differito' && s.inizio_precedente) avviso = `sciopero rinviato: prima era previsto per ${dataLunga(s.inizio_precedente)}.`;
-  if (s.esclude_trasporti) avviso = 'secondo il Ministero questo sciopero generale esclude il settore dei trasporti.';
+  if (s.esclude_trasporti) avviso = `secondo ${s.fonte === 'cgsse' ? 'la Commissione di garanzia' : 'il Ministero'} questo sciopero generale esclude il settore dei trasporti.`;
   if (c.nota_anticipo && !avviso) avviso = c.nota_anticipo.replace(/^Attenzione: /, '');
   return {
     titolo: titoloScheda(s), chi: leggibile(s.categoria), orari: orarioTesto(s) || leggibile(s.modalita), settore: infoSettore(s.settore).nome,
     luogo: luogoTesto(s), fasce: fasceInUnaRiga(s), note: s.note ? leggibile(s.note) : null, sindacati: s.sindacati,
-    url: `${sito.urlBase}/sciopero/${s.slug}/`, dominio: sito.dominio, avviso,
+    url: `${sito.urlBase}/sciopero/${s.slug}/`, dominio: sito.dominio, avviso, daCommissione: s.fonte === 'cgsse',
   };
 }
 

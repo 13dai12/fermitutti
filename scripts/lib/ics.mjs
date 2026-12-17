@@ -78,12 +78,15 @@ export function evento(s, t) {
   d.push(`Settore: ${t.settore}`);
   d.push(`Orari: ${t.orari || 'non comunicati'}`);
   if (t.fasce) d.push(`Fasce garantite: ${t.fasce}`);
-  if (t.note) d.push(`Note del Ministero: ${t.note}`);
+  if (t.note) d.push(`${t.daCommissione ? 'Note della Commissione di garanzia' : 'Note del Ministero'}: ${t.note}`);
   if (t.sindacati) d.push(`Sindacati: ${t.sindacati}`);
   d.push('', `Dettagli e aggiornamenti: ${t.url}`, `Avvisa anche i colleghi: ${t.url}`, '',
-    'Fonte: calendario ufficiale degli scioperi del Ministero delle Infrastrutture e dei Trasporti. Le informazioni possono cambiare: controlla il sito il giorno prima.');
+    `Fonte: ${t.daCommissione ? 'calendario degli scioperi della Commissione di garanzia sciopero' : 'calendario ufficiale degli scioperi del Ministero delle Infrastrutture e dei Trasporti'}. Le informazioni possono cambiare: controlla il sito il giorno prima.`);
   const righe = ['BEGIN:VEVENT'];
-  righe.push(riga('UID', `mit-${s.id}@${t.dominio}`));
+  // Uno sciopero preso dalla Commissione e poi ritrovato nel feed del Ministero tiene il suo primo UID (ics_uid):
+  // così nei calendari resta lo stesso evento.
+  const uid = /^mit-c\d{1,9}$/.test(String(s.ics_uid ?? '')) ? s.ics_uid : `mit-${s.id}`;
+  righe.push(riga('UID', `${uid}@${t.dominio}`));
   righe.push(riga('DTSTAMP', istanteIcs(s.modificato_il)));
   righe.push(riga('SEQUENCE', String(s.sequence)));
   righe.push(riga('STATUS', annullato ? 'CANCELLED' : 'CONFIRMED'));

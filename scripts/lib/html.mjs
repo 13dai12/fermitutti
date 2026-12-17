@@ -144,7 +144,7 @@ ${navigazione(p.percorso)}
 ${p.corpo}
 </main>
 <footer class="pie">
-<p><strong>${e(sito.nome)}</strong> è un sito indipendente, non del Ministero né della Commissione di garanzia scioperi. Riprende i dati pubblici del <a href="https://scioperi.mit.gov.it/mit2/public/scioperi" rel="noopener">calendario degli scioperi del Ministero delle Infrastrutture e dei Trasporti</a>, che possono cambiare: prima di partire verifica sempre con la tua azienda di trasporto.</p>
+<p><strong>${e(sito.nome)}</strong> è un sito indipendente, non del Ministero né della Commissione di garanzia scioperi. Riprende i dati pubblici del <a href="https://scioperi.mit.gov.it/mit2/public/scioperi" rel="noopener">calendario degli scioperi del Ministero delle Infrastrutture e dei Trasporti</a> e, quando quello non risponde, del <a href="https://cgsse.it/calendario-scioperi" rel="noopener">calendario della Commissione di garanzia</a>. I dati possono cambiare: prima di partire verifica sempre con la tua azienda di trasporto.</p>
 <ul class="pie-link">
 <li><a href="/settore/">Scioperi per settore</a></li>
 <li><a href="/scioperi/">Scioperi per mese</a></li>

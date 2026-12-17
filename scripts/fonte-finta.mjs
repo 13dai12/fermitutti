@@ -3,6 +3,8 @@
 // Uso: node scripts/fonte-finta.mjs [porta]   poi FONTE_URL=http://127.0.0.1:PORTA/rss?scenario=NOME
 // Scenari: ok, vuoto, html, errore500, lentissimo, campi-mancanti, date-rotte, script, script-titolo, crlf, unicode, doctype,
 // redirect (verso un altro sito), enorme, meta (solo un terzo degli scioperi). La pagina HTML con le note è su /pagina.
+// Su /calendario-scioperi c'è anche una finta Commissione di garanzia (fonte di riserva): elenco con i filtri e i dettagli,
+// con lo stesso HTML delle pagine vere (cgsse.it, 18 dicembre 2026). I dati si cambiano da fuori con l'oggetto "riserva".
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 
@@ -24,6 +26,11 @@ export function feedPerScenario(scenario) {
     case 'doctype': return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace('<rss', '<!DOCTYPE rss [<!ENTITY x "y">]><rss') };
     case 'redirect': return { stato: 302, tipo: 'text/plain', corpo: '', location: 'https://example.com/rss' };
     case 'enorme': return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace('PERSONALE SOC. ANM DI NAPOLI', 'X'.repeat(20000)) };
+    case 'con-genova': {
+      // Il Ministero torna e pubblica anche lo sciopero AMT di Genova che nel frattempo era arrivato dalla Commissione.
+      const item = `<item><title>Data inizio: 15/11/2026 - Settore: Trasporto pubblico locale - Rilevanza: Locale - Regione: Liguria - Provincia: Genova</title><link>http://scioperi.mit.gov.it</link><description><![CDATA[Modalità: 4 ORE: DALLE 11.30 ALLE 15.30<br/>Data inizio: 15/11/2026<br/>Data fine: 15/11/2026<br/>Settore: Trasporto pubblico locale<br/>Rilevanza: Locale<br/>Regione: Liguria<br/>Provincia: Genova<br/>Sindacati: UGL AUTOFERROTRANVIERI<br/>Categoria interessata: PERSONALE SOC. AMT DI GENOVA<br/>Data proclamazione: 02/11/2026<br/>Data ricezione: 02/11/2026<br/>]]></description><guid>http://scioperi.mit.gov.it/8700</guid></item>`;
+      return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace('<item>', `${item}<item>`) };
+    }
     case 'meta': {
       const items = feedOk.match(/<item>[\s\S]*?<\/item>/g);
       const tenuti = items.slice(0, Math.floor(items.length / 3));
@@ -33,10 +40,87 @@ export function feedPerScenario(scenario) {
   }
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Finta Commissione di garanzia. Ogni riga: { nodo, da, a, settore, azienda, sindacato, ambito, modalita, stato,
+// rilevanza, proclamazione, note }. Le date sono AAAA-MM-GG. Settori finti: un numero per ogni nome (per i filtri).
+const SETTORI_FINTI = { 108: 'Trasporto aereo', 110: 'Trasporto ferroviario', 114: 'Trasporto pubblico locale', 372: 'Trasporto marittimo', 118: 'Trasporto merci su rotaia', 112: 'Trasporto merci su gomma', 122: 'Taxi', 124: 'Elicotteri', 126: 'Noleggio con conducente', 128: 'Appalti ferroviari' };
+const it = (iso) => iso.split('-').reverse().join('-');
+const itBarre = (iso) => iso.split('-').reverse().join('/');
+const dataElenco = (r) => (r.da === r.a ? it(r.da) : `Dal ${it(r.da)} al ${it(r.a)}`);
+const cella = (colonna, etichetta, valore) => `    <div class="meta-search views-field col views-field-x" headers="${colonna}" data-label="">
+      <div class="d-block d-md-none label-sciopero">${etichetta}</div>
+      ${valore}
+    </div>`;
+function rigaHtml(r) {
+  return `<li class="table-row views-row">
+  <div class="a-row-settore">
+${cella('view-field-data-inizio-table-column', 'Data', dataElenco(r))}
+${cella('view-nothing-2-table-column', 'Settore', r.settore)}
+${cella('view-nothing-table-column', 'Azienda', r.azienda)}
+${cella('view-nothing-5-table-column', 'Sindacato', r.sindacato)}
+${cella('view-nothing-1-table-column', 'Ambito geografico', r.ambito || '')}
+${cella('view-field-dettagli-table-column', 'Modalità', `<p>${r.modalita}</p>`)}
+    <div headers="view-nothing-4-table-column" class="views-field col views-field-nothing-4" data-label="">
+      <div class="d-block d-md-none label-sciopero">Dettagli</div>
+      <div><a role="button" href="/calendario-scioperi/dettaglio-sciopero/${r.nodo}" class="text-decoration-none a-icon-link" aria-label="vedi il dettaglio"><img src="/x.svg" alt=""></a></div>
+    </div>
+  </div>
+</li>`;
+}
+function elencoHtml(righe, piuPagine) {
+  const corpo = righe.length ? righe.map(rigaHtml).join('\n') : '<li class="table-row views-row"><div class="a-row-settore"><div colspan="7" class="views-empty" data-label="">La ricerca non ha prodotto risultati</div></div></li>';
+  return `<!DOCTYPE html><html lang="it"><body><main><ul class="responsive-table">
+<li class="table-header"><div id="view-field-data-inizio-table-column">Data</div><div id="view-nothing-2-table-column">Settore</div><div id="view-nothing-table-column">Azienda</div><div id="view-nothing-5-table-column">Sindacato</div><div id="view-nothing-1-table-column">Ambito geografico</div><div id="view-field-dettagli-table-column">Modalità</div><div id="view-nothing-4-table-column">Dettagli</div></li>
+${corpo}
+</ul>
+<!-- Pager -->${piuPagine ? '<nav class="pagination-wrapper"><ul class="pagination"><li><a href="?data_inizio=x&amp;page=1">2</a></li></ul></nav>' : ''}<!-- END Pager -->
+</main></body></html>`;
+}
+const campo = (nome, etichetta, valore) => `<div class="views-field views-field-${nome}"><span class="views-label views-label-${nome}">${etichetta}</span><div class="field-content">${valore}</div></div>`;
+function dettaglioHtml(r) {
+  const stato = r.stato === 'revocato'
+    ? `<span id="data--revoca--sciopero" class="text-danger" data-stato="revocato" data-revoca="10/11/2026">Revocato in data 10/11/2026</span>`
+    : 'Attivo';
+  const sindacati = r.sindacato.split(', ').map((n) => `<div class="layout layout--onecol"><div class="layout__region layout__region--content"><div class="field field--name-field-sindacato-sciopero field--type-entity-reference field--label-hidden">${n}</div></div></div>`).join('<span class="mb-1"></span>');
+  return `<!DOCTYPE html><html lang="it"><body><main><section class="block section p-4 it-page-section" id="dettaglio-section">
+<div class="row-as-table views-row">${campo('field-data-inizio', 'Data sciopero', r.da === r.a ? itBarre(r.da) : `Dal ${itBarre(r.da)} al ${itBarre(r.a)}`)}${campo('field-data-proclamazione', 'Data proclamazione', r.proclamazione ? itBarre(r.proclamazione) : '')}${campo('field-data-di-revoca', 'Stato sciopero', stato)}${campo('field-sciopero-generale', 'Sciopero generale', '')}${campo('field-settore', 'Settore', r.settore)}${campo('field-azienda', 'Azienda', r.azienda)}<div class="views-field views-field-field-sindacati-pro sindacati-sciopero"><span class="views-label views-label-field-sindacati-pro">Sindacato proclamante</span><div class="field-content sindacati-proclamanti">${sindacati}</div></div>${campo('field-sindacati-aderenti', 'Sindacato aderente', '')}<div class="views-field views-field-nothing"><span class="views-label views-label-nothing">Ambito geografico</span><span class="field-content">${r.ambito || ''}</span></div>${campo('field-rilevanza', 'Rilevanza', r.rilevanza || '')}${campo('field-dettagli', 'Modalità', r.modalita)}${campo('field-ore', 'Ore sciopero', '')}${campo('body', 'Note', r.note || '')}</div>
+</section>
+<section class="block section p-4 it-page-section" id="intervento-section"></section></main></body></html>`;
+}
+
+/** Risposta della finta Commissione: elenco filtrato (al massimo 15 righe, come il sito vero) o dettaglio. */
+export function rispostaRiserva(riserva, url) {
+  riserva.richieste.push(url.pathname + url.search);
+  if (riserva.guasta) return { stato: 500, tipo: 'text/html', corpo: 'Errore' };
+  const det = /^\/calendario-scioperi\/dettaglio-sciopero\/(\d+)$/.exec(url.pathname);
+  if (det) {
+    const r = riserva.righe.find((x) => String(x.nodo) === det[1]);
+    return r ? { stato: 200, tipo: 'text/html; charset=UTF-8', corpo: dettaglioHtml(r) } : { stato: 404, tipo: 'text/html', corpo: 'Non trovato' };
+  }
+  if (url.pathname !== '/calendario-scioperi') return { stato: 404, tipo: 'text/html', corpo: 'Non trovato' };
+  if (riserva.senzaTabella) return { stato: 200, tipo: 'text/html', corpo: '<!DOCTYPE html><html><body><h1>Manutenzione</h1></body></html>' };
+  const q = url.searchParams;
+  const da = q.get('data_inizio'), a = q.get('data_fine');
+  const settori = q.getAll('settore[]').map((n) => SETTORI_FINTI[n]).filter(Boolean);
+  const generale = q.get('generale') === '1', revocati = q.get('revocato') === '1';
+  const righe = riserva.righe.filter((r) => r.da >= da && r.da <= a)
+    .filter((r) => (generale ? /^Generale/.test(r.settore) : (!/^Generale/.test(r.settore) && r.settore.split(', ').some((x) => settori.includes(x)))))
+    .filter((r) => (revocati ? r.stato === 'revocato' : true))
+    .sort((x, y) => y.da.localeCompare(x.da));
+  return { stato: 200, tipo: 'text/html; charset=UTF-8', corpo: elencoHtml(righe.slice(0, 15), righe.length > 15) };
+}
+
 export function avviaFonteFinta(porta = 0) {
   return new Promise((risolvi) => {
+    const riserva = { righe: [], guasta: false, senzaTabella: false, richieste: [] };
     const server = createServer((req, res) => {
       const url = new URL(req.url, 'http://127.0.0.1');
+      if (url.pathname.startsWith('/calendario-scioperi')) {
+        const { stato, tipo, corpo } = rispostaRiserva(riserva, url);
+        res.writeHead(stato, { 'content-type': tipo });
+        res.end(corpo);
+        return;
+      }
       const scenario = url.searchParams.get('scenario') || 'ok';
       if (url.pathname === '/pagina') {
         res.writeHead(200, { 'content-type': 'text/html; charset=UTF-8' });
@@ -48,7 +132,7 @@ export function avviaFonteFinta(porta = 0) {
       res.writeHead(stato, location ? { 'content-type': tipo, location } : { 'content-type': tipo });
       res.end(corpo);
     });
-    server.listen(porta, '127.0.0.1', () => risolvi({ server, porta: server.address().port, url: `http://127.0.0.1:${server.address().port}` }));
+    server.listen(porta, '127.0.0.1', () => risolvi({ server, riserva, porta: server.address().port, url: `http://127.0.0.1:${server.address().port}` }));
   });
 }
 

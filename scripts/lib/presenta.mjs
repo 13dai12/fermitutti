@@ -105,6 +105,8 @@ function cittaDi(s) {
  */
 export function comuneDi(s) {
   if (s.zona_tipo === 'nazionale' || s.zona_tipo === 'regione') return null;
+  // La Commissione di garanzia scrive il comune nell'«ambito geografico»: lo si conserva nel campo comune.
+  if (s.fonte === 'cgsse') return s.comune && chiaveLuogo(s.comune) !== chiaveLuogo(cittaDi(s)) ? leggibile(s.comune) : null;
   const m = /\bDI ([A-ZÀ-Ý][A-ZÀ-Ý' ]{1,40}?) \(([A-Z]{2})\)$/.exec(String(s.categoria ?? '').toUpperCase().replace(/\s+/g, ' ').trim());
   if (!m || chiaveLuogo(m[1]) === chiaveLuogo(cittaDi(s))) return null;
   return leggibile(m[1]);
@@ -116,6 +118,8 @@ export function comuneDi(s) {
  */
 export function aziendaDi(s) {
   const t = String(s.categoria ?? '').toUpperCase().replace(/\s+/g, ' ').trim();
+  // La Commissione di garanzia scrive solo il nome dell'azienda («ATAC», «GRUPPO FSI, RFI»), o «AZIENDE DEL SETTORE».
+  if (s.fonte === 'cgsse') return t && !/^(AZIENDE|TUTTE|IMPRESE|ISTITUTI|LAVORATORI)\b/.test(t) && t.length <= 60 ? accorciaEtichetta(leggibile(t), 45) || null : null;
   const m = /\bSOCC?(?:\.\s*|\s+)(.+)$/.exec(t);
   if (!m) return null;
   const nome = m[1].split(/\s+(?:DI|DEL|DELLA|DELLE|DEI|DEGLI|OPERANTE|OPERANTI|ADDETT[OAIE]|PRESSO|BACINO|UNITA'|APPALTO|SETTORE|IN|PER)(?=\s|$)|[,(;:]/)[0].trim();
@@ -319,5 +323,7 @@ export function compatto(s, perSlug) {
     garantite: s.esclude_trasporti ? null : fasceInBreve(s),
     // Orari mezzo per mezzo, per il controllo del viaggio e la giornata ora per ora (src/js/viaggio.mjs).
     finestre: finestreSciopero(s),
+    ...(s.fonte === 'cgsse' ? { fonte: 'cgsse' } : {}),
+    ...(s.revoca_esplicita ? { revoca_esplicita: true } : {}),
   };
 }

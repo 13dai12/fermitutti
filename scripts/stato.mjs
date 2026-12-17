@@ -142,18 +142,24 @@ const stato = (() => {
 })();
 if (stato) {
   const riuscita = daIso(stato.ultima_verifica_riuscita);
+  const inRiserva = stato.fonte_attiva === 'cgsse';
+  const quale = inRiserva ? 'della Commissione di garanzia (fonte di riserva)' : 'del Ministero';
   if (!riuscita) {
-    male('Non risulta nessun controllo riuscito del calendario del Ministero.');
+    male('Non risulta nessun controllo riuscito del calendario degli scioperi.');
   } else if ((ADESSO - riuscita) / 3600000 > ORE_RITARDO) {
-    male(`Ultimo controllo riuscito del Ministero: ${quando(riuscita)} (${quantoFa(riuscita)}).`,
+    male(`Ultimo controllo riuscito ${quale}: ${quando(riuscita)} (${quantoFa(riuscita)}).`,
       ultimoGiroSenzaRete ? null : 'I controlli si sono fermati: guarda le righe qui sopra per capire perché.');
   } else {
-    bene(`Ultimo controllo riuscito del Ministero: ${quando(riuscita)} (${quantoFa(riuscita)}).`);
+    bene(`Ultimo controllo riuscito ${quale}: ${quando(riuscita)} (${quantoFa(riuscita)}).`);
   }
   const guasta = daIso(stato.fonte_guasta_dal);
   if (guasta) {
-    male(`La fonte del Ministero risulta guasta da ${quando(guasta)}: ${String(stato.ultimo_errore?.messaggio || 'motivo sconosciuto').slice(0, 160)}.`,
-      'Se il Ministero non risponde non serve fare niente: il sito mostra un avviso e i dati tornano da soli quando la fonte funziona di nuovo.');
+    male(`Le fonti risultano guaste da ${quando(guasta)}: ${String(stato.ultimo_errore?.messaggio || 'motivo sconosciuto').slice(0, 300)}.`,
+      'Se il Ministero e la Commissione non rispondono non serve fare niente: il sito mostra un avviso e i dati tornano da soli quando una fonte funziona di nuovo.');
+  } else if (inRiserva) {
+    const dal = daIso(stato.fonte_principale_guasta_dal);
+    info(`Il calendario del Ministero non risponde${dal ? ` da ${quando(dal)}` : ''}: i dati nuovi e le revoche arrivano dal calendario della Commissione di garanzia (${Number.isInteger(stato.scioperi_nel_feed) ? `${stato.scioperi_nel_feed} scioperi dei trasporti` : 'numero non disponibile'}). Quando il Ministero torna, si torna da soli al suo calendario.`);
+    if (Array.isArray(stato.avvisi) && stato.avvisi.length) info(`Avvisi della lettura: ${stato.avvisi.slice(0, 5).join('; ')}.`);
   } else if (riuscita) {
     bene(`La fonte del Ministero funziona${Number.isInteger(stato.scioperi_nel_feed) ? ` (${stato.scioperi_nel_feed} scioperi nel calendario ufficiale)` : ''}.`);
   }

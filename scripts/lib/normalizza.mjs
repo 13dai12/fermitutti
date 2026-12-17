@@ -36,6 +36,7 @@ function ora(h, m) {
  * in tutti gli altri casi restituisce null e si mostra il testo com'è (mai inventare orari).
  * Esempi riconosciuti: "4 ORE: DALLE 09.59 ALLE 13.59", "24 ORE", "INTERA GIORNATA",
  * "23 ORE: DALLE 21.00 DEL 20/11 ALLE 20.00 DEL 21/11", "24 ORE: DALLE 00.00 ALLE 24.00".
+ * La Commissione di garanzia scrive anche "ORE" dopo "dalle" e "alle" ("dalle ore 9.01 alle ore 16.59"): stesso significato.
  */
 export function analizzaOrario(modalita, inizio, fine) {
   const t = String(modalita ?? '').toUpperCase().replace(/\s+/g, ' ').replace(/\s*:\s*/g, ': ').trim();
@@ -43,7 +44,7 @@ export function analizzaOrario(modalita, inizio, fine) {
   if (/^(INTERA GIORNATA( DI LAVORO)?|24 ORE|INTERA PRESTAZIONE( LAVORATIVA)?|INTERO TURNO( DI LAVORO)?)$/.test(t)) {
     return { tipo: 'giornata', dalle: null, alle: null, giornoFine: fine };
   }
-  let m = /^(?:(\d{1,2}) ORE: )?DALLE (\d{1,2})[.:](\d{2}) ALLE (\d{1,2})[.:](\d{2})$/.exec(t);
+  let m = /^(?:(\d{1,2}) ORE: )?DALLE (?:ORE )?(\d{1,2})[.:](\d{2}) ALLE (?:ORE )?(\d{1,2})[.:](\d{2})$/.exec(t);
   if (m) {
     const dalle = ora(m[2], m[3]), alle = ora(m[4], m[5]);
     if (!dalle || !alle) return null;
@@ -55,7 +56,7 @@ export function analizzaOrario(modalita, inizio, fine) {
     if (alle <= dalle) return { tipo: 'orario', dalle, alle, giornoFine: aggiungiGiorni(inizio, 1) };
     return { tipo: 'orario', dalle, alle, giornoFine: inizio };
   }
-  m = /^(?:(\d{1,2}) ORE: )?DALLE (\d{1,2})[.:](\d{2}) DEL (\d{1,2})\/(\d{1,2}) ALLE (\d{1,2})[.:](\d{2}) DEL (\d{1,2})\/(\d{1,2})$/.exec(t);
+  m = /^(?:(\d{1,2}) ORE: )?DALLE (?:ORE )?(\d{1,2})[.:](\d{2}) DEL (\d{1,2})\/(\d{1,2}) ALLE (?:ORE )?(\d{1,2})[.:](\d{2}) DEL (\d{1,2})\/(\d{1,2})$/.exec(t);
   if (m) {
     const dalle = ora(m[2], m[3]), alle = ora(m[6], m[7]);
     if (!dalle || !alle) return null;
@@ -178,8 +179,21 @@ export function normalizza(record) {
   const settore = infoSettore(record.settore);
   const zona = zonaDi(record.regione, record.provincia);
   const orario = analizzaOrario(record.modalita, record.inizio, record.fine);
-  const coinv = analizzaCoinvolgimento(settore.slug, record.categoria, record.modalita, record.note);
-  const giorni = giorniToccati(record.inizio, record.fine, record.modalita, orario);
+  const daCommissione = record.fonte === 'cgsse';
+  // Commissione di garanzia: i settori coinvolti sono scritti nel campo «Settore»; per gli scioperi generali le eccezioni
+  // (trasporti esclusi, treni dalla sera prima) sono nelle note, che lì fanno parte del testo dello sciopero.
+  // Nelle note di uno sciopero generale nominare un settore non vuol dire che sciopera solo quello («per le ferrovie dalle
+  // 21 del 3/12»): dalle note si prendono solo le esclusioni.
+  let coinv;
+  if (daCommissione && settore.slug === 'piu-settori' && Array.isArray(record.coinvolti_fonte)) {
+    coinv = { coinvolti: record.coinvolti_fonte, esclusi: [], escludeTrasporti: false };
+  } else if (daCommissione && settore.slug === 'generale') {
+    const c = analizzaCoinvolgimento('generale', `${record.categoria} ; ${record.note}`, record.modalita, '');
+    coinv = c.escludeTrasporti ? c : { coinvolti: null, esclusi: c.esclusi, escludeTrasporti: false };
+  } else {
+    coinv = analizzaCoinvolgimento(settore.slug, record.categoria, record.modalita, record.note);
+  }
+  const giorni = giorniToccati(record.inizio, record.fine, daCommissione && settore.slug === 'generale' ? `${record.modalita} ; ${record.note}` : record.modalita, orario);
   const chiave = parolaChiave(settore.slug === 'generale' ? '' : record.categoria, record.sindacati);
   const slugBase = `${record.inizio}-${settore.slug}-${zona.tipo === 'nazionale' ? 'nazionale' : slugify(zona.nome)}${chiave ? '-' + slugify(chiave) : ''}`;
   return {
@@ -205,6 +219,7 @@ export function normalizza(record) {
     note: record.note,
     proclamazione: record.proclamazione,
     ricezione: record.ricezione,
+    ...(daCommissione ? { fonte: 'cgsse', comune: record.comune ?? null, cgsse_riga: record.cgsse_riga } : {}),
     slug_base: slugBase,
   };
 }

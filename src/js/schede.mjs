@@ -11,6 +11,17 @@ export const STATI = {
   concluso: { testo: 'Concluso', classe: 'concluso', spiegazione: 'Lo sciopero è terminato.' },
 };
 
+/**
+ * Spiegazione dello stato con la fonte giusta. Il Ministero non segnala le revoche (lo sciopero sparisce), la Commissione
+ * di garanzia invece le scrive in chiaro: s.revoca_esplicita. s.fonte vale 'cgsse' per gli scioperi presi dalla Commissione.
+ */
+export function spiegazioneStato(s, stato) {
+  if (stato === 'revocato' && s.revoca_esplicita) return 'La Commissione di garanzia lo segna come revocato nel suo calendario degli scioperi. Verifica con la tua azienda di trasporto.';
+  if (stato === 'revocato' && s.fonte === 'cgsse') return 'Non è più nel calendario della Commissione di garanzia: di solito vuol dire che è stato revocato. Verifica con la tua azienda di trasporto.';
+  if (stato === 'rimosso' && s.fonte === 'cgsse') return 'La Commissione di garanzia lo ha tolto dal calendario durante i giorni dello sciopero: può essere una revoca dell\'ultimo minuto. Verifica con la tua azienda di trasporto.';
+  return STATI[stato] ? STATI[stato].spiegazione : '';
+}
+
 /** Titolo dell'elenco apribile di una scheda che raggruppa più scioperi identici. */
 export function testoProclamazioni(n) {
   return `Proclamato ${n} volte da sindacati diversi`;
@@ -77,7 +88,7 @@ export function schedaModello(s, oggi, { giorno = null } = {}) {
   } else if (s.inizio_precedente && s.inizio_precedente !== s.inizio) {
     note.push(`Prima era previsto per ${dataBreve(s.inizio_precedente)}.`);
   }
-  if (stato === 'revocato' || stato === 'rimosso') note.push(info.spiegazione);
+  if (stato === 'revocato' || stato === 'rimosso') note.push(spiegazioneStato(s, stato));
   if (s.nota_anticipo) note.push(s.nota_anticipo);
   if (s.esclusi_testo && !s.esclude_trasporti) note.push(s.esclusi_testo);
   return {
