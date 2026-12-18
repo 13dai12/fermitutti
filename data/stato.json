@@ -1,16 +1,20 @@
 {
- "ultima_verifica_riuscita": "2026-12-15T05:08:51.091Z",
- "ultimo_tentativo": "2026-12-17T23:07:51.170Z",
- "ultima_modifica_dati": "2026-12-14T23:07:50.995Z",
- "ultima_pubblicazione": "2026-12-17T23:07:51.170Z",
- "fonte_guasta_dal": "2026-12-15T09:37:51.145Z",
+ "ultima_verifica_riuscita": "2026-12-18T01:13:32.844Z",
+ "ultimo_tentativo": "2026-12-18T01:13:32.844Z",
+ "ultima_modifica_dati": "2026-12-18T01:13:32.844Z",
+ "ultima_pubblicazione": "2026-12-18T01:13:32.844Z",
+ "fonte_guasta_dal": null,
  "ultimo_errore": {
   "quando": "2026-12-17T23:07:51.170Z",
-  "messaggio": "fonte non raggiungibile: fetch failed (UND_ERR_CONNECT_TIMEOUT)"
+  "messaggio": "fonte non raggiungibile: fetch failed (UND_ERR_CONNECT_TIMEOUT)",
+  "risolto_il": "2026-12-18T01:13:32.844Z"
  },
  "fonte_aggiornata_al": "15/12/2026",
  "impronta_feed": "a60d001daa7d9fb6",
- "scioperi_in_archivio": 76,
- "scioperi_nel_feed": 41,
+ "scioperi_in_archivio": 82,
+ "scioperi_nel_feed": 34,
+ "fonte_attiva": "cgsse",
+ "fonte_principale_guasta_dal": "2026-12-15T09:37:51.145Z",
+ "fonte_principale_errore": "fonte non raggiungibile: fetch failed (UND_ERR_CONNECT_TIMEOUT)",
  "avvisi": []
 }
