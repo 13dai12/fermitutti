@@ -2,12 +2,11 @@
  "ultima_verifica_riuscita": "2026-12-18T23:07:51.154Z",
  "ultimo_tentativo": "2026-12-18T23:07:51.154Z",
  "ultima_modifica_dati": "2026-12-18T23:07:51.154Z",
- "ultima_pubblicazione": "2026-12-18T23:07:51.154Z",
- "fonte_guasta_dal": null,
+ "ultima_pubblicazione": "2026-12-19T14:19:01.388Z",
+ "fonte_guasta_dal": "2026-12-19T14:19:01.388Z",
  "ultimo_errore": {
-  "quando": "2026-12-17T23:07:51.170Z",
-  "messaggio": "fonte non raggiungibile: fetch failed (UND_ERR_CONNECT_TIMEOUT)",
-  "risolto_il": "2026-12-18T01:13:32.844Z"
+  "quando": "2026-12-19T14:19:01.388Z",
+  "messaggio": "l'ultima verifica riuscita della fonte è di 15 ore fa: il computer in Italia che aggiorna i dati è spento o bloccato, oppure il calendario del Ministero non risponde"
  },
  "fonte_aggiornata_al": "15/12/2026",
  "impronta_feed": "a60d001daa7d9fb6",
