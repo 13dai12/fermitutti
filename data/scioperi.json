@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "aggiornato_il": "2026-12-22T14:38:05.791Z",
+ "aggiornato_il": "2026-12-22T15:38:05.656Z",
  "fonte": {
   "url": "https://scioperi.mit.gov.it/mit2/public/scioperi/rss",
   "aggiornato_al": "15/12/2026"
@@ -1899,7 +1899,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-22T14:38:05.791Z",
+   "visto_ultimo": "2026-12-22T15:38:05.656Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -1936,7 +1936,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-22T14:38:05.791Z",
+   "visto_ultimo": "2026-12-22T15:38:05.656Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -2012,7 +2012,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-22T14:38:05.791Z",
+   "visto_ultimo": "2026-12-22T15:38:05.656Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -2049,7 +2049,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-22T13:51:06.494Z",
-   "visto_ultimo": "2026-12-22T14:38:05.791Z",
+   "visto_ultimo": "2026-12-22T15:38:05.656Z",
    "modificato_il": "2026-12-22T13:51:06.494Z",
    "rimosso_il": null,
    "storia": []
@@ -2674,17 +2674,22 @@
    "comune": null,
    "cgsse_riga": "2027-01-15|2027-01-15|Trasporto aereo|SECURPOL|Uiltucs|PALERMO|intera giornata",
    "slug": "2027-01-15-aerei-palermo-securpol",
-   "stato": "revocato",
-   "sequence": 1,
+   "stato": "confermato",
+   "sequence": 2,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-22T14:08:05.733Z",
-   "modificato_il": "2026-12-22T14:38:05.791Z",
-   "rimosso_il": "2026-12-22T14:38:05.791Z",
+   "visto_ultimo": "2026-12-22T15:38:05.656Z",
+   "modificato_il": "2026-12-22T15:38:05.656Z",
+   "rimosso_il": null,
    "storia": [
     {
      "quando": "2026-12-22T14:38:05.791Z",
      "tipo": "revocato",
      "testo": "La Commissione di garanzia lo segna come revocato."
+    },
+    {
+     "quando": "2026-12-22T15:38:05.656Z",
+     "tipo": "ripristinato",
+     "testo": "È ricomparso nel calendario ufficiale."
     }
    ],
    "revoca_esplicita": true
@@ -2799,7 +2804,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-22T14:38:05.791Z",
+   "visto_ultimo": "2026-12-22T15:38:05.656Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -3039,7 +3044,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-22T14:38:05.791Z",
+   "visto_ultimo": "2026-12-22T15:38:05.656Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -3366,7 +3371,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-22T14:08:05.733Z",
-   "visto_ultimo": "2026-12-22T14:38:05.791Z",
+   "visto_ultimo": "2026-12-22T15:38:05.656Z",
    "modificato_il": "2026-12-22T14:08:05.733Z",
    "rimosso_il": null,
    "storia": []
