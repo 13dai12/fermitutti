@@ -1,16 +1,17 @@
 {
- "ultima_verifica_riuscita": "2026-12-18T23:07:51.154Z",
- "ultimo_tentativo": "2026-12-18T23:07:51.154Z",
- "ultima_modifica_dati": "2026-12-18T23:07:51.154Z",
- "ultima_pubblicazione": "2026-12-22T06:50:13.835Z",
- "fonte_guasta_dal": "2026-12-19T14:19:01.388Z",
+ "ultima_verifica_riuscita": "2026-12-22T13:51:06.494Z",
+ "ultimo_tentativo": "2026-12-22T13:51:06.494Z",
+ "ultima_modifica_dati": "2026-12-22T13:51:06.494Z",
+ "ultima_pubblicazione": "2026-12-22T13:51:06.494Z",
+ "fonte_guasta_dal": null,
  "ultimo_errore": {
   "quando": "2026-12-22T06:50:13.835Z",
-  "messaggio": "l'ultima verifica riuscita della fonte è di 79 ore fa: il computer in Italia che aggiorna i dati è spento o bloccato, oppure il calendario del Ministero non risponde"
+  "messaggio": "l'ultima verifica riuscita della fonte è di 79 ore fa: il computer in Italia che aggiorna i dati è spento o bloccato, oppure il calendario del Ministero non risponde",
+  "risolto_il": "2026-12-22T13:51:06.494Z"
  },
  "fonte_aggiornata_al": "15/12/2026",
  "impronta_feed": "a60d001daa7d9fb6",
- "scioperi_in_archivio": 82,
+ "scioperi_in_archivio": 83,
  "scioperi_nel_feed": 32,
  "fonte_attiva": "cgsse",
  "fonte_principale_guasta_dal": "2026-12-15T09:37:51.145Z",

@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "aggiornato_il": "2026-12-18T23:07:51.154Z",
+ "aggiornato_il": "2026-12-22T13:51:06.494Z",
  "fonte": {
   "url": "https://scioperi.mit.gov.it/mit2/public/scioperi/rss",
   "aggiornato_al": "15/12/2026"
@@ -1899,7 +1899,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-18T23:07:51.154Z",
+   "visto_ultimo": "2026-12-22T13:51:06.494Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -1936,7 +1936,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-18T23:07:51.154Z",
+   "visto_ultimo": "2026-12-22T13:51:06.494Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -2012,8 +2012,45 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-18T23:07:51.154Z",
+   "visto_ultimo": "2026-12-22T13:51:06.494Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
+   "rimosso_il": null,
+   "storia": []
+  },
+  {
+   "id": "c384043",
+   "inizio": "2027-01-08",
+   "fine": "2027-01-08",
+   "giorno_da": "2027-01-08",
+   "giorno_a": "2027-01-08",
+   "settore": "Trasporto pubblico locale",
+   "settore_slug": "bus-metro",
+   "rilevanza": "Territoriale",
+   "regione": "Toscana",
+   "provincia": "Firenze",
+   "zona_tipo": "provincia",
+   "zona_nome": "Firenze",
+   "modalita": "da inizio servizio alle ore 4,14, dalle ore 8,15 alle ore 12,29 e dalle ore 14,30 a fine servizio",
+   "orario": null,
+   "coinvolti": [
+    "bus-metro"
+   ],
+   "esclusi": [],
+   "esclude_trasporti": false,
+   "sindacati": "Cobas Lavoro Privato",
+   "categoria": "AUTOLINEE TOSCANE",
+   "note": "BACINO EXTRAURBANO FIRENZE",
+   "proclamazione": "2026-12-22",
+   "ricezione": null,
+   "fonte": "cgsse",
+   "comune": null,
+   "cgsse_riga": "2027-01-08|2027-01-08|Trasporto pubblico locale|AUTOLINEE TOSCANE|Cobas Lavoro Privato|FIRENZE|da inizio servizio alle ore 4,14, dalle ore 8,15 alle ore 12,29 e dalle ore 14,30 a fine servizio",
+   "slug": "2027-01-08-bus-metro-firenze-autolinee-toscane",
+   "stato": "confermato",
+   "sequence": 0,
+   "visto_prima": "2026-12-22T13:51:06.494Z",
+   "visto_ultimo": "2026-12-22T13:51:06.494Z",
+   "modificato_il": "2026-12-22T13:51:06.494Z",
    "rimosso_il": null,
    "storia": []
   },
@@ -2640,7 +2677,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-18T23:07:51.154Z",
+   "visto_ultimo": "2026-12-22T13:51:06.494Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -2755,7 +2792,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-18T23:07:51.154Z",
+   "visto_ultimo": "2026-12-22T13:51:06.494Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -2995,7 +3032,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-18T23:07:51.154Z",
+   "visto_ultimo": "2026-12-22T13:51:06.494Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
