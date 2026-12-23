@@ -292,6 +292,7 @@ img, svg { max-width: 100%; }
 .giorno-titolo { margin: 1.5rem 0 .6rem; font-size: 1.05rem; }
 .nessuno { margin: 0; color: var(--garantito); font-weight: 700; }
 .nessuno::before { content: "✓ " / ""; }
+.giorno > .nota { margin: 1rem 0 0; }
 
 /* Gli scioperi: un avviso con la fascia dello stato in alto (rossa se confermato, verde se revocato, ambra se rinviato,
    grigia se concluso). Tutto l'avviso porta alla pagina dello sciopero. */

@@ -5,11 +5,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { costruisciElenchi, GIORNI_PIU_AVANTI, GIORNI_DETTAGLIO } from '../src/js/elenchi.mjs';
-import { righeDelGiorno, righeNazionali, testoAltri } from '../src/js/schede.mjs';
+import { righeDelGiorno, righeNazionali, voceBreveModello, testoAltri } from '../src/js/schede.mjs';
 import { creaAssistente } from '../src/js/assistente.mjs';
 import { orariMezzi, mezziDelGiorno } from '../src/js/orari.mjs';
 import { aggiungiGiorni } from '../src/js/date.mjs';
 import { htmlElenchi } from '../scripts/lib/pagine.mjs';
+import { fasceInBreve } from '../scripts/lib/fasce.mjs';
 import { compattiDiProva, baseDiProva } from './aiuto.mjs';
 import { buildDiProva } from './costruisci.mjs';
 
@@ -122,4 +123,21 @@ test('scioperi uguali nello stesso giorno: una riga sola nell\'assistente e nel 
   assert.ok(righe.length > 1);
   assert.equal(new Set(righe.map(([q, , t, s]) => q + t + s)).size, righe.length, 'nessuna riga ripetuta');
   assert.ok(righe.some(([, url, , s]) => /^\d scioperi/.test(s) && /\/scioperi\/novembre-2026\/#g-2026-11-20$/.test(url)));
+});
+
+test('righe brevi degli scioperi di più settori: mezzi e orari, e in ogni giorno solo quelli di quel giorno', () => {
+  const s = { ...compatti.find((x) => x.id === '8592'), orario: null, finestre: {
+    treni: { tipo: 'orario', dal: '2027-01-19T21:00', al: '2027-01-20T20:59' },
+    'bus-metro': { tipo: 'giornata', dal: '2027-01-20', al: '2027-01-20' },
+  } };
+  const tutta = 'Treni dalle 21:00 di martedì 19 alle 20:59 di mercoledì 20; bus e metro mercoledì 20, tutto il giorno';
+  assert.equal(voceBreveModello(s, OGGI, { giorno: '2027-01-19' }).dettagli, tutta);
+  assert.equal(voceBreveModello(s, OGGI, { giorno: '2027-01-19', soloGiorno: true }).dettagli, 'Treni dalle 21:00 di martedì 19 alle 20:59 di mercoledì 20');
+  assert.equal(voceBreveModello(s, OGGI, { giorno: '2027-01-20', soloGiorno: true }).dettagli, tutta);
+});
+
+test('scheda: le fasce lette nell\'avviso di uno sciopero non si promettono per un altro', () => {
+  const amt = (giorno) => fasceInBreve({ inizio: giorno, giorno_da: giorno, giorno_a: giorno, settore_slug: 'bus-metro', zona_tipo: 'provincia', regione: 'Liguria', provincia: 'Genova', categoria: 'PERSONALE SOC. AMT DI GENOVA' });
+  assert.equal(amt('2026-12-04'), 'Garantiti: bus e metro AMT 6-9 e 17:30-20:30');
+  assert.equal(amt('2027-01-08'), null);
 });

@@ -1,7 +1,7 @@
 // Modello delle schede degli scioperi, condiviso tra la build (HTML statico) e il browser (DOM).
 // Riceve oggetti "compatti" (vedi scripts/lib/presenta.mjs) con i testi già pronti.
 import { differenzaGiorni, dataMedia, dataBreve, NOMI_GIORNI, giornoSettimana, slugMese } from './date.mjs';
-import { attivo, ultimoGiornoDa } from './filtri.mjs';
+import { attivo, ultimoGiornoDa, finestreDelGiorno } from './filtri.mjs';
 import { ancoraGiorno } from './elenchi.mjs';
 import { orariMezzi, orariPerMezzo, mezziDelGiorno } from './orari.mjs';
 
@@ -117,12 +117,16 @@ export function schedaModello(s, oggi, { giorno = null } = {}) {
  * Modello di una riga breve (scioperi nazionali lontani nelle pagine di città, regioni e settori): { id, classe, url,
  * titolo, dettagli, stato }. Stessi testi della scheda (schedaModello), in una riga sola: il dettaglio è nella pagina
  * dello sciopero, a un clic. stato è l'etichetta { testo, classe } solo se lo sciopero non è confermato (Revocato, Rinviato...).
+ * soloGiorno: lo stesso sciopero ha una riga in ogni suo giorno, e qui si dicono solo i mezzi fermi in questo.
  */
-export function voceBreveModello(s, oggi, { giorno = null } = {}) {
+export function voceBreveModello(s, oggi, { giorno = null, soloGiorno = false } = {}) {
   const m = schedaModello(s, oggi, { giorno });
   const stato = statoMostrato(s, oggi);
-  // Solo l'orario già letto (non il testo grezzo della modalità) e chi sciopera in breve: il resto è nella pagina.
-  const dettagli = [m.orario, accorcia(m.chi, 60)].filter(Boolean).join(' · ');
+  // Solo l'orario già letto (non il testo grezzo della modalità) e chi sciopera in breve: il resto è nella pagina. Negli
+  // scioperi generali e di più settori, al loro posto, i mezzi con i loro orari: è quello che serve a chi viaggia.
+  const mezzi = (soloGiorno && m.orari ? orariMezzi(Object.fromEntries(finestreDelGiorno(s, giorno))) : m.orari) || [];
+  const dettagli = mezzi.map((o, i) => `${i ? o.mezzi.toLowerCase() : o.mezzi} ${o.testo}`).join('; ')
+    || [m.orario, accorcia(m.chi, 60)].filter(Boolean).join(' · ');
   return { id: m.id, classe: `breve stato-${(STATI[stato] || STATI.confermato).classe}`, url: m.url, titolo: m.titolo, dettagli, orario: m.orario, chi: accorcia(m.chi, 60), stato: stato === 'confermato' ? null : m.etichette[0] };
 }
 
@@ -189,7 +193,7 @@ export function insieme(voci, chiave) {
  */
 export function righeNazionali(lista, oggi, giorno) {
   const attivi = lista.filter(attivo);
-  const righe = (l) => l.map((s) => ({ voce: voceBreveModello(s, oggi, { giorno }) }));
+  const righe = (l) => l.map((s) => ({ voce: voceBreveModello(s, oggi, { giorno, soloGiorno: true }) }));
   if (attivi.length < 2) return righe(lista);
   const cosa = attivi.some((s) => s.settore === 'generale') ? 'sciopero generale' : mezziDelGiorno(attivi, giorno);
   const fine = attivi.map((s) => ultimoGiornoDa(s, giorno)).sort().pop();
@@ -204,6 +208,11 @@ export function righeNazionali(lista, oggi, giorno) {
 /** Le righe brevi di un giorno: in una riga sola i nazionali dei giorni lontani (g.riassunto), se no con i gruppi. */
 export function righeDelGiorno(g, oggi) {
   return g.riassunto ? righeNazionali(g.brevi, oggi, g.giorno) : gruppiBrevi(g.brevi.map((s) => voceBreveModello(s, oggi, { giorno: g.giorno })));
+}
+
+/** «Anche in questo giorno»: gli scioperi cominciati prima, con quello che succede in questo giorno. */
+export function righeContinuano(g, oggi) {
+  return gruppiBrevi(g.continuano.map((s) => voceBreveModello(s, oggi, { giorno: g.giorno, soloGiorno: true })));
 }
 
 /**

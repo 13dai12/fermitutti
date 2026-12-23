@@ -146,6 +146,9 @@ function siglaAzienda(v) {
   return String(v.azienda).replace(/\(.*\)/, '').trim().split(/\s+/)[0].toUpperCase();
 }
 
+/** Le fasce lette nell'avviso di uno sciopero valgono solo per quello sciopero (stessa regola di src/js/viaggio.mjs). */
+const valePer = (v, s) => v.origine !== 'avviso' || Boolean(v.avviso_del && s.giorno_da <= v.avviso_del && v.avviso_del <= s.giorno_a);
+
 /**
  * Riassunto breve per le schede, per esempio «Garantiti: treni regionali 6-9 e 18-21; aerei 7-10 e 18-21».
  * Per bus e metro si usa una fonte solo se la sua azienda compare nella categoria ufficiale dello sciopero
@@ -160,7 +163,7 @@ export function fasceInBreve(s) {
     let voce = null;
     if (g.titolo === 'Treni') voce = g.voci.find((v) => v.fasce && v.fasce.length && v.ambito !== 'nazionale') || g.voci.find((v) => v.fasce && v.fasce.length);
     else if (g.titolo === 'Aerei') voce = g.voci.find((v) => v.fasce && v.fasce.length);
-    else voce = g.voci.find((v) => v.fasce && v.fasce.length && categoria.includes(` ${siglaAzienda(v)} `));
+    else voce = g.voci.find((v) => v.fasce && v.fasce.length && valePer(v, s) && categoria.includes(` ${siglaAzienda(v)} `));
     if (!voce) continue;
     const fasce = fasceDelGiorno(voce, giorno);
     if (!fasce) continue;
@@ -172,7 +175,7 @@ export function fasceInBreve(s) {
 
 /** Una riga di testo per i calendari: solo voci con orari espliciti. */
 export function fasceInUnaRiga(s) {
-  const voci = fascePerSciopero(s).filter((g) => g.aperto).flatMap((g) => g.voci).filter((v) => v.fasce && v.fasce.length);
+  const voci = fascePerSciopero(s).filter((g) => g.aperto).flatMap((g) => g.voci).filter((v) => v.fasce && v.fasce.length && valePer(v, s));
   if (!voci.length) return null;
   return voci.slice(0, 3).map((v) => `${v.azienda}: ${testoFasce(v)}`).join(' | ') + ". Verifica sempre l'avviso dell'azienda.";
 }

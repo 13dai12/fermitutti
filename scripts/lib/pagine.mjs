@@ -1,7 +1,7 @@
 // Modelli delle pagine. Ogni valore variabile passa da e() o urlSicuro().
 import { e, urlSicuro, pagina } from './html.mjs';
 import { dataLunga, dataMedia, dataBreve, dataOraRoma, aggiungiGiorni } from './date.mjs';
-import { schedaModello, voceBreveModello, gruppiBrevi, righeDelGiorno, urlDelGiorno, insieme, testoAltri, STATI, statoMostrato, testoProclamazioni, spiegazioneStato } from '../../src/js/schede.mjs';
+import { schedaModello, voceBreveModello, gruppiBrevi, righeDelGiorno, righeContinuano, urlDelGiorno, insieme, testoAltri, STATI, statoMostrato, testoProclamazioni, spiegazioneStato } from '../../src/js/schede.mjs';
 import { costruisciElenchi, raggruppa, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTAGLIO, STATI_GIORNO, ancoraGiorno } from '../../src/js/elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from '../../src/js/risposta.mjs';
 import { titoloPagina, titoliPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto } from './presenta.mjs';
@@ -13,6 +13,7 @@ import { htmlDirittiVolo, htmlAlternative, htmlPubblicita, LINK_UE_DIRITTI_AEREI
 import { giornateDi, prossimiGiorni, htmlOraPerOra, htmlControlloViaggio } from './giornate.mjs';
 import { LINK_LEGGE_146, CALENDARIO_MIT, oraTesto } from '../../src/js/viaggio.mjs';
 import { orariMezzi, orariPerMezzo } from '../../src/js/orari.mjs';
+import { giorniSeparati } from '../../src/js/filtri.mjs';
 import { nomeMese, slugMese, scioperiDelMese, riassuntoMese, descrizioneMese, franchigieDelMese, giornoNelMese, mesiDelSito } from './mesi.mjs';
 import { htmlRimborsi } from './rimborsi.mjs';
 import { readFileSync } from 'node:fs';
@@ -91,7 +92,7 @@ function htmlGruppo(g, oggi, livello) {
   const altri = nAltri ? `<details class="altri"><summary>${e(testoAltri(nAltri, soli))}</summary>
 ${g.altri.length ? `<ul class="elenco-schede">${g.altri.map((s) => htmlScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello)).join('\n')}</ul>` : ''}${htmlBrevi(altriBrevi, oggi, g.giorno)}</details>` : '';
   const vuoto = soli ? '<p class="nessuno">Nessuno sciopero per chi viaggia.</p>' : '';
-  const anche = continuano.length ? `<div class="continuano"><p class="continuano-eti">${e(TESTO_CONTINUANO)}</p>${htmlBrevi(continuano, oggi, g.giorno)}</div>` : '';
+  const anche = continuano.length ? `<div class="continuano"><p class="continuano-eti">${e(TESTO_CONTINUANO)}</p>${htmlRighe(righeContinuano(g, oggi))}</div>` : '';
   return `${vuoto}${principali ? `<ul class="elenco-schede">${principali}</ul>` : ''}${htmlRighe(righeDelGiorno(g, oggi))}${anche}${altri}`;
 }
 
@@ -478,8 +479,11 @@ export function paginaSciopero(ctx, s) {
   if (vecchio) avvisoStato.push(`<p class="avviso avviso-attenzione">Questo sciopero sostituisce quello previsto per ${e(dataLunga(vecchio.inizio))}, ${vecchio.revoca_esplicita ? `che ${vecchio.revoca_esplicita === 'mit' ? 'il Ministero' : 'la Commissione di garanzia'} segna come revocato` : (daCommissione(vecchio) ? 'che la Commissione di garanzia ha tolto dal calendario' : 'che il Ministero ha tolto dal calendario')}.</p>`);
   if (s.esclude_trasporti && s.settore_slug === 'aerei') avvisoStato.push(`<p class="avviso avviso-ok">Secondo ${daCommissione(s) ? 'la Commissione di garanzia' : 'il Ministero'} <strong>chi lavora negli aeroporti non sciopera</strong>: i voli non dovrebbero essere toccati.</p>`);
   else if (s.esclude_trasporti) avvisoStato.push(`<p class="avviso avviso-ok">Secondo ${daCommissione(s) ? 'la Commissione di garanzia' : 'il Ministero'} questo sciopero generale <strong>esclude il settore dei trasporti</strong>: treni, aerei, bus e metro non dovrebbero fermarsi per questo sciopero.</p>`);
+  // «1/2 ferroviario … 2/2 TPL … 3/2 aereo»: ogni mezzo ha il suo giorno, e lo sciopero dura dal primo all'ultimo.
+  const separati = giorniSeparati(c.finestre);
+  const [dal, al] = separati ? [c.da, c.a] : [s.inizio, s.fine];
   const fatti = [
-    ['Quando', maiuscolaIniziale(s.inizio === s.fine ? dataLunga(s.inizio) : `da ${dataLunga(s.inizio)} a ${dataLunga(s.fine)}`), 'grande'],
+    ['Quando', maiuscolaIniziale(dal === al ? dataLunga(dal) : `da ${dataLunga(dal)} a ${dataLunga(al)}${separati ? ', ogni mezzo nel suo giorno' : ''}`), 'grande'],
     ['Orari', orario || leggibile(s.modalita) || 'non comunicati', '', orariPerMezzo(c) ? htmlOrariMezzi(orariMezzi(c.finestre), 'fatto-orari') : null],
     ['Dove', luogoTesto(s), ''],
     ['Chi sciopera', leggibile(s.categoria) || 'non indicato', ''],
@@ -488,7 +492,9 @@ export function paginaSciopero(ctx, s) {
     ? (s.coinvolti && s.coinvolti.length ? `Nel testo ufficiale sono citati: ${elencoSettoriTesto(s.coinvolti)}.` : 'Il testo ufficiale non indica i settori: può toccare tutti i trasporti.') : null;
   const esclusi = s.esclusi && s.esclusi.length && !s.esclude_trasporti ? `Esclusi secondo il testo ufficiale: ${elencoSettoriTesto(s.esclusi)}.` : null;
   const oreCommissione = oreDellaCommissione(s);
-  const anticipo = s.giorno_da && s.giorno_da < s.inizio ? `Per alcuni settori inizia già ${dataLunga(s.giorno_da)}: leggi gli orari.` : null;
+  const anticipo = separati ? null
+    : (s.giorno_da < s.inizio ? `Per alcuni settori inizia già ${dataLunga(s.giorno_da)}: leggi gli orari.`
+      : (s.giorno_a > s.fine ? `Per alcuni settori continua ${dataLunga(s.giorno_a)}: leggi gli orari.` : null));
   const gruppiFasce = fascePerSciopero(s);
   const aereo = (s.settore_slug === 'aerei' && !s.esclude_trasporti) || ((s.settore_slug === 'generale' || s.settore_slug === 'piu-settori') && !s.esclude_trasporti && !(s.esclusi || []).includes('aerei') && (s.coinvolti == null || s.coinvolti.includes('aerei')));
   const viaggio = ['treni', 'aerei', 'generale', 'piu-settori'].includes(s.settore_slug) && !s.esclude_trasporti && stato !== 'revocato' && stato !== 'concluso';

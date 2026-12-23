@@ -25,9 +25,9 @@ test('sciopero generale: gli orari mezzo per mezzo al posto del testo ufficiale'
   assert.ok(orariPerMezzo(c));
   assert.deepEqual(orariMezzi(c.finestre), [
     { mezzi: 'Treni', testo: 'dalle 21:00 di giovedì 3 alle 21:00 di venerdì 4' },
-    { mezzi: 'Bus e metro', testo: 'tutto il giorno, con le fasce garantite di ogni azienda' },
-    { mezzi: 'Aerei', testo: 'tutto il giorno' },
-    { mezzi: 'Traghetti', testo: 'orari non comunicati' },
+    { mezzi: 'Bus e metro', testo: 'venerdì 4, tutto il giorno, con le fasce garantite di ogni azienda' },
+    { mezzi: 'Aerei', testo: 'venerdì 4, tutto il giorno' },
+    { mezzi: 'Traghetti', testo: 'venerdì 4, orari non comunicati' },
   ]);
   const m = schedaModello(c, '2026-12-02');
   assert.equal(m.modalita, null, 'niente testo grezzo nella scheda');

@@ -3,7 +3,7 @@
 import { oggiRoma, dataMedia, dataOraRoma } from './date.mjs';
 import { costruisciElenchi, STATI_GIORNO, ancoraGiorno } from './elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from './risposta.mjs';
-import { schedaModello, voceBreveModello, gruppiBrevi, righeDelGiorno, testoAltri, testoProclamazioni } from './schede.mjs';
+import { schedaModello, voceBreveModello, gruppiBrevi, righeDelGiorno, righeContinuano, testoAltri, testoProclamazioni } from './schede.mjs';
 import { controlloRecente } from './stato.mjs';
 import { el, sostituisci } from './dom.mjs';
 
@@ -178,7 +178,7 @@ function nodiGruppo(g, oggi, livello) {
   else if (g.principali.length) nodi.push(el('ul', { class: 'elenco-schede' }, g.principali.map((s) => nodoScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello))));
   const righe = nodoRighe(righeDelGiorno(g, oggi));
   if (righe) nodi.push(righe);
-  if (continuano.length) nodi.push(el('div', { class: 'continuano' }, el('p', { class: 'continuano-eti' }, TESTO_CONTINUANO), nodoBrevi(continuano, oggi, g.giorno)));
+  if (continuano.length) nodi.push(el('div', { class: 'continuano' }, el('p', { class: 'continuano-eti' }, TESTO_CONTINUANO), nodoRighe(righeContinuano(g, oggi))));
   if (g.altri.length || altriBrevi.length) {
     nodi.push(el('details', { class: 'altri' },
       el('summary', null, testoAltri(g.altri.length + altriBrevi.length, soli)),
