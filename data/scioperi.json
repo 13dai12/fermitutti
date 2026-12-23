@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "aggiornato_il": "2026-12-22T15:38:05.656Z",
+ "aggiornato_il": "2026-12-23T13:38:05.670Z",
  "fonte": {
   "url": "https://scioperi.mit.gov.it/mit2/public/scioperi/rss",
   "aggiornato_al": "15/12/2026"
@@ -1899,7 +1899,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-22T15:38:05.656Z",
+   "visto_ultimo": "2026-12-23T13:38:05.670Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -1936,7 +1936,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-22T15:38:05.656Z",
+   "visto_ultimo": "2026-12-23T13:38:05.670Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -2012,7 +2012,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-22T15:38:05.656Z",
+   "visto_ultimo": "2026-12-23T13:38:05.670Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -2049,7 +2049,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-22T13:51:06.494Z",
-   "visto_ultimo": "2026-12-22T15:38:05.656Z",
+   "visto_ultimo": "2026-12-23T13:38:05.670Z",
    "modificato_il": "2026-12-22T13:51:06.494Z",
    "rimosso_il": null,
    "storia": []
@@ -2677,7 +2677,7 @@
    "stato": "confermato",
    "sequence": 2,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-22T15:38:05.656Z",
+   "visto_ultimo": "2026-12-23T13:38:05.670Z",
    "modificato_il": "2026-12-22T15:38:05.656Z",
    "rimosso_il": null,
    "storia": [
@@ -2804,7 +2804,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-22T15:38:05.656Z",
+   "visto_ultimo": "2026-12-23T13:38:05.670Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -3044,7 +3044,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-22T15:38:05.656Z",
+   "visto_ultimo": "2026-12-23T13:38:05.670Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -3287,13 +3287,20 @@
    "proclamazione": "2026-11-27",
    "ricezione": "2026-11-27",
    "slug": "2027-02-12-merci-nazionale-sbb-cargo",
-   "stato": "confermato",
-   "sequence": 0,
+   "stato": "revocato",
+   "sequence": 1,
    "visto_prima": "2026-11-27T18:07:47.954Z",
    "visto_ultimo": "2026-12-14T23:07:50.995Z",
-   "modificato_il": "2026-11-27T18:07:47.954Z",
-   "rimosso_il": null,
-   "storia": []
+   "modificato_il": "2026-12-23T13:38:05.670Z",
+   "rimosso_il": "2026-12-23T13:38:05.670Z",
+   "storia": [
+    {
+     "quando": "2026-12-23T13:38:05.670Z",
+     "tipo": "revocato",
+     "testo": "La Commissione di garanzia lo segna come revocato (il calendario del Ministero in quei giorni non rispondeva)."
+    }
+   ],
+   "revoca_esplicita": true
   },
   {
    "id": "8684",
@@ -3371,7 +3378,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-22T14:08:05.733Z",
-   "visto_ultimo": "2026-12-22T15:38:05.656Z",
+   "visto_ultimo": "2026-12-23T13:38:05.670Z",
    "modificato_il": "2026-12-22T14:08:05.733Z",
    "rimosso_il": null,
    "storia": []
