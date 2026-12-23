@@ -219,6 +219,8 @@ export function titoliPagina(s, etichetta = null) {
     `${testa}${doveCorto}, ${quandoBreve(s, false)}${fine}`,
     // Ultima versione per bus e metro: «Sciopero bus» (nei comuni piccoli sono solo bus).
     ...(s.settore_slug === 'bus-metro' ? [`Sciopero bus${doveCorto}, ${quandoBreve(s, false)}${fine}`] : []),
+    // Più giorni a cavallo di due mesi con un luogo lungo: resta il primo giorno, meglio di una data tagliata a metà.
+    ...(s.fine > s.inizio ? [`${testa}${doveCorto}, ${/^(8|11) /.test(dataBreve(s.inizio)) ? "dall'" : 'dal '}${dataBreve(s.inizio)}${fine}`] : []),
   ])];
 }
 
