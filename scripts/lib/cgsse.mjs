@@ -374,6 +374,8 @@ export function parole(testo) {
     .split(/[^A-Z0-9]+/).filter((w) => w.length >= 3 && !PAROLE_VUOTE.has(w)));
 }
 const comuni = (a, b) => { let n = 0; for (const x of a) if (b.has(x)) n++; return n; };
+/** Le sigle dei sindacati: «Uiltrasporti» della Commissione è la «UILT-UIL» del Ministero. */
+const sigle = (testo) => parole(String(testo ?? '').replace(/\bUILTRASPORTI\b/gi, 'UILT'));
 
 /** Profilo di una riga della Commissione per l'abbinamento. */
 export function profiloRiga(r) {
@@ -387,7 +389,8 @@ export function profiloRiga(r) {
     slugs,
     azienda: parole(r.azienda),
     zona: parole(`${r.ambito || ''} ${zona && zona.provincia !== 'Tutte' ? zona.provincia : ''} ${zona && zona.regione !== 'Italia' ? zona.regione : ''}`),
-    sindacati: parole(r.sindacato),
+    regione: zona && zona.regione !== 'Italia' ? zona.regione : null,
+    sindacati: sigle(r.sindacato),
     nazionale: !String(r.ambito || '').trim(),
   };
 }
@@ -400,8 +403,10 @@ export function profiloSciopero(s) {
     slugs,
     azienda: parole(s.categoria),
     zona: parole(`${s.provincia || ''} ${s.regione && s.regione !== 'Italia' ? s.regione : ''} ${s.comune || ''}`),
-    sindacati: parole(s.sindacati),
+    regione: s.regione && s.regione !== 'Italia' ? s.regione : null,
+    sindacati: sigle(s.sindacati),
     nazionale: s.zona_tipo === 'nazionale',
+    proclamazione: s.proclamazione || null,
   };
 }
 
@@ -409,10 +414,14 @@ export function profiloSciopero(s) {
  * Punteggio di somiglianza tra due profili, o -1 se non possono essere lo stesso sciopero.
  * Serve lo stesso giorno di inizio, almeno un settore in comune e almeno un nome in comune tra azienda o sindacati.
  * Le parole del luogo valgono anche contro la categoria (il Ministero scrive «ENAV APT NAPOLI», la Commissione «ENAV» e «NAPOLI»).
+ * Due regioni diverse, o due date di proclamazione diverse, sono due scioperi diversi (le due fonti scrivono la stessa data:
+ * controllato su 19 scioperi il 23 dicembre 2026; l'elenco della Commissione non la riporta, la sua scheda sì).
  */
 export function punteggio(a, b) {
   if (!a.inizio || a.inizio !== b.inizio) return -1;
   if (comuni(a.slugs, b.slugs) === 0) return -1;
+  if (a.regione && b.regione && a.regione !== b.regione) return -1;
+  if (a.proclamazione && b.proclamazione && a.proclamazione !== b.proclamazione) return -1;
   const azienda = comuni(a.azienda, b.azienda);
   const sindacati = comuni(a.sindacati, b.sindacati);
   const tuttiA = new Set([...a.azienda, ...a.zona]), tuttiB = new Set([...b.azienda, ...b.zona]);
@@ -420,6 +429,15 @@ export function punteggio(a, b) {
   const stessaZona = (a.nazionale && b.nazionale) || luogo > 0;
   if (azienda === 0 && !(sindacati > 0 && stessaZona)) return -1;
   return 4 * Math.min(azienda, 3) + 2 * Math.min(luogo, 2) + Math.min(sindacati, 3) + (a.nazionale && b.nazionale ? 2 : 0);
+}
+
+/**
+ * Vero solo se è senza dubbio lo stesso sciopero: oltre al punteggio, la stessa data di proclamazione e lo stesso luogo. Serve
+ * per dare per revocato uno sciopero con quello che un'altra fonte scrive del suo: due aeroporti ENAV nello stesso giorno si somigliano.
+ */
+export function stessoSciopero(a, b) {
+  if (punteggio(a, b) < 0 || !a.proclamazione || a.proclamazione !== b.proclamazione) return false;
+  return (a.nazionale && b.nazionale) || comuni(a.zona, new Set([...b.azienda, ...b.zona])) + comuni(b.zona, a.azienda) > 0;
 }
 
 /**
@@ -524,17 +542,25 @@ export async function leggiCalendario({ oggi, scarica, base = CGSSE_ELENCO, oriz
 
 /**
  * Cerca nel calendario della Commissione alcuni scioperi dell'archivio (quelli che il Ministero ha tolto senza scriverli come
- * revocati). Una richiesta per ogni periodo diverso, poi l'abbinamento per nomi.
+ * revocati). Una richiesta per ogni periodo diverso, poi l'abbinamento per nomi. Prima scelgono la loro riga gli altri scioperi
+ * dello stesso giorno: una riga che è già di qualcuno non vale per quello che manca (ENAV sciopera spesso in più aeroporti insieme).
+ * @param {object[]} o.altri - gli altri scioperi dell'archivio
  * @returns {Promise<Map<string, string>>} codice dell'archivio -> numero della Commissione
  */
-export async function cercaScioperi(scioperi, { scarica, base = CGSSE_ELENCO }) {
+export async function cercaScioperi(scioperi, { altri = [], scarica, base = CGSSE_ELENCO }) {
   const lettore = creaLettore({ scarica, base, avvisi: [] });
+  const numero = (s) => (s.fonte === 'cgsse' ? String(s.id).slice(1) : s.cgsse?.nodo);
+  const presi = new Set(altri.map(numero).filter(Boolean));
   const trovati = new Map();
   for (const periodo of new Set(scioperi.map((s) => `${s.inizio} ${s.fine}`))) {
     const [da, a] = periodo.split(' ');
     const qui = scioperi.filter((s) => s.inizio === da && s.fine === a);
-    const righe = righeUniche(await lettore.leggi(da, a, {}, [...SETTORI_TRASPORTI, ...SETTORI_GENERALI])).filter((r) => r.data.da === da && r.data.a === a);
-    for (const [i, j] of abbina(qui.map(profiloSciopero), righe.map(profiloRiga))) trovati.set(qui[i].id, righe[j].nodo);
+    const vicini = altri.filter((s) => s.inizio === da && !numero(s));
+    const righe = righeUniche(await lettore.leggi(da, a, {}, [...SETTORI_TRASPORTI, ...SETTORI_GENERALI]))
+      .filter((r) => r.data.da === da && r.data.a === a && !presi.has(r.nodo));
+    for (const [i, j] of abbina([...vicini, ...qui].map(profiloSciopero), righe.map(profiloRiga))) {
+      if (i >= vicini.length) trovati.set(qui[i - vicini.length].id, righe[j].nodo);
+    }
   }
   return trovati;
 }

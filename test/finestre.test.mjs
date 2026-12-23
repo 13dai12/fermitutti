@@ -5,6 +5,9 @@ import { finestreSciopero } from '../scripts/lib/finestre.mjs';
 import { normalizza, analizzaCoinvolgimento } from '../scripts/lib/normalizza.mjs';
 import { compatto } from '../scripts/lib/presenta.mjs';
 import { neiGiorniDi } from '../src/js/filtri.mjs';
+import { creaAssistente } from '../src/js/assistente.mjs';
+import { evento } from '../scripts/lib/ics.mjs';
+import { baseDiProva } from './aiuto.mjs';
 import { rispostaDomani } from '../src/js/risposta.mjs';
 
 /** Uno sciopero del modello interno a partire dai campi del Ministero. */
@@ -98,7 +101,26 @@ test('mezzi con giorni diversi: chi guarda gli aerei vede il giorno degli aerei,
   assert.deepEqual(giorni(['treni']), ['2027-02-01', '2027-02-01']);
   assert.equal(neiGiorniDi(s, null), s, 'senza un settore scelto non cambia niente');
   assert.match(JSON.stringify(rispostaDomani([s], '2027-01-20', { settori: ['aerei'], dove: 'degli aerei' })), /3 feb/);
+  // L'assistente risponde allo stesso modo: i treni il 3 non si fermano, gli aerei sì, e la riga porta il giorno degli aerei.
+  const assistente = creaAssistente({ scioperi: [s], base: baseDiProva() });
+  const chiedi = (domanda) => assistente.rispondi(domanda, { oggi: '2027-01-20' });
+  assert.deepEqual(chiedi("c'è sciopero dei treni il 3 febbraio?").ids, []);
+  assert.deepEqual(chiedi("c'è sciopero dei treni il 1 febbraio?").ids, ['8653']);
+  const voli = chiedi("c'è sciopero degli aerei il 3 febbraio?");
+  assert.deepEqual(voli.ids, ['8653']);
+  assert.match(voli.elenco[0].dettaglio, /3 feb/);
+  assert.doesNotMatch(voli.elenco[0].dettaglio, /1 feb/);
   // Uno sciopero generale con i treni dalla sera prima resta com'è: i suoi giorni si toccano con quello ufficiale.
   const generale = compatto({ ...normalizza({ ...usb, id: '1', settore: 'Generale', provincia: 'Tutte', modalita: 'FERROVIARIO: DALLE 21.00 DEL 31/1 ALLE 21.00 DEL 1/2; AEREO: DALLE 00.00 ALLE 23.59' }), slug: 'y', stato: 'confermato' }, new Map());
   assert.equal(neiGiorniDi(generale, ['treni']), generale);
+});
+
+test('calendario del telefono: la coda di un solo settore non allunga l\'evento per tutti, i giorni diversi sì', () => {
+  const fine = (dati) => {
+    const s = { ...normalizza({ id: '1', rilevanza: 'Nazionale', regione: 'Italia', provincia: 'Tutte', sindacati: 'USB', categoria: 'SCIOPERO GENERALE', note: '', proclamazione: '2026-11-01', ricezione: '2026-11-01', ...dati }),
+      slug: 'x', stato: 'confermato', sequence: 0, visto_prima: '2026-11-01T08:00:00.000Z', modificato_il: '2026-11-01T08:00:00.000Z' };
+    return evento(s, { titolo: 'prova', luogo: 'Italia', settore: 'Generale', url: 'https://example.it/', dominio: 'example.it' }).find((r) => r.startsWith('DTEND'));
+  };
+  assert.equal(fine({ inizio: '2026-11-20', fine: '2026-11-20', settore: 'Generale', modalita: 'INTERA GIORNATA; FERROVIARIO DALLE 21.00 DEL 20/11 ALLE 21.00 DEL 21/11' }), 'DTEND;VALUE=DATE:20261121');
+  assert.equal(fine({ inizio: '2027-02-01', fine: '2027-02-01', settore: 'Plurisettoriale', modalita: "1/2 FERROVIARIO 8 ORE: DALLE 9.00 ALLE 17.00 - 2/2 TPL E MARITTIMO 4 ORE CON MODALITA' TERRITORIALI - 3/2 AEREO: 4 ORE: DALLE 10.00 ALLE 14.00" }), 'DTEND;VALUE=DATE:20270204');
 });

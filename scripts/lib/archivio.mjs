@@ -89,6 +89,8 @@ export function unisci(precedente, nuovi, { adesso, oggi, fonte = {}, nonVisti =
     }
     const vecchioInizio = vecchio.inizio;
     Object.assign(vecchio, dati);
+    // Gli orari che avevamo preso dalla Commissione valevano per il testo di prima: ora fa fede quello nuovo del Ministero.
+    if (vecchio.cgsse?.modalita && ['inizio', 'fine', 'modalita'].some((k) => cambi.includes(k))) vecchio.cgsse = { ...vecchio.cgsse, modalita: '' };
     vecchio.sequence += 1;
     vecchio.modificato_il = adesso;
     if (eraRimosso) {
@@ -96,6 +98,17 @@ export function unisci(precedente, nuovi, { adesso, oggi, fonte = {}, nonVisti =
       vecchio.stato = 'confermato';
       delete vecchio.revoca_esplicita;
       aggiungiStoria(vecchio, { quando: adesso, tipo: 'ripristinato', testo: motivoRitorno(vecchio) || 'È ricomparso nel calendario ufficiale.' });
+      if (vecchio.differito_a) {
+        // Era dato per rinviato, ma è tornato: quello nuovo non lo sostituisce, sono due scioperi.
+        const nuovo = prima.find((x) => x.slug === vecchio.differito_a && x.differito_da === vecchio.slug);
+        delete vecchio.differito_a;
+        if (nuovo) {
+          delete nuovo.differito_da;
+          delete nuovo.inizio_precedente;
+          nuovo.sequence += 1;
+          nuovo.modificato_il = adesso;
+        }
+      }
       diff.ripristinati.push(n.id);
     }
     if (vecchioInizio !== n.inizio) {
@@ -205,6 +218,7 @@ export function comeNuovo(s) {
   return { ...dati, ...letto, slug_base: slug };
 }
 
+const TOLTO_DALLA_COMMISSIONE = 'Non è più presente nel calendario della Commissione di garanzia.';
 /** Ore dopo le quali uno sciopero sparito dal calendario senza spiegazioni si considera tolto. */
 export const ORE_ASSENZA = 24;
 
@@ -234,38 +248,48 @@ function segnaAssenze(esito, assenti, presenti, adesso) {
  * - revocati: quelli che il Ministero, o la Commissione per i suoi, scrive come revocati.
  * - Uno sciopero che non c'è più ma non è scritto come revocato resta com'è per ORE_ASSENZA ore; se però nello stesso momento
  *   ne arriva uno uguale con un'altra data è un rinvio, e vale subito.
- * - confermati: quelli che il Ministero non elenca ma che per la Commissione sono in programma. Restano (o tornano) in
- *   calendario, con il numero della Commissione nel campo cgsse e cgsse.solo.
  * - Restano com'erano anche quelli di cui oggi non si legge la riga (tenuti) e quelli finiti ieri che per qualche settore
  *   continuano oggi: il Ministero li toglie dopo l'ultimo giorno ufficiale, ma non sono revocati.
+ * - commissione: che cosa ha risposto la Commissione, sempre per codice (chiediAllaCommissione).
+ *   confermati (Map di { nodo, modalita }): il Ministero non li elenca, ma per lei sono in programma. Restano, o tornano, in
+ *   calendario, con il suo numero nel campo cgsse e cgsse.solo. Un rinvio scritto dal Ministero vale di più.
+ *   schede (Map di scioperi normalizzati): quelli che ha solo lei, riletti oggi. cancellati (Set): la loro scheda non c'è più.
+ *   orari (Map di testi): gli orari che scrive lei per quelli che hanno tutti e due.
+ *   senzaRisposta (Set): hanno il suo numero ma oggi non ha risposto, quindi non si conta l'assenza.
  * @param {Map<string, { testo: string, da: 'mit'|'cgsse' }>} revocati - per codice
- * @param {Map<string, { nodo: string, modalita: string }>} o.confermati - per codice
  */
-export function unisciMinistero(precedente, attivi, revocati, { adesso, oggi, fonte = {}, tenuti = new Set(), confermati = new Map(), oreAssenza = ORE_ASSENZA }) {
-  const { precedente: base, nuovi, nonVisti, assorbiti } = assorbiRiserva(structuredClone(precedente), attivi, oggi, { adesso, revocati });
+export function unisciMinistero(precedente, attivi, revocati, { adesso, oggi, fonte = {}, tenuti = new Set(), commissione = {}, oreAssenza = ORE_ASSENZA }) {
+  const { confermati = new Map(), schede = new Map(), orari = new Map(), cancellati = new Set(), senzaRisposta = new Set() } = commissione;
+  const { precedente: base, nuovi, nonVisti, assorbiti } = assorbiRiserva(structuredClone(precedente), attivi, oggi, { adesso, revocati, schede });
   const presenti = new Set(attivi.map((r) => r.id));
   const noti = new Set((base?.scioperi || []).map((s) => s.id));
   const arrivati = attivi.filter((r) => !noti.has(r.id));
-  const assenti = new Set();
+  const stessiAltroGiorno = (s) => arrivati.filter((n) => impronta(n) === impronta(s) && n.inizio !== s.inizio).length;
+  const assenti = new Set(), tolti = new Set();
   let numeri = 0;
   for (const s of base?.scioperi || []) {
-    if (confermati.has(s.id)) {
-      if (!s.cgsse?.solo) { s.cgsse = { ...confermati.get(s.id), solo: true }; numeri++; }
+    if (cancellati.has(s.id) && s.rimosso_il == null) (assenteDaTroppo(s, adesso, oreAssenza) ? tolti : assenti).add(s.id);
+    const conferma = confermati.get(s.id);
+    if (conferma && (s.rimosso_il != null || stessiAltroGiorno(s) !== 1)) {
+      if (!s.cgsse?.solo || s.cgsse.nodo !== conferma.nodo || s.cgsse.modalita !== conferma.modalita) { s.cgsse = { ...conferma, solo: true }; numeri++; }
       nuovi.push(comeNuovo(s));
       nonVisti.add(s.id);
       continue;
     }
-    if (presenti.has(s.id) && s.cgsse?.solo) { delete s.cgsse.solo; numeri++; }
+    // Lo ha di nuovo anche il Ministero, oppure non lo ha più nemmeno la Commissione.
+    if (s.cgsse?.solo && !senzaRisposta.has(s.id)) { delete s.cgsse.solo; numeri++; }
+    if (s.cgsse?.modalita && presenti.has(s.id) && orari.has(s.id) && orari.get(s.id) !== s.cgsse.modalita) { s.cgsse.modalita = orari.get(s.id); numeri++; }
     if (s.fonte === 'cgsse' || s.rimosso_il != null || presenti.has(s.id) || revocati.has(s.id) || (s.giorno_a ?? s.fine) < oggi) continue;
     if (!tenuti.has(s.id) && s.fine >= oggi) {
-      if (arrivati.some((n) => impronta(n) === impronta(s) && n.inizio !== s.inizio) || assenteDaTroppo(s, adesso, oreAssenza)) continue;
-      assenti.add(s.id);
+      const attesa = senzaRisposta.has(s.id);
+      if (stessiAltroGiorno(s) > 0 || (!attesa && assenteDaTroppo(s, adesso, oreAssenza))) continue;
+      if (!attesa) assenti.add(s.id);
     }
     nuovi.push(comeNuovo(s));
     nonVisti.add(s.id);
   }
-  const esito = unisci(base, nuovi, {
-    adesso, oggi, fonte, nonVisti, motivoAssenza: (s) => revocati.get(s.id) ?? null,
+  const esito = unisci(base, nuovi.filter((n) => !tolti.has(n.id)), {
+    adesso, oggi, fonte, nonVisti, motivoAssenza: (s) => revocati.get(s.id) ?? (tolti.has(s.id) ? { testo: TOLTO_DALLA_COMMISSIONE } : null),
     motivoRitorno: (s) => (confermati.has(s.id) ? 'Per la Commissione di garanzia è ancora in programma: non è revocato.' : null),
   });
   if (assorbiti.size || numeri) {
@@ -273,7 +297,7 @@ export function unisciMinistero(precedente, attivi, revocati, { adesso, oggi, fo
     esito.archivio.aggiornato_il = adesso;
     esito.diff.modificati.push(...assorbiti);
   }
-  return segnaAssenze(esito, assenti, presenti, adesso);
+  return segnaAssenze(esito, assenti, new Set([...presenti, ...confermati.keys(), ...schede.keys()]), adesso);
 }
 
 /**
@@ -303,7 +327,7 @@ export function unisciRiserva(precedente, recordCgsse, revocati, { adesso, oggi,
     adesso, oggi, fonte, nonVisti,
     motivoAssenza: (s) => (revocati.has(s.id)
       ? { testo: revocati.get(s.id), da: 'cgsse' }
-      : (s.fonte === 'cgsse' ? { testo: 'Non è più presente nel calendario della Commissione di garanzia.' } : null)),
+      : (s.fonte === 'cgsse' ? { testo: TOLTO_DALLA_COMMISSIONE } : null)),
   });
   return segnaAssenze(esito, assenti, presenti, adesso);
 }
@@ -311,12 +335,13 @@ export function unisciRiserva(precedente, recordCgsse, revocati, { adesso, oggi,
 /**
  * Quando il Ministero torna a rispondere: gli scioperi presi nel frattempo dalla Commissione che il Ministero ora pubblica
  * prendono il codice del Ministero (stesso indirizzo della pagina, niente doppioni); gli altri si ripassano così come sono,
- * finché non sono conclusi, perché la loro assenza dal calendario del Ministero non vuol dire che siano stati revocati.
+ * finché non sono conclusi, perché la loro assenza dal calendario del Ministero non vuol dire che siano stati revocati (schede:
+ * quelli riletti oggi dalla Commissione, al posto di quello che avevamo).
  * Di quelli assorbiti si conservano, nel campo cgsse, il numero e gli orari scritti dalla Commissione: spesso sono più
  * precisi («da inizio servizio alle 5.30, dalle 9.30 alle 17.00…» dove il Ministero scrive «24 ORE»).
  * @returns {{ precedente, nuovi, nonVisti, assorbiti }} da passare a unisci()
  */
-export function assorbiRiserva(precedente, nuoviMit, oggi, { adesso = null, revocati = new Map() } = {}) {
+export function assorbiRiserva(precedente, nuoviMit, oggi, { adesso = null, revocati = new Map(), schede = new Map() } = {}) {
   const scioperi = precedente?.scioperi || [];
   const riserva = scioperi.filter((s) => s.fonte === 'cgsse' && s.rimosso_il == null && !revocati.has(s.id) && (s.giorno_a ?? s.fine) >= oggi);
   if (riserva.length === 0) return { precedente, nuovi: [...nuoviMit], nonVisti: new Set(), assorbiti: new Set() };
@@ -345,8 +370,9 @@ export function assorbiRiserva(precedente, nuoviMit, oggi, { adesso = null, revo
   const nonVisti = new Set();
   riserva.forEach((s, i) => {
     if (coppie.has(i)) return;
-    nuovi.push(comeNuovo(perId.get(s.id)));
-    nonVisti.add(s.id);
+    const riletto = schede.get(s.id);
+    nuovi.push(riletto ?? comeNuovo(perId.get(s.id)));
+    if (!riletto) nonVisti.add(s.id);
   });
   return { precedente: copia, nuovi, nonVisti, assorbiti };
 }

@@ -81,7 +81,7 @@ export function avviaRimborsi(sezione) {
   };
   const disegna = () => {
     const r = richiesta({ mezzo: selMezzo.value, fatto: selFatto.value, chi: selChi && selChi.value, distanza: selDist && selDist.value, data: inData && inData.value, numero: inNumero && inNumero.value });
-    const area = el('textarea', { class: 'testo-richiesta', id: 'richiesta-testo' });
+    const area = el('textarea', { class: 'testo-richiesta', id: 'richiesta-testo', 'aria-label': 'Testo da copiare' });
     area.readOnly = true;
     area.value = r.testo;
     const copia = el('button', { type: 'button', class: 'btn btn-piccolo' }, 'Copia il testo');

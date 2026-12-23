@@ -1,6 +1,8 @@
 // Generazione dei calendari iCalendar (RFC 5545): fuso Europe/Rome, UID stabili, SEQUENCE crescente,
 // STATUS:CANCELLED per gli scioperi revocati, testo con escape corretto e righe ripiegate a 75 ottetti.
 import { aggiungiGiorni } from './date.mjs';
+import { finestreSciopero } from './finestre.mjs';
+import { giorniSeparati } from '../../src/js/filtri.mjs';
 
 export const VTIMEZONE_ROMA = [
   'BEGIN:VTIMEZONE',
@@ -95,8 +97,10 @@ export function evento(s, t) {
     righe.push(riga('DTEND', dataOraIcs(s.orario.giornoFine, s.orario.alle), ';TZID=Europe/Rome'));
   } else {
     righe.push(riga('DTSTART', dataIcs(s.inizio), ';VALUE=DATE'));
-    // giorno_a: l'ultimo giorno toccato, quando i mezzi scioperano in giorni diversi («1/2 FERROVIARIO … - 3/2 AEREO …»).
-    righe.push(riga('DTEND', dataIcs(aggiungiGiorni(s.giorno_a > s.fine ? s.giorno_a : s.fine, 1)), ';VALUE=DATE'));
+    // Se ogni mezzo ha il suo giorno («1/2 FERROVIARIO … - 3/2 AEREO …») l'evento arriva all'ultimo. La coda di un solo settore
+    // («treni fino alle 21 del giorno dopo») resta nel testo: non allunga l'evento per tutti.
+    const fine = s.giorno_a > s.fine && giorniSeparati(finestreSciopero(s)) ? s.giorno_a : s.fine;
+    righe.push(riga('DTEND', dataIcs(aggiungiGiorni(fine, 1)), ';VALUE=DATE'));
   }
   righe.push(riga('SUMMARY', escapaTesto(sommario)));
   righe.push(riga('DESCRIPTION', escapaTesto(d.join('\n'))));

@@ -2,7 +2,7 @@
 // Funziona nel browser e in Node (per i test). Non tocca il DOM: restituisce un oggetto risposta
 // che l'interfaccia mostra SEMPRE come testo (mai come HTML).
 import { aggiungiGiorni, giornoSettimana, lunediDi, fineMese, componi, dataMedia, dataBreve, NOMI_MESI, differenzaGiorni } from './date.mjs';
-import { chiaveLuogo, toccaZona, toccaSettore, toccaPeriodo, ordinaScioperi, perPasseggeri, attivo, attivoTra } from './filtri.mjs';
+import { chiaveLuogo, toccaZona, toccaSettore, toccaPeriodo, ordinaScioperi, perPasseggeri, attivo, attivoTra, neiGiorniDi } from './filtri.mjs';
 import { statoMostrato, STATI, insieme, urlDelGiorno } from './schede.mjs';
 
 export const LUNGHEZZA_MASSIMA = 200;
@@ -314,8 +314,9 @@ export function creaAssistente({ scioperi, base }) {
   function rispostaCerca(c, oggi, haRevoca) {
     const periodo = c.periodo || { dal: oggi, al: aggiungiGiorni(oggi, 60), tipo: 'tutti', testo: 'Da oggi in poi' };
     const zone = c.luoghi.map(zonaDi);
-    const trovati = ordinaScioperi(scioperi.filter((s) => toccaPeriodo(s, periodo.dal, periodo.al)
-      && (zone.length === 0 || zone.some((z) => toccaZona(s, z))) && toccaSettore(s, c.settori)));
+    // Quelli del luogo e del mezzo chiesti, nei giorni in cui si ferma quel mezzo («1/2 ferroviario … 3/2 aereo»).
+    const pertinenti = scioperi.filter((s) => (zone.length === 0 || zone.some((z) => toccaZona(s, z))) && toccaSettore(s, c.settori)).map((s) => neiGiorniDi(s, c.settori));
+    const trovati = ordinaScioperi(pertinenti.filter((s) => toccaPeriodo(s, periodo.dal, periodo.al)));
     // Attivi solo nei loro giorni veri: uno sciopero spostato a un'altra data non conta più nel giorno di prima.
     const nelPeriodo = (s) => attivoTra(s, periodo.dal, periodo.al);
     const attivi = trovati.filter(nelPeriodo);
@@ -346,8 +347,7 @@ export function creaAssistente({ scioperi, base }) {
     if (annullati.length) aggiunte.push(annullati.length === 1 ? 'Attenzione: uno sciopero di quel periodo è stato revocato o rinviato (vedi sotto).' : `Attenzione: ${annullati.length} scioperi di quel periodo sono stati revocati o rinviati (vedi sotto).`);
     if (altri.length && !perViaggiatori.length) aggiunte.push('Ci sono però scioperi che di norma non toccano i passeggeri (per esempio del trasporto merci).');
     if (!perViaggiatori.length && periodo.tipo !== 'tutti') {
-      const dopo = ordinaScioperi(scioperi.filter((s) => s.da > periodo.al && attivo(s) && perPasseggeri(s)
-        && (zone.length === 0 || zone.some((z) => toccaZona(s, z))) && toccaSettore(s, c.settori)))[0];
+      const dopo = ordinaScioperi(pertinenti.filter((s) => s.da > periodo.al && attivo(s) && perPasseggeri(s)))[0];
       if (dopo) {
         aggiunte.push(`Il prossimo in calendario è ${dataMedia(dopo.inizio)}: ${dopo.titolo}.`);
         link.unshift({ testo: `Vai al prossimo sciopero (${dataBreve(dopo.inizio)})`, url: `/sciopero/${dopo.slug}/` });

@@ -124,8 +124,10 @@ export function rispostaRiserva(riserva, url) {
   if (riserva.guasta) return { stato: 500, tipo: 'text/html', corpo: 'Errore' };
   const det = /^\/calendario-scioperi\/dettaglio-sciopero\/(\d+)$/.exec(url.pathname);
   if (det) {
+    if (riserva.rotte?.includes(Number(det[1]))) return { stato: 500, tipo: 'text/html', corpo: 'Errore' };
+    // Un numero che non esiste risponde 200 con una scheda vuota, come il sito vero (controllato il 23 dicembre 2026).
     const r = riserva.righe.find((x) => String(x.nodo) === det[1]);
-    return r ? { stato: 200, tipo: 'text/html; charset=UTF-8', corpo: dettaglioHtml(r) } : { stato: 404, tipo: 'text/html', corpo: 'Non trovato' };
+    return { stato: 200, tipo: 'text/html; charset=UTF-8', corpo: r ? dettaglioHtml(r) : '<!DOCTYPE html><html lang="it"><body><main><section id="dettaglio-section"></section></main></body></html>' };
   }
   if (url.pathname !== '/calendario-scioperi') return { stato: 404, tipo: 'text/html', corpo: 'Non trovato' };
   if (riserva.senzaTabella) return { stato: 200, tipo: 'text/html', corpo: '<!DOCTYPE html><html><body><h1>Manutenzione</h1></body></html>' };

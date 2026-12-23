@@ -26,7 +26,7 @@ export function htmlRimborsi() {
 <p class="viaggio-sotto">Rispondi a due o tre domande: ti diciamo cosa chiedere e ti diamo il testo da incollare nel modulo dell'azienda.</p>
 <form class="viaggio-form richiesta-form" id="richiesta-form" action="#" autocomplete="off">
 <div class="v-campo v-dove"><label for="r-mezzo">Con cosa viaggiavi?</label><select id="r-mezzo" class="campo">
-<option value="frecce">Treno Trenitalia: Frecce o Intercity</option>
+<option value="frecce">Frecce o Intercity</option>
 <option value="regionale">Treno regionale Trenitalia</option>
 <option value="italo">Italo</option>
 <option value="aereo">Aereo</option>

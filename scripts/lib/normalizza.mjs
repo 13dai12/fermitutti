@@ -83,6 +83,12 @@ const PAROLE_SETTORI = [
 ];
 export const SETTORI_TRASPORTO = ['treni', 'servizi-ferroviari', 'bus-metro', 'aerei', 'traghetti', 'taxi', 'ncc', 'autostrade', 'merci', 'elicotteri'];
 
+/**
+ * «Gli scali aeroportuali», «gli aeroporti»: tutti, senza un nome dopo. «AEROPORTO DI CATANIA» o «AEROPORTI DI BARI E BRINDISI»
+ * toglie solo quelli, e negli altri i voli restano a rischio.
+ */
+const TUTTI_GLI_AEROPORTI = /\b(?:SCALI AEROPORTUALI|AEROPORTI)\b(?=\s*(?:$|[^A-Z\s]|(?:E|ED|O)\b))/;
+
 /** Parte di testo che segue "ESCLUSO/ESCLUSIONE…" fino al punto e virgola: descrive cosa NON sciopera. */
 function codeEsclusione(testo) {
   const code = [];
@@ -105,7 +111,7 @@ const pulisciMaiuscolo = (t) => String(t || '').toUpperCase().normalize('NFD').r
  */
 export function analizzaCoinvolgimento(settoreSlug, categoria, modalita, note = '') {
   // «ESCLUSO I LAVORATORI OPERANTI PRESSO GLI SCALI AEROPORTUALI»: la vigilanza privata sta nel settore aereo, ma i voli no.
-  if (settoreSlug === 'aerei' && codeEsclusione(pulisciMaiuscolo(`${categoria || ''} ; ${modalita || ''} ; ${note || ''}`)).some((x) => /\bSCAL[OI] AEROPORTUAL[EI]\b|\bAEROPORT[OI]\b/.test(x))) {
+  if (settoreSlug === 'aerei' && codeEsclusione(pulisciMaiuscolo(`${categoria || ''} ; ${modalita || ''} ; ${note || ''}`)).some((x) => TUTTI_GLI_AEROPORTI.test(x))) {
     return { coinvolti: [], esclusi: ['aerei'], escludeTrasporti: true };
   }
   if (settoreSlug !== 'generale' && settoreSlug !== 'piu-settori') return { coinvolti: [settoreSlug], esclusi: [], escludeTrasporti: false };

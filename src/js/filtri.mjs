@@ -82,12 +82,12 @@ export function giorniSeparati(finestre) {
 
 /**
  * Uno sciopero di più mezzi con un giorno diverso per ognuno («1/2 FERROVIARIO … - 3/2 AEREO …»), visto da chi ha scelto dei
- * settori: contano i giorni di quei mezzi, non il primo giorno dello sciopero. In tutti gli altri casi resta com'è.
+ * settori: contano i giorni di quei mezzi, non il primo e nemmeno l'ultimo dello sciopero. In tutti gli altri casi resta com'è.
  */
 export function neiGiorniDi(s, settori) {
   if (!settori || !settori.length || !s.finestre || (s.settore !== 'piu-settori' && s.settore !== 'generale')) return s;
   const periodi = settori.map((x) => s.finestre[x]).filter(Boolean).map(giorniFinestra);
-  if (!periodi.length || periodi.some(([dal, al]) => dal <= s.fine && al >= s.inizio)) return s;
+  if (!periodi.length || (!giorniSeparati(s.finestre) && periodi.some(([dal, al]) => dal <= s.fine && al >= s.inizio))) return s;
   const da = periodi.map((p) => p[0]).sort()[0], a = periodi.map((p) => p[1]).sort().at(-1);
   return { ...s, inizio: da, fine: a, da, a, nota_anticipo: null };
 }

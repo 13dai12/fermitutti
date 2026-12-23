@@ -53,6 +53,16 @@ test('rinvio con un nuovo codice: il vecchio rimanda al nuovo', () => {
   assert.equal(nuovo.inizio_precedente, '2026-11-19');
 });
 
+test('lo sciopero rinviato torna in calendario: i due non si rimandano più l\'uno all\'altro', () => {
+  const a = archivioDiProva();
+  const { archivio, diff } = elabora(paginaCon(FINTI[9002], FINTI[9003]), a, '2026-11-12T07:00:00.000Z');
+  const [vecchio, nuovo] = ['9002', '9003'].map((id) => archivio.scioperi.find((x) => x.id === id));
+  assert.deepEqual([vecchio.stato, vecchio.differito_a, vecchio.inizio], ['confermato', undefined, '2026-11-19']);
+  assert.deepEqual([nuovo.stato, nuovo.differito_da, nuovo.inizio_precedente, nuovo.inizio], ['confermato', undefined, undefined, '2026-11-26']);
+  assert.equal(nuovo.sequence, a.scioperi.find((x) => x.id === '9003').sequence + 1, 'i calendari dei telefoni si aggiornano');
+  assert.ok(diff.ripristinati.includes('9002'));
+});
+
 test('stessa data cambiata sullo stesso codice: rinviato', () => {
   const primo = elabora(paginaCon(FINTI[9001]), archivioVuoto(), '2026-11-10T22:00:00.000Z');
   const spostato = FINTI[9001].replace(/18\/11\/2026/g, '25/11/2026');

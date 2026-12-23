@@ -8,15 +8,15 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import {
   analizzaElenco, analizzaDettaglio, zonaDaAmbito, settoreDaCgsse, recordDaCgsse, erroriRecord, profiloRiga, profiloSciopero,
-  abbina, punteggio, leggiCalendario, urlElenco, ErroreCgsse,
+  abbina, punteggio, stessoSciopero, leggiCalendario, urlElenco, ErroreCgsse,
 } from '../scripts/lib/cgsse.mjs';
 import { analizzaOrario, normalizza } from '../scripts/lib/normalizza.mjs';
-import { avviaFonteFinta } from '../scripts/fonte-finta.mjs';
+import { avviaFonteFinta, conStato, rigaMit, REVOCATO } from '../scripts/fonte-finta.mjs';
 import { aggiorna } from '../scripts/aggiorna.mjs';
 import { validaArchivio } from '../scripts/lib/valida-archivio.mjs';
 import { comuneDi, aziendaDi } from '../scripts/lib/presenta.mjs';
 import { archivioVuoto } from '../scripts/lib/archivio.mjs';
-import { elabora, PAGINA_MIT, paginaSenza } from './aiuto.mjs';
+import { elabora, PAGINA_MIT, paginaCon, paginaSenza } from './aiuto.mjs';
 
 const fixture = (nome) => readFileSync(new URL(`./fixtures/${nome}`, import.meta.url), 'utf8');
 
@@ -182,12 +182,13 @@ const opz = (dir, scenario, adesso, extra = {}) => ({
 const r = (nodo, da, settore, azienda, ambito, sindacato, extra = {}) => ({ nodo, da, a: da, settore, azienda, ambito, sindacato, modalita: 'dalle ore 11.00 alle ore 15.00', stato: 'attivo', rilevanza: ambito ? 'Locale' : 'Nazionale', proclamazione: '2026-11-01', note: '', ...extra });
 function righeBase() {
   return [
-    r(381917, '2026-11-13', 'Trasporto pubblico locale', 'ATVO', 'VENEZIA', 'Sgb, Fast Mobilita'),
+    // Le due fonti scrivono la stessa data di proclamazione: è quella che dice se due righe sono lo stesso sciopero.
+    r(381917, '2026-11-13', 'Trasporto pubblico locale', 'ATVO', 'VENEZIA', 'Sgb, Fast Mobilita', { proclamazione: '2026-10-08' }),
     r(382016, '2026-11-13', 'Trasporto pubblico locale', 'GRUPPO ATM', 'MILANO, MONZA E DELLA BRIANZA', 'Al Cobas'),
     r(382170, '2026-11-14', 'Trasporto pubblico locale', 'AMTAB', 'BARI', 'Filt Cgil, Fit Cisl, Uiltrasporti', { stato: 'revocato' }),
     r(382318, '2027-01-15', 'Trasporto aereo', 'ENAV', '', 'Uiltrasporti'),
     r(382777, '2027-01-15', 'Trasporto aereo', 'ENAV', 'NAPOLI', 'Uiltrasporti'),
-    r(999001, '2026-11-15', 'Trasporto pubblico locale', 'AMT', 'GENOVA', 'Ugl', { modalita: 'dalle ore 11.30 alle ore 15.30' }),
+    r(999001, '2026-11-15', 'Trasporto pubblico locale', 'AMT', 'GENOVA', 'Ugl', { modalita: 'dalle ore 11.30 alle ore 15.30', proclamazione: '2026-11-02' }),
     r(999002, '2026-11-18', 'Trasporto aereo', 'SECURPOL', 'PALERMO', 'Uiltucs', { modalita: 'intera giornata' }),
     r(999003, '2026-11-17', 'Trasporto pubblico locale', 'CSP', 'CIVITAVECCHIA', 'Usb Lavoro Privato'),
     r(999004, '2026-11-19', 'Trasporto pubblico locale', 'XYZ', 'LUOGO INESISTENTE', 'Cobas'),
@@ -443,6 +444,151 @@ test('uno sciopero che ha solo la Commissione: la sua revoca si vede anche mentr
   assert.equal(cerca(dir, 'c999002').stato, 'revocato');
   assert.equal(cerca(dir, 'c999002').revoca_esplicita, true);
   assert.equal(cerca(dir, 'c999003').stato, 'confermato');
+});
+
+const ENAV_NAPOLI = { nodo: 999010, da: '2026-11-20', a: '2026-11-20', settore: 'Trasporto aereo', azienda: 'ENAV', ambito: 'NAPOLI', sindacato: 'Uiltrasporti', modalita: 'dalle ore 10.00 alle ore 14.00', stato: 'attivo', rilevanza: 'Locale', proclamazione: '2026-10-28', note: '' };
+const enavMit = (luogo, extra = {}) => rigaMit({
+  inizio: '20/11/2026', settore: 'Aereo', rilevanza: 'Nazionale', regione: 'Italia', provincia: 'Tutte', modalita: '4 ORE: DALLE 10.00 ALLE 14.00',
+  sindacati: 'RSA UILT-UIL', categoria: `PERSONALE SOC. ENAV APT ${luogo}`, proclamazione: '28/10/2026', ricezione: `29/10/2026 10:${luogo.length + 10}`, ...extra,
+});
+/** L'archivio con dentro gli scioperi presi dalla Commissione mentre il Ministero era guasto. */
+async function conRiserva(...righe) {
+  const dir = await archivioDalMinistero();
+  Object.assign(fonte.riserva, { guasta: false, rotte: [], righe: [...righeBase(), ...righe] });
+  assert.equal((await aggiorna(opz(dir, 'errore500', '2026-11-12T09:00:00Z'))).ok, true);
+  return dir;
+}
+
+test('due aeroporti ENAV lo stesso giorno: la revoca di uno non passa all\'altro', async () => {
+  let dir = await conRiserva(ENAV_NAPOLI);
+  assert.equal(cerca(dir, 'c999010').stato, 'confermato');
+  // Il Ministero elenca come revocato quello di Linate, che il sito non aveva mai visto.
+  assert.equal((await conMinistero(paginaCon(enavMit('LINATE', { stato: REVOCATO })), dir, '2026-11-12T10:00:00Z')).ok, true);
+  assert.equal(cerca(dir, 'c999010').stato, 'confermato');
+  // Quello di Napoli, con la stessa data di proclamazione, è proprio lui.
+  assert.equal((await conMinistero(paginaCon(enavMit('NAPOLI', { stato: REVOCATO })), dir, '2026-11-12T10:30:00Z')).ok, true);
+  assert.equal(cerca(dir, 'c999010').stato, 'revocato');
+  assert.equal(cerca(dir, 'c999010').revoca_esplicita, 'mit');
+  // Proclamato in un'altra data: è un altro sciopero, decide la scheda della Commissione.
+  dir = await conRiserva(ENAV_NAPOLI);
+  assert.equal((await conMinistero(paginaCon(enavMit('NAPOLI', { stato: REVOCATO, proclamazione: '02/10/2026' })), dir, '2026-11-12T10:00:00Z')).ok, true);
+  assert.equal(cerca(dir, 'c999010').stato, 'confermato');
+  // Regioni diverse: mai lo stesso sciopero, anche se il nome dell'azienda è uguale.
+  const p = (regione, provincia) => profiloSciopero({ inizio: '2026-11-20', settore_slug: 'aerei', coinvolti: ['aerei'], categoria: 'PERSONALE SOC. ENAV', sindacati: 'UILT-UIL', regione, provincia, zona_tipo: 'provincia', proclamazione: '2026-10-28' });
+  assert.equal(punteggio(p('Campania', 'Napoli'), p('Lombardia', 'Milano')), -1);
+  assert.equal(stessoSciopero(p('Campania', 'Napoli'), p('Campania', 'Napoli')), true);
+  assert.equal(stessoSciopero(p('Campania', 'Napoli'), { ...p('Campania', 'Napoli'), proclamazione: null }), false);
+});
+
+test('uno sciopero tolto dal Ministero non prende lo stato di un altro dello stesso giorno', async () => {
+  const dir = await archivioDalMinistero();
+  const due = paginaCon(enavMit('LINATE'), enavMit('NAPOLI'));
+  Object.assign(fonte.riserva, { guasta: false, rotte: [], righe: righeBase() });
+  assert.equal((await conMinistero(due, dir, '2026-11-11T10:00:00Z')).ok, true);
+  const linate = leggi(dir, 'scioperi.json').scioperi.find((s) => /LINATE/.test(s.categoria)).id;
+  // Linate sparisce; la Commissione ha solo Napoli, revocato: è la riga dell'altro sciopero, che il Ministero ha ancora.
+  fonte.riserva.righe = [...righeBase(), { ...ENAV_NAPOLI, stato: 'revocato' }];
+  assert.equal((await conMinistero(paginaCon(enavMit('NAPOLI')), dir, '2026-11-11T11:00:00Z')).ok, true);
+  assert.equal(cerca(dir, linate).stato, 'confermato');
+  assert.equal(cerca(dir, linate).cgsse, undefined);
+  assert.equal(cerca(dir, linate).assente_dal, '2026-11-11T11:00:00.000Z', 'valgono le 24 ore di prudenza');
+  // Una riga libera, ma di uno sciopero proclamato in un'altra data: non è lui.
+  fonte.riserva.righe = [...righeBase(), ENAV_NAPOLI, { ...ENAV_NAPOLI, nodo: 999011, ambito: 'MILANO', proclamazione: '2026-10-02' }];
+  assert.equal((await conMinistero(paginaCon(enavMit('NAPOLI')), dir, '2026-11-11T11:30:00Z')).ok, true);
+  assert.equal(cerca(dir, linate).cgsse, undefined);
+  fonte.riserva.righe = [...righeBase(), ENAV_NAPOLI, { ...ENAV_NAPOLI, nodo: 999011, ambito: 'MILANO' }];
+  assert.equal((await conMinistero(paginaCon(enavMit('NAPOLI')), dir, '2026-11-11T12:00:00Z')).ok, true);
+  assert.deepEqual(cerca(dir, linate).cgsse, { nodo: '999011', modalita: 'dalle ore 10.00 alle ore 14.00', solo: true });
+  assert.equal(cerca(dir, linate).assente_dal, undefined, 'confermato: l\'assenza non conta più');
+});
+
+test('una scheda della Commissione che non si legge non ferma le altre; una che non c\'è più conta dopo 24 ore', async () => {
+  const dir = await conRiserva();
+  // La prima (999001, Genova) è rotta: la revoca della seconda si vede lo stesso.
+  Object.assign(fonte.riserva, { rotte: [999001], righe: righeBase().map((x) => (x.nodo === 999002 ? { ...x, stato: 'revocato' } : x)) });
+  const giro = await conMinistero(PAGINA_MIT, dir, '2026-11-12T10:00:00Z');
+  assert.equal(giro.ok, true);
+  assert.match(giro.avvisi.join(' '), /Commissione non letto per uno sciopero/);
+  assert.equal(cerca(dir, 'c999002').stato, 'revocato');
+  assert.equal(cerca(dir, 'c999001').stato, 'confermato');
+  // Tutte rotte: dopo tre di fila si smette di chiedere.
+  Object.assign(fonte.riserva, { rotte: [999001, 999003, 999004, 999005], richieste: [] });
+  assert.equal((await conMinistero(PAGINA_MIT, dir, '2026-11-12T10:30:00Z')).ok, true);
+  assert.ok(fonte.riserva.richieste.length <= 3);
+  // La Commissione toglie quello di Civitavecchia: resta per 24 ore, poi si considera tolto. Se torna, si ricomincia a contare.
+  Object.assign(fonte.riserva, { rotte: [], righe: righeBase().filter((x) => x.nodo !== 999003) });
+  assert.equal((await conMinistero(PAGINA_MIT, dir, '2026-11-12T11:00:00Z')).ok, true);
+  assert.equal(cerca(dir, 'c999003').assente_dal, '2026-11-12T11:00:00.000Z');
+  fonte.riserva.righe = righeBase();
+  assert.equal((await conMinistero(PAGINA_MIT, dir, '2026-11-12T12:00:00Z')).ok, true);
+  assert.equal(cerca(dir, 'c999003').assente_dal, undefined);
+  fonte.riserva.righe = righeBase().filter((x) => x.nodo !== 999003);
+  assert.equal((await conMinistero(PAGINA_MIT, dir, '2026-11-12T13:00:00Z')).ok, true);
+  assert.equal((await conMinistero(PAGINA_MIT, dir, '2026-11-13T12:30:00Z')).ok, true);
+  assert.equal(cerca(dir, 'c999003').stato, 'confermato');
+  assert.equal((await conMinistero(PAGINA_MIT, dir, '2026-11-13T13:30:00Z')).ok, true);
+  assert.equal(cerca(dir, 'c999003').stato, 'revocato');
+  assert.equal(cerca(dir, 'c999003').storia.at(-1).testo, 'Non è più presente nel calendario della Commissione di garanzia.');
+  validaArchivio(leggi(dir, 'scioperi.json'));
+});
+
+test('orari e giorno cambiati sulla scheda di uno sciopero che ha solo la Commissione: si vedono anche con il Ministero in funzione', async () => {
+  const dir = await conRiserva();
+  const prima = cerca(dir, 'c999003');
+  assert.equal((await conMinistero(PAGINA_MIT, dir, '2026-11-12T10:00:00Z')).ok, true);
+  assert.deepEqual({ ...cerca(dir, 'c999003'), visto_ultimo: null }, { ...prima, visto_ultimo: null }, 'riletto uguale: non cambia niente');
+  fonte.riserva.righe = righeBase().map((x) => (x.nodo === 999003 ? { ...x, modalita: 'dalle ore 9.00 alle ore 17.00' } : x));
+  assert.equal((await conMinistero(PAGINA_MIT, dir, '2026-11-12T10:30:00Z')).ok, true);
+  assert.deepEqual([cerca(dir, 'c999003').orario.dalle, cerca(dir, 'c999003').orario.alle], ['09:00', '17:00']);
+  fonte.riserva.righe = righeBase().map((x) => (x.nodo === 999003 ? { ...x, da: '2026-11-24', a: '2026-11-24' } : x));
+  assert.equal((await conMinistero(PAGINA_MIT, dir, '2026-11-12T11:00:00Z')).ok, true);
+  assert.deepEqual([cerca(dir, 'c999003').stato, cerca(dir, 'c999003').inizio, cerca(dir, 'c999003').inizio_precedente], ['differito', '2026-11-24', '2026-11-17']);
+  validaArchivio(leggi(dir, 'scioperi.json'));
+});
+
+test('rinviato dal Ministero mentre la Commissione lo dà ancora in programma: vale il rinvio', async () => {
+  const dir = await archivioDalMinistero();
+  Object.assign(fonte.riserva, { guasta: false, rotte: [], righe: righeBase() });
+  const vecchio = cerca(dir, '8598');
+  const nuovo = rigaMit({ inizio: '27/11/2026', settore: vecchio.settore, rilevanza: vecchio.rilevanza, regione: vecchio.regione, provincia: vecchio.provincia, modalita: vecchio.modalita, sindacati: vecchio.sindacati, categoria: vecchio.categoria, proclamazione: '10/11/2026', ricezione: '11/11/2026 09:40' });
+  const pagina = paginaSenza(8598).replace('</tbody>', () => `${nuovo}\n</tbody>`);
+  assert.equal((await conMinistero(pagina, dir, '2026-11-11T10:00:00Z')).ok, true);
+  const s = cerca(dir, '8598');
+  assert.equal(s.stato, 'differito');
+  assert.equal(leggi(dir, 'scioperi.json').scioperi.find((x) => x.slug === s.differito_a).inizio, '2026-11-27');
+});
+
+test('gli orari presi dalla Commissione non restano quando il Ministero cambia i suoi, e una volta al giorno si rileggono', async () => {
+  const dir = await conRiserva();
+  assert.equal((await aggiorna(opz(dir, 'con-genova', '2026-11-12T10:00:00Z'))).ok, true);
+  assert.equal(cerca(dir, 'm2611021015').cgsse.modalita, 'dalle ore 11.30 alle ore 15.30');
+  // La Commissione corregge la sua scheda: si vede al primo giro del giorno dopo, non a ogni giro.
+  fonte.riserva.righe = righeBase().map((x) => (x.nodo === 999001 ? { ...x, modalita: 'dalle ore 12.00 alle ore 16.00' } : x));
+  assert.equal((await aggiorna(opz(dir, 'con-genova', '2026-11-12T10:30:00Z'))).ok, true);
+  assert.equal(cerca(dir, 'm2611021015').cgsse.modalita, 'dalle ore 11.30 alle ore 15.30');
+  assert.equal((await aggiorna(opz(dir, 'con-genova', '2026-11-13T00:10:00Z'))).ok, true);
+  assert.equal(cerca(dir, 'm2611021015').cgsse.modalita, 'dalle ore 12.00 alle ore 16.00');
+  // Il Ministero cambia i suoi: quelli della Commissione valevano per il testo di prima.
+  const pagina = paginaCon(rigaMit({
+    inizio: '15/11/2026', settore: 'Trasporto pubblico locale', rilevanza: 'Locale', regione: 'Liguria', provincia: 'Genova', modalita: '4 ORE: DALLE 17.00 ALLE 21.00',
+    sindacati: 'UGL AUTOFERROTRANVIERI', categoria: 'PERSONALE SOC. AMT DI GENOVA', proclamazione: '02/11/2026', ricezione: '02/11/2026 10:15',
+  }));
+  assert.equal((await conMinistero(pagina, dir, '2026-11-13T01:00:00Z')).ok, true);
+  assert.deepEqual([cerca(dir, 'm2611021015').orario.dalle, cerca(dir, 'm2611021015').cgsse], ['17:00', { nodo: '999001', modalita: '' }]);
+  validaArchivio(leggi(dir, 'scioperi.json'));
+});
+
+test('tutti gli scioperi segnati come revocati in un colpo solo: non ci si crede, i dati restano', async () => {
+  const dir = await archivioDalMinistero();
+  const prima = readFileSync(join(dir, 'scioperi.json'), 'utf8');
+  const giro = await conMinistero(PAGINA_MIT.replaceAll('data-stato="In Programma"', `data-stato="${REVOCATO}"`), dir, '2026-11-11T10:00:00Z');
+  assert.notEqual(giro.riserva, undefined, 'si passa alla Commissione');
+  assert.ok(JSON.parse(readFileSync(join(dir, 'scioperi.json'), 'utf8')).scioperi.filter((s) => s.stato === 'revocato').length <= JSON.parse(prima).scioperi.filter((s) => s.stato === 'revocato').length + 1);
+  const senza = await aggiorna(opz(dir, 'ok', '2026-11-11T11:00:00Z', { riservaUrl: '' }));
+  assert.equal(senza.ok, true);
+  // Uno solo revocato, come succede davvero: vale subito.
+  assert.equal((await conMinistero(conStato(PAGINA_MIT, 'PERSONALE SOC. ATVO DI VENEZIA', REVOCATO), dir, '2026-11-11T12:00:00Z')).ok, true);
+  assert.equal(cerca(dir, '8598').stato, 'revocato');
 });
 
 test('build: la pagina di uno sciopero preso dalla Commissione cita la Commissione, con il link alla sua scheda', async () => {

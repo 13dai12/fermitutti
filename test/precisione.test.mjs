@@ -97,6 +97,12 @@ test('la vigilanza privata che esclude gli aeroporti non è uno sciopero degli a
   assert.equal(perPasseggeri(c), false);
   assert.deepEqual(c.finestre, {});
   assert.match(c.esclusi_testo, /^Secondo la Commissione di garanzia chi lavora negli aeroporti non sciopera/);
+  // Se il testo esclude solo un aeroporto (o due), negli altri i voli restano a rischio.
+  for (const note of ['ESCLUSO AEROPORTO DI CATANIA', 'AD ESCLUSIONE DEGLI AEROPORTI DI BARI E BRINDISI', 'ESCLUSI GLI SCALI AEROPORTUALI DI MILANO', 'ESCLUSI AEROPORTI SICILIANI']) {
+    const n = normalizza({ ...base, regione: 'Italia', rilevanza: 'Nazionale', categoria: 'PERSONALE SOC. ENAV', note });
+    assert.deepEqual([n.esclude_trasporti, n.coinvolti], [false, ['aerei']], note);
+  }
+  for (const note of ['ESCLUSI GLI AEROPORTI', 'ESCLUSI AEROPORTI E PORTI', 'CON ESCLUSIONE DEGLI SCALI AEROPORTUALI, DEGLI OSPEDALI']) assert.equal(normalizza({ ...base, note }).esclude_trasporti, true, note);
   // La vigilanza dentro un aeroporto invece conta.
   const palermo = normalizza({ ...base, note: "PERSONALE IMPEGNATO NEI SERVIZI DI VIGILANZA PRESSO L'AEROPORTO INTERNAZIONALE FALCONE E BORSELLINO" });
   assert.equal(palermo.esclude_trasporti, false);
