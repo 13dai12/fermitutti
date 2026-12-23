@@ -1,8 +1,8 @@
 {
- "ultima_verifica_riuscita": "2026-12-23T20:08:05.699Z",
- "ultimo_tentativo": "2026-12-23T20:08:05.699Z",
- "ultima_modifica_dati": "2026-12-23T13:38:05.670Z",
- "ultima_pubblicazione": "2026-12-23T20:08:05.699Z",
+ "ultima_verifica_riuscita": "2026-12-23T23:08:05.684Z",
+ "ultimo_tentativo": "2026-12-23T23:08:05.684Z",
+ "ultima_modifica_dati": "2026-12-23T23:08:05.684Z",
+ "ultima_pubblicazione": "2026-12-23T23:08:05.684Z",
  "fonte_guasta_dal": null,
  "ultimo_errore": {
   "quando": "2026-12-22T06:50:13.835Z",
@@ -12,7 +12,7 @@
  "fonte_aggiornata_al": "15/12/2026",
  "impronta_feed": "a60d001daa7d9fb6",
  "scioperi_in_archivio": 84,
- "scioperi_nel_feed": 32,
+ "scioperi_nel_feed": 31,
  "fonte_attiva": "cgsse",
  "fonte_principale_guasta_dal": "2026-12-15T09:37:51.145Z",
  "fonte_principale_errore": "fonte non raggiungibile: HTTP 404",
