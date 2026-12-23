@@ -195,7 +195,7 @@ async function chiediAllaCommissione({ conNumero, senzaNumero, altri, massimo, r
     if (d.sospetti.length || !d.stato) continue;
     // Trovato per nome, ma proclamato in un'altra data: è un altro sciopero.
     if (cercato && s.proclamazione && d.proclamazione && s.proclamazione !== d.proclamazione) continue;
-    const altroGiorno = s.fonte !== 'cgsse' && d.data && (d.data.da !== s.inizio || d.data.a !== s.fine);
+    const altroGiorno = s.fonte !== 'cgsse' && d.data && d.data.da !== s.inizio; // la fine può essere scritta diversa per quelli a cavallo di due giorni
     risposte.set(s.id, { stato: altroGiorno && d.stato === 'attivo' ? 'sparito' : d.stato, nodo, modalita: d.modalita.slice(0, 700), scheda: d });
   }
   if (errori.length) avvisi.push(`calendario della Commissione non letto per ${errori.length === 1 ? 'uno sciopero' : 'alcuni scioperi'} che il Ministero non ha: ${errori[0]}`);
