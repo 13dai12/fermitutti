@@ -2,7 +2,7 @@
 
 Questo file è la memoria del progetto. Contiene una voce per ogni decisione o lezione, sempre con il perché. Va letto all'inizio di ogni sessione di lavoro. Le voci esistenti si aggiornano: non si duplicano.
 
-Ultimo aggiornamento: 4 dicembre 2026. La guida per il proprietario è `DEPLOY.md`; tutto il resto, sicurezza compresa, è qui.
+Ultimo aggiornamento: 23 dicembre 2026. La guida per il proprietario è `DEPLOY.md`; tutto il resto, sicurezza compresa, è qui.
 
 ## Comandi e struttura
 
@@ -40,25 +40,29 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
 
 ## Fonte dei dati
 
-### Feed RSS del Ministero come fonte principale
-- **Decisione:** si legge `https://scioperi.mit.gov.it/mit2/public/scioperi/rss`. È l'indirizzo usato anche dall'integrazione per Home Assistant `sappadev/scioperi-italia` (file `const.py`) ed è linkato dalla pagina ufficiale del calendario («Abbonatevi al nuovo RSS Scioperi»).
-- **Perché:** è leggero (circa 25 KB contro 315 KB della pagina HTML), stabile e pensato per essere letto in automatico.
-- **Struttura reale** (verificata il 10 e l'11 novembre 2026): un `<item>` per sciopero.
-  - Nel titolo ci sono data di inizio, settore, rilevanza, regione e provincia, separati da ` - `.
-  - Nella descrizione (CDATA) ci sono righe `Chiave: valore` separate da `<br/>`: modalità, data fine, settore, rilevanza, regione, provincia, sindacati, categoria interessata, data proclamazione, data ricezione.
-  - Il `guid` è `http://scioperi.mit.gov.it/<numero>`.
-  - Il canale dichiara «aggiornato alla data: GG/MM/AAAA».
+### La pagina nuova del Ministero come fonte principale (23 dicembre 2026)
+- **Cosa è successo:** il 15 dicembre 2026 alle 10:37 il vecchio feed RSS (`/mit2/public/scioperi/rss`, un codice per ogni sciopero) ha cominciato a rispondere 404; per qualche giorno il server non ha risposto a nessuno, poi il Ministero ha messo online un sito nuovo. Dal 15 al 23 dicembre il sito è andato avanti con la riserva.
+- **Decisione:** si legge la pagina `https://scioperi.mit.gov.it/scioperi` con `stato=all` (`scripts/lib/mit.mjs`). **Il feed nuovo (`/feed`) è una trappola:** contiene solo i 20 scioperi più vecchi, senza codici.
+- **Struttura reale** (verificata il 23 dicembre 2026):
+  - una riga `<tr>` per sciopero, con tutto negli attributi `data-*`: date, settore, rilevanza, regione, provincia, modalità, sindacati, categoria, note, data di ricezione e **stato**;
+  - lo stato c'è finalmente: gli scioperi revocati sono scritti come tali (con il feed sparivano e basta);
+  - senza date elenca gli scioperi non ancora finiti; con `dataInizio` e `dataFine` solo quelli **interamente compresi** tra le due date (uno sciopero a cavallo non compare: i link dalle pagine del sito usano i giorni esatti dello sciopero);
+  - nessun codice: gli scioperi già noti si riconoscono dai dati (`assegnaCodici`), quelli nuovi prendono `m` e il minuto di ricezione (`m2612170435`);
+  - qualche riga è sbagliata alla fonte (uno sciopero del 2017 che «finisce» nel 2107): si salta con un avviso, non ferma le altre;
+  - la pagina storica funziona anche per gli anni passati (provati 2022, 2024 e 2025).
 - **Valori visti:**
-  - settori: Aereo, Ferroviario, Trasporto pubblico locale, Trasporto merci, Generale, Plurisettoriale, Taxi; la legenda ufficiale aggiunge Appalti ferroviari, Marittimo, Elicotteri, Ncc, Circolazione e sicurezza stradale;
+  - settori: Aereo, Ferroviario, Trasporto pubblico locale, Trasporto merci, Generale, Plurisettoriale, Taxi, Appalti ferroviari, Marittimo, Elicotteri, Ncc, Circolazione e sicurezza stradale;
   - rilevanze: Nazionale, Interregionale, Regionale, Territoriale, Provinciale, Locale, Aziendale, Da definire;
-  - per gli scioperi nazionali, `Regione: Italia` e `Provincia: Tutte`.
+  - per gli scioperi nazionali, regione «Italia» e provincia «Tutte».
 
 ### Fonte di riserva: il calendario della Commissione di garanzia (18 dicembre 2026)
-- **Cosa è successo:** il 15 dicembre 2026 alle 10:37 il feed del Ministero ha cominciato a rispondere **HTTP 404**; dal 17 dicembre verso mezzogiorno `scioperi.mit.gov.it` (2.42.233.179) non accetta più connessioni da nessuno (timeout anche da Roma con Iliad e da Milano con check-host.net; gli indirizzi vicini 2.42.233.177 e .180 sono altri server del Ministero e per quel nome rispondono 500 e 503). Lo stesso 15 dicembre il Ministero ha modificato la pagina `www.mit.gov.it/calendario-scioperi`: il link «Calendario Scioperi del portale MIT» ora punta a `https://scioperi.mit.gov.it` invece che a `/mit2/public/scioperi`. Probabilmente stanno cambiando l'applicazione: quando torna, l'indirizzo del feed potrebbe essere diverso. Nessuna notizia ufficiale trovata.
-- **Decisione:** se il Ministero non risponde (o manda dati anomali) `scripts/aggiorna.mjs` legge il calendario della **Commissione di garanzia sciopero** (`scripts/lib/cgsse.mjs`). È l'autorità a cui per legge arrivano le proclamazioni; il suo calendario scrive in chiaro le revoche (`data-stato="revocato"`, anche per singolo sindacato). La specifica la nomina già tra le fonti («non affiliato al Ministero né alla Commissione di garanzia») e chiede di «trovare un'altra strada» davanti agli ostacoli.
+- **Quando serve:** se il Ministero non risponde o manda dati anomali. È successo dal 15 al 23 dicembre 2026.
+- **Decisione:** in quel caso `scripts/aggiorna.mjs` legge il calendario della **Commissione di garanzia sciopero** (`scripts/lib/cgsse.mjs`). È l'autorità a cui per legge arrivano le proclamazioni; il suo calendario scrive in chiaro le revoche (`data-stato="revocato"`, anche per singolo sindacato). La specifica la nomina già tra le fonti («non affiliato al Ministero né alla Commissione di garanzia») e chiede di «trovare un'altra strada» davanti agli ostacoli.
 - **Come si legge** (verificato il 18 dicembre 2026):
   - l'elenco `https://cgsse.it/calendario-scioperi` accetta `data_inizio`, `data_fine` (AAAA-MM-GG), `settore[]` (gruppo «Trasporti» della home: 108, 110, 114, 372, 118, 112, 122, 124, 126, 128), `revocato=1` (solo revocati) e `generale=1` (solo scioperi generali, che non stanno nel gruppo Trasporti); 15 righe per pagina, dalla data più lontana;
-  - **le pagine successive non sono affidabili:** con molte righe della stessa data alcune si ripetono e altre spariscono (sfogliando l'elenco mancava ANM Napoli del 15/1/2027; chiedendo solo quel giorno c'era). Per questo si legge a finestre di 30 giorni e una finestra con più di una pagina si divide a metà, fino al singolo giorno e poi per settore;
+  - **le pagine successive non sono affidabili:** con molte righe della stessa data alcune si ripetono e altre spariscono. Per questo si legge settore per settore e una finestra con più di una pagina si divide a metà, fino al singolo giorno;
+  - **il filtro per date restituisce solo gli scioperi interamente compresi** nella finestra: dividendo in due si perdevano quelli a cavallo del taglio (un nazionale di più giorni). Ora per ogni taglio si legge anche una finestra a cavallo (`A_CAVALLO`);
+  - i settori sono codici: `SETTORI_TRASPORTI` e, per gli scioperi generali, `SETTORI_GENERALI` in `scripts/lib/cgsse.mjs`. L'elenco completo dei codici è in `/api/scioperi/settore?page=1..4`;
   - ogni riga ha il link al dettaglio, che dà rilevanza, data di proclamazione, note e stato. I dettagli si leggono solo per gli scioperi nuovi o con la riga cambiata (`cgsse_riga` nell'archivio): un giro normale fa circa 25 richieste, in circa 25 secondi;
   - si parte da 7 giorni fa (uno sciopero di più giorni già cominciato deve risultare ancora in calendario) e si arriva a 180 giorni avanti;
   - `www.cgsse.it` ha un certificato che non copre il nome con `www`: si usa sempre `cgsse.it`.
@@ -72,23 +76,16 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
 - **Protezioni:** come per il Ministero, un errore qualsiasi (pagina senza la tabella attesa, testo con markup o link, campi troppo lunghi, più di 150 richieste, meno della metà degli scioperi della Commissione già noti) blocca tutto e non si tocca niente. Gli indirizzi dei link alle schede sono costruiti solo dal numero. Con il Ministero già noto come guasto si fa un solo tentativo verso di lui (altrimenti 4, con 3 minuti di attese).
 - **Pagine:** ogni sciopero dice da quale calendario viene («Il testo ufficiale della Commissione di garanzia», link alla scheda). Lo stato «revocato» scritto dalla Commissione ha la sua spiegazione (`spiegazioneStato` in `src/js/schede.mjs`). La pagina *Stato* dice quando si usa la riserva (`fonte_attiva: 'cgsse'`, `fonte_principale_guasta_dal`). Con la riserva che funziona `fonte_guasta_dal` resta vuoto: niente avviso di fonte guasta ai visitatori.
 - **Licenza:** il sito della Commissione non indica una licenza. Per il CAD (D.Lgs. 82/2005, art. 52 comma 2, con l'art. 2 comma 2 che include le autorità amministrative indipendenti di garanzia) i dati pubblicati senza licenza espressa sono dati aperti. La pagina *Fonti* lo dice; si cita sempre la fonte.
-- **Da tenere d'occhio:** se il Ministero torna con un indirizzo nuovo del feed, va cambiato `FONTE_URL_UFFICIALE`; finché il vecchio indirizzo non risponde, il sito resta sulla riserva. L'esclusione dei trasporti negli scioperi generali della Commissione si legge dalle note (solo le esclusioni, mai le inclusioni: «per le ferrovie dalle 21 del 3/12» non vuol dire che sciopera solo il treno).
+- **La Commissione serve anche quando il Ministero funziona** (23 dicembre 2026): se uno sciopero sparisce dal Ministero, prima di dirlo revocato si chiede alla Commissione (`chiediAllaCommissione`). **Perché:** il 23 dicembre tre scioperi nazionali del 2 e 3 febbraio risultavano «revocati» sul sito ed erano confermati: erano spariti nel cambio di sistema. Se la Commissione li ha ancora, restano confermati con una nota; se non risponde, si aspetta (mai bloccante, al massimo 12 domande a giro).
+- **Da tenere d'occhio:** l'esclusione dei trasporti negli scioperi generali della Commissione si legge dalle note (solo le esclusioni, mai le inclusioni: «per le ferrovie dalle 21 del 3/12» non vuol dire che sciopera solo il treno). Quando la Commissione scrive orari diversi dal Ministero per lo stesso sciopero, la pagina mostra tutti e due, con il nome di chi li scrive.
 
-### Il Ministero non segnala revoche né rinvii
-- **Lezione:** nel feed e nella pagina non esiste un campo «stato». Ho cercato «revoc», «differ», «sospes» e «annull»: zero risultati. Uno sciopero revocato semplicemente sparisce.
-- **Decisione** (`scripts/lib/archivio.mjs`): si conserva un archivio e si deducono gli stati.
-  - Sparito prima dei suoi giorni: **revocato**.
-  - Sparito durante i suoi giorni: **tolto dal calendario**.
-  - Sparito dopo: **concluso**.
-  - Data cambiata sullo stesso codice: **rinviato**.
-  - Sparito mentre ne compare uno identico (stesso settore, zona, categoria e sindacati) con un'altra data: **rinviato**, con collegamento al nuovo.
-  - Ogni stato è spiegato all'utente, che viene sempre invitato a verificare con l'azienda.
-- **Perché:** le revoche sono l'informazione che più spesso non arriva a chi deve partire. Meglio dedurle in modo prudente e spiegarlo che non mostrarle affatto.
-
-### Colonna «Note» solo nella pagina HTML
-- **Lezione:** la pagina `.../mit2/public/scioperi` ha una colonna «Note» che il feed non ha (per esempio «GARANTITI I VOLI DA E PER L'AEROPORTO DI BARI», che sembra strana su uno sciopero ENAV a Malpensa ma è proprio così nella tabella ufficiale).
-- **Decisione:** le note si prendono dalla pagina HTML, abbinandole per data, settore, categoria e modalità, **solo quando il feed è cambiato**. Altrimenti si tengono quelle già note. Se la pagina non risponde, si va avanti senza: non è mai un errore bloccante.
-- **Perché:** si riduce il traffico verso il Ministero (download moderato) e si evita che le note «sfarfallino».
+### Revoche e rinvii: scritti dalla fonte, dedotti solo se manca
+- **Decisione** (`scripts/lib/archivio.mjs`): la pagina nuova del Ministero e la Commissione scrivono «revocato», e lo stato si prende da lì (`revoca_esplicita`: `mit` oppure `true` per la Commissione). Si deduce solo quando uno sciopero sparisce e basta:
+  - sparito prima dei suoi giorni, e la Commissione non l'ha più: **revocato**;
+  - sparito durante i suoi giorni: **tolto dal calendario**; sparito dopo: **concluso**;
+  - data cambiata, o sparito mentre ne compare uno identico con un'altra data: **rinviato**, con il collegamento al nuovo.
+- Ogni stato è spiegato all'utente, con chi lo scrive, e con l'invito a verificare con l'azienda.
+- **Perché:** le revoche sono l'informazione che più spesso non arriva a chi deve partire. Una revoca falsa però è peggio di una mancata: chi si fida resta a piedi.
 
 ### Settori coinvolti ed esclusi letti dal testo ufficiale
 - **Lezione:** alcuni scioperi «Generale» compaiono nel calendario dei trasporti ma dicono «CON ESCLUSIONE SETTORE TRASPORTI». Altri escludono solo i treni («ESCLUSO TRASPORTO FERROVIARIO»). Altri ancora, per i treni, iniziano la sera prima della data ufficiale («FERROVIARIO DALLE 21.00 DEL 19/11» per uno sciopero del 20/11).
@@ -99,7 +96,7 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
   - uno sciopero che esclude tutti i trasporti viene mostrato con l'etichetta «Non riguarda i trasporti» e non viene contato;
   - le date anticipate contano solo se distano al massimo 2 giorni da quelle ufficiali.
 - **Perché:** la domanda del sito è «lo sciopero tocca me?». Contare uno sciopero che esclude i trasporti sarebbe un falso allarme; ignorare la sera prima farebbe perdere un treno.
-- **Da tenere d'occhio:** il Ministero scrive questi testi a mano. Se compaiono forme nuove, va aggiunta una prova in `test/feed.test.mjs` con il testo reale.
+- **Da tenere d'occhio:** il Ministero scrive questi testi a mano. Se compaiono forme nuove, va aggiunta una prova in `test/normalizza.test.mjs` con il testo reale.
 
 ### Orari: solo quando sono certi
 - **Decisione:** si riconoscono solo alcuni schemi inequivocabili: «4 ORE: DALLE 09.59 ALLE 13.59», «24 ORE», «INTERA GIORNATA» e «DALLE 21.00 DEL 20/11 ALLE 20.00 DEL 21/11» con le date del testo uguali a quelle ufficiali. Per tutto il resto si mostra il testo ufficiale reso leggibile.
@@ -476,6 +473,16 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
 - **Telefono:** le tabelle delle guide diventano blocchi sotto i 40rem (`.tabella-pila`); serve un selettore più forte di `.tabella-scorre .tabella`, che altrimenti impone la larghezza minima di 36rem e taglia il testo.
 - **Verificato:** 420 prove (nuove in `test/guide.test.mjs`); per i motori cambiano solo le 5 pagine nuove; Chromium senza errori; foto a 360 px e sul computer.
 
+### Elenchi più corti, scioperi uguali insieme, scheda lasciata aperta (23 dicembre 2026)
+- **Home, sezione «Più avanti»** (`id: 'avanti'` in `costruisciElenchi`): dopo i 7 giorni, i primi 4 giorni di sciopero in righe brevi. **Perché:** nelle feste la home era quasi vuota, proprio quando chi viaggia guarda a gennaio.
+- **Città e regioni, oltre i 7 giorni** (`giornoLontano`, `righeNazionali`): gli scioperi nazionali di un giorno sono **una riga sola** («Traghetti, bus e metro in tutta Italia · 3 scioperi, fino a …») con il link a quel giorno nella pagina del mese; quelli che non toccano chi viaggia non si elencano più lì. Gli scioperi della zona restano schede intere. **Perché:** quell'elenco era un terzo delle parole di ogni pagina, identico in più di cento pagine.
+- **Il link a un giorno di un mese** si costruisce solo con `urlDelGiorno`: nella pagina del mese uno sciopero sta sotto il suo inizio ufficiale, che può essere il giorno dopo quello in cui cominciano i treni. Una prova controlla che ogni ancora esista.
+- **Scioperi uguali nello stesso giorno** (i sette dei controllori di volo del 15 gennaio): una riga con il numero, anche nel widget, nell'assistente e in «Posso partire?» (`insieme`).
+- **Scioperi generali e di più settori:** le righe brevi dicono i mezzi e i loro orari, non «Personale imprese che svolgono…». Il giorno sta davanti all'orario quando non è lo stesso per tutti i mezzi (`orariMezzi`).
+- **Scheda lasciata aperta:** quando torna davanti dopo mezz'ora, o in un altro giorno, `tieniInPari` (`src/js/app.mjs`) rilegge i dati e manda l'evento `dati-nuovi`; chi mostra dati che dipendono da oggi lo ascolta e si rifà. **Perché non ricaricare la pagina:** senza rete resterebbe vuota, e Google non vuole che le pagine con annunci si ricarichino da sole.
+- **Lezione:** una pagina di città salvata dal telefono e riaperta il giorno dopo restava ferma a ieri, perché il codice guardava la data dei dati (nuovi) invece di quella della pagina (vecchia). Conta solo `data-oggi`.
+- **Fasce garantite sulle schede:** quelle lette nell'avviso di uno sciopero non si scrivono più per un altro (`valePer`). Lo stesso criterio c'era già in «Posso partire?»: la scheda prometteva di più.
+
 ### Rimborsi: «Cosa ti spetta» (2 dicembre 2026)
 - **Pagina `/rimborsi/`** (nella sitemap, link nel piè di pagina, nelle pagine degli scioperi di treni e aerei e nell'esito «a rischio» del controllo del viaggio): regole per Frecce e Intercity, regionali Trenitalia, Italo, aerei, bus e metro, ognuna con il link alla fonte ufficiale letta il 2/12/2026. Il modulo «Prepara la richiesta» (`src/js/ui-rimborsi.mjs`) dice cosa chiedere e prepara il testo da copiare; tutto nel browser.
 - **Fonti verificate:** regolamento (UE) 2021/782, articoli 18, 19 (indennizzo 25% e 50%; paragrafo 10: gli scioperi del personale dell'impresa ferroviaria non rientrano nelle eccezioni; paragrafo 9: niente indennizzo se il ritardo era noto prima dell'acquisto) e 20; Trenitalia «I rimborsi» (rimborso integrale in caso di sciopero dalla dichiarazione fino alla partenza); condizioni del Regionale, punti 8.1 (domanda entro le 23:59 del giorno prima) e 8.7.1; regolamento (CE) 261/2004, articoli 5, 7, 8 e 9; Corte di giustizia, C-28/20 del 23/3/2021 (lo sciopero del personale del vettore non è una circostanza eccezionale).
@@ -515,7 +522,7 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
 
 ### Limiti di crescita
 - **Decisione:**
-  - al massimo 500 elementi nel feed;
+  - al massimo 500 scioperi nella pagina;
   - rifiutato un aumento oltre 150 e oltre il triplo degli scioperi validi;
   - al massimo 100 nuovi per aggiornamento e 1.500 in archivio.
   - L'interruttore manuale `accetta_variazione` del workflow (prima `accetta_calo`) vale sia per i cali sia per gli aumenti.
@@ -523,7 +530,7 @@ I dati degli scioperi sono del Ministero delle Infrastrutture e dei Trasporti (l
 
 ### Analisi in tempo lineare
 - **Lezione:** espressioni regolari con gruppi pigri sull'intero feed (per gli `<item>`, le tabelle e il titolo) diventano lentissime su input costruiti apposta: un titolo da 7 KB richiedeva minuti.
-- **Decisione:** blocchi estratti con `indexOf` (`blocchi()` in `scripts/lib/feed.mjs`), tag tolti con un'espressione lineare, regex del titolo solo su titoli fino a 400 caratteri, limiti di 1 MB per il feed e 2 MB per la pagina. Le prove misurano i tempi.
+- **Decisione:** blocchi estratti con `indexOf` (`scripts/lib/mit.mjs`, `scripts/lib/cgsse.mjs`), tag tolti con un'espressione lineare, regex del titolo solo su titoli fino a 400 caratteri, limiti di 2 MB per la pagina e di 12.000 caratteri per riga. Le prove misurano i tempi.
 
 ### Niente testo della fonte nelle segnalazioni
 - **Decisione:** i messaggi di validazione dicono campo e posizione, non il valore. `senzaIndirizzi()` toglie link ed email. Nella issue il messaggio va in un blocco di codice.
@@ -565,17 +572,17 @@ Nessun sito è invulnerabile. Questo è costruito in modo da eliminare per costr
 
 Il calendario del Ministero viene trattato come un dato che potrebbe essere manipolato.
 
-- **Lettura** (`scripts/lib/feed.mjs`, `scripts/aggiorna.mjs`).
-  - Il feed viene rifiutato se non è RSS, se supera 1 MB o se contiene dichiarazioni `DOCTYPE` o `ENTITY`. Il limite per la pagina HTML è 2 MB; i file reali pesano circa 25 KB e 315 KB.
+- **Lettura** (`scripts/lib/mit.mjs`, `scripts/lib/pulizia.mjs`, `scripts/aggiorna.mjs`).
+  - La pagina viene rifiutata se non ha la tabella attesa, se supera 2 MB o se ha più di cinque pagine da 100 righe; la pagina vera pesa circa 80 KB.
   - Il download segue i reindirizzamenti solo verso lo stesso sito ed è interrotto oltre il limite anche senza `Content-Length`.
   - Vengono tolti i tag, i caratteri di controllo, quelli invisibili o che cambiano la direzione del testo e quelli vietati in XML (come U+FFFF).
   - L'analisi ha tempo lineare: i blocchi si cercano con `indexOf` e non con espressioni regolari che possono diventare lentissime. Un titolo più lungo di 400 caratteri viene rifiutato prima di analizzarlo.
 - **Validazione rigorosa** (`scripts/lib/valida.mjs`).
   - Rifiuta l'aggiornamento se mancano campi obbligatori o se un codice non ha il formato del Ministero.
   - Rifiuta date impossibili o incoerenti, campi troppo lunghi e codici duplicati.
-  - Rifiuta il feed se **un qualsiasi campo contiene markup o link `javascript:`**: il Ministero non li usa mai.
-  - Rifiuta il feed se troppi settori sono sconosciuti, segno che il formato è cambiato.
-  - Rifiuta il feed se il numero di scioperi crolla a meno della metà, se cresce in modo anomalo (oltre 150 e oltre il triplo di quelli validi), se supera 500 elementi o se in un solo aggiornamento arrivano più di 100 scioperi nuovi. L'archivio non può superare 1.500 scioperi. Chi gestisce il sito può accettare a mano un calo o un aumento reale.
+  - Rifiuta la pagina se **un qualsiasi campo contiene markup o link `javascript:`**: il Ministero non li usa mai.
+  - Rifiuta la pagina se troppi settori sono sconosciuti, segno che il formato è cambiato.
+  - Rifiuta la pagina se il numero di scioperi crolla a meno della metà, se cresce in modo anomalo (oltre 150 e oltre il triplo di quelli validi), se supera 500 elementi o se in un solo aggiornamento arrivano più di 100 scioperi nuovi. L'archivio non può superare 1.500 scioperi. Chi gestisce il sito può accettare a mano un calo o un aumento reale.
   - I settori si confrontano con `Object.hasOwn`: un settore chiamato `constructor` o `toString` diventa «altro settore» e non rompe nulla.
   - Gli anni fuori dall'intervallo 2000-2100 non sono date valide; le date di proclamazione e ricezione strane vengono ignorate, con un avviso.
   - I messaggi d'errore non riportano i valori della fonte, e indirizzi web ed email vengono tolti: un testo ostile non può arrivare come link cliccabile nelle segnalazioni inviate al proprietario.
