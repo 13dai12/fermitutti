@@ -1,7 +1,7 @@
 // Modelli delle pagine. Ogni valore variabile passa da e() o urlSicuro().
 import { e, urlSicuro, pagina } from './html.mjs';
 import { dataLunga, dataMedia, dataBreve, dataOraRoma, aggiungiGiorni } from './date.mjs';
-import { schedaModello, voceBreveModello, gruppiBrevi, testoAltri, STATI, statoMostrato, testoProclamazioni, spiegazioneStato } from '../../src/js/schede.mjs';
+import { schedaModello, voceBreveModello, gruppiBrevi, righeDelGiorno, urlDelGiorno, insieme, testoAltri, STATI, statoMostrato, testoProclamazioni, spiegazioneStato } from '../../src/js/schede.mjs';
 import { costruisciElenchi, raggruppa, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTAGLIO, STATI_GIORNO, ancoraGiorno } from '../../src/js/elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from '../../src/js/risposta.mjs';
 import { titoloPagina, titoliPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto } from './presenta.mjs';
@@ -69,11 +69,11 @@ export function htmlVoceBreve(m) {
   return `<li class="${e(m.classe)}" data-id="${e(m.id)}"><a href="${urlSicuro(m.url)}">${e(m.titolo)}</a>${m.stato ? ` <span class="pill ${e(m.stato.classe)}">${e(m.stato.testo)}</span>` : ''}${m.dettagli ? ` <span class="breve-dettagli">${e(m.dettagli)}</span>` : ''}</li>`;
 }
 
-function htmlBrevi(lista, oggi, giorno) {
-  if (!lista || !lista.length) return '';
-  const voci = gruppiBrevi(lista.map((s) => voceBreveModello(s, oggi, { giorno })));
-  return `<ul class="elenco-brevi">${voci.map((x) => (x.voce ? htmlVoceBreve(x.voce) : htmlGruppoBrevi(x.gruppo))).join('')}</ul>`;
+/** Righe brevi già pronte (righeDelGiorno, gruppiBrevi). */
+function htmlRighe(righe) {
+  return righe.length ? `<ul class="elenco-brevi">${righe.map((x) => (x.voce ? htmlVoceBreve(x.voce) : htmlGruppoBrevi(x.gruppo))).join('')}</ul>` : '';
 }
+const htmlBrevi = (lista, oggi, giorno) => htmlRighe(gruppiBrevi(lista.map((s) => voceBreveModello(s, oggi, { giorno }))));
 
 /** Un gruppo di righe con lo stesso titolo nello stesso giorno: una riga che si apre sull'elenco (gruppiBrevi). */
 export function htmlGruppoBrevi(g) {
@@ -84,23 +84,26 @@ export function htmlGruppoBrevi(g) {
 export const TESTO_CONTINUANO = 'Anche in questo giorno:';
 
 function htmlGruppo(g, oggi, livello) {
-  const brevi = g.brevi || [];
-  const altriBrevi = g.altriBrevi || [];
-  const continuano = g.continuano || [];
+  const { brevi, altriBrevi, continuano } = g;
   const principali = g.principali.map((s) => htmlScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello)).join('\n');
   const nAltri = g.altri.length + altriBrevi.length;
-  const altri = nAltri ? `<details class="altri"><summary>${e(testoAltri(nAltri))}</summary>
+  const soli = !g.principali.length && !brevi.length && !continuano.length;
+  const altri = nAltri ? `<details class="altri"><summary>${e(testoAltri(nAltri, soli))}</summary>
 ${g.altri.length ? `<ul class="elenco-schede">${g.altri.map((s) => htmlScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello)).join('\n')}</ul>` : ''}${htmlBrevi(altriBrevi, oggi, g.giorno)}</details>` : '';
-  const vuoto = !g.principali.length && !brevi.length && !continuano.length ? '<p class="nessuno">Nessuno sciopero per chi viaggia.</p>' : '';
+  const vuoto = soli ? '<p class="nessuno">Nessuno sciopero per chi viaggia.</p>' : '';
   const anche = continuano.length ? `<div class="continuano"><p class="continuano-eti">${e(TESTO_CONTINUANO)}</p>${htmlBrevi(continuano, oggi, g.giorno)}</div>` : '';
-  return `${vuoto}${principali ? `<ul class="elenco-schede">${principali}</ul>` : ''}${htmlBrevi(brevi, oggi, g.giorno)}${anche}${altri}`;
+  return `${vuoto}${principali ? `<ul class="elenco-schede">${principali}</ul>` : ''}${htmlRighe(righeDelGiorno(g, oggi))}${anche}${altri}`;
 }
 
-/** Sezioni Oggi / Domani / Prossimi (HTML statico; il browser le ricostruisce con la data del telefono). La classe g-<stato> segna la fermata sulla linea. */
+/** In fondo a «Più avanti» nelle pagine di città e regioni: dove sono gli scioperi che lì non si elencano. */
+const TESTO_TRALASCIATI = `<p class="nota">Gli scioperi di merci e servizi, che di norma non toccano chi viaggia, sono nelle pagine <a href="/scioperi/">mese per mese</a>.</p>`;
+
+/** Sezioni Oggi / Domani / Prossimi / Più avanti (HTML statico; il browser le ricostruisce con la data del telefono). La classe g-<stato> segna la fermata sulla linea. */
 export function htmlElenchi(elenchi, oggi) {
   return elenchi.sezioni.map((sez) => {
     let corpo;
-    if (sez.id !== 'prossimi') {
+    const unGiorno = sez.id === 'oggi' || sez.id === 'domani';
+    if (unGiorno) {
       const g = sez.giorni[0];
       corpo = (!g.principali.length && !g.altri.length) ? `<p class="nessuno">${e(sez.vuoto)}</p>` : htmlGruppo(g, oggi, 3);
     } else if (!sez.giorni.length) {
@@ -108,10 +111,10 @@ export function htmlElenchi(elenchi, oggi) {
     } else {
       corpo = sez.giorni.map((g) => `<h3 class="giorno-titolo g-${e(g.stato)}" id="${e(ancoraGiorno(g.giorno))}">${e(maiuscolaIniziale(dataMedia(g.giorno)))}</h3>\n${htmlGruppo(g, oggi, 4)}`).join('\n');
     }
-    const stato = sez.id === 'prossimi' ? 'periodo' : sez.giorni[0].stato;
+    const stato = unGiorno ? sez.giorni[0].stato : 'periodo';
     return `<section id="${e(sez.id)}" class="giorno g-${e(stato)}" aria-labelledby="t-${e(sez.id)}">
 <h2 id="t-${e(sez.id)}">${e(sez.titolo)}${sez.data ? ` <span class="data-sezione">${e(sez.data)}</span>` : ''}</h2>
-${corpo}
+${corpo}${sez.tralasciati ? `\n${TESTO_TRALASCIATI}` : ''}
 </section>`;
   }).join('\n');
 }
@@ -169,7 +172,8 @@ export function htmlIscrizione(ctx, nome, titolo) {
 <a class="btn" id="link-webcal" href="${urlSicuro(f.webcal)}">Aggiungi su iPhone o Mac</a>
 <a class="btn btn-secondario" id="link-google" href="${urlSicuro(f.google)}" rel="noopener">Aggiungi a Google Calendar (Android)</a>
 </div>
-<p class="nota">Altro calendario (Outlook e simili)? Copia questo indirizzo e aggiungilo come "calendario da Internet":<br><code class="codice" id="link-https">${e(f.https)}</code> <button type="button" class="btn btn-piccolo btn-secondario solo-js-inline" data-copia="link-https">Copia</button></p>
+<p class="nota">Altro calendario (Outlook e simili)? Copia questo indirizzo e aggiungilo come "calendario da Internet":</p>
+<div class="da-copiare"><code class="codice" id="link-https">${e(f.https)}</code> <button type="button" class="btn btn-piccolo btn-secondario solo-js-inline" data-copia="link-https">Copia</button></div>
 </div>`;
 }
 
@@ -364,7 +368,7 @@ export function htmlViste(scioperiHtml, { ore = '', fasce = '', viaggio = '' } =
 }
 
 /** Le schede, date come [id, nome, html]: quelle vuote non ci sono; con una sola scheda non c'è la barra. */
-function htmlSchede(elenco) {
+export function htmlSchede(elenco) {
   const viste = elenco.filter((v) => v[2]);
   const barra = viste.length > 1 ? `<div class="viste-barra solo-js" data-viste>${viste.map(([id, nome], i) => `<a class="vista-tab${i ? '' : ' attiva'}" href="#vista-${id}" id="tab-${id}">${e(nome)}</a>`).join('')}</div>\n` : '';
   return `<div class="viste">
@@ -893,11 +897,14 @@ export function paginaWidget(ctx, c) {
   const visti = new Set();
   const lista = [];
   for (const sez of elenchi.sezioni) for (const g of sez.giorni) for (const s of g.principali) {
-    if (visti.has(s.id) || lista.length >= 6) continue;
-    visti.add(s.id); lista.push({ s, giorno: g.giorno });
+    if (visti.has(s.id)) continue;
+    visti.add(s.id); lista.push(s);
   }
-  const voci = lista.map(({ s }) => {
+  // Più scioperi uguali nello stesso giorno (i sette dei controllori di volo del 15 gennaio) sono una riga sola.
+  const voci = insieme(lista, (s) => [s.inizio, s.fine, s.titolo, s.stato].join('|')).slice(0, 6).map((uguali) => {
+    const [s] = uguali;
     const m = schedaModello(s, ctx.oggi);
+    if (uguali.length > 1) Object.assign(m, { url: urlDelGiorno(uguali, s.inizio), orario: `${uguali.length} scioperi`, sindacati: null });
     const stato = statoMostrato(s, ctx.oggi);
     const quando = s.inizio === s.fine ? dataMedia(s.inizio) : `${dataMedia(s.inizio)} - ${dataMedia(s.fine)}`;
     return `<li class="${stato === 'revocato' || stato === 'rimosso' ? 'revocato' : ''}"><span class="q">${e(quando[0].toUpperCase() + quando.slice(1))}</span><br>
@@ -1065,14 +1072,14 @@ export function paginaStato(ctx) {
     percorso: '/stato/', titolo: 'Stato degli aggiornamenti',
     descrizione: 'Quando abbiamo controllato per l\'ultima volta il calendario ufficiale degli scioperi e se la fonte funziona.',
     corpo: `<div id="stato-fonte">${fonte}</div>
-<table class="tabella" id="tabella-stato"><tbody>
+<table class="tabella tabella-pila" id="tabella-stato"><tbody>
 ${riga('Ultimo controllo riuscito della fonte', tempo(st.ultima_verifica_riuscita, ' data-controllo'), ' data-campo="ultima_verifica_riuscita"')}
 ${riga('Ultima modifica dei dati', tempo(st.ultima_modifica_dati), ' data-campo="ultima_modifica_dati"')}
 ${riga('Ultima pubblicazione del sito', tempo(st.ultima_pubblicazione), ' data-campo="ultima_pubblicazione"')}
 ${riga('Fonte letta all\'ultimo controllo', st.fonte_attiva === 'cgsse' ? 'calendario della Commissione di garanzia (il Ministero non risponde)' : 'calendario del Ministero')}
 ${riga('Data di aggiornamento indicata dal Ministero', e(st.fonte_aggiornata_al || 'non indicata'))}
 ${riga(st.fonte_attiva === 'cgsse' ? 'Scioperi dei trasporti in programma nel calendario della Commissione' : 'Scioperi in programma nel calendario ufficiale', e(st.scioperi_nel_feed ?? 'non disponibile'))}
-${st.ultimo_errore ? riga('Ultimo problema', `${e(st.ultimo_errore.messaggio)} (${tempo(st.ultimo_errore.quando)}${st.ultimo_errore.risolto_il ? `, risolto ${tempo(st.ultimo_errore.risolto_il)}` : ''})`) : ''}
+${st.ultimo_errore ? riga('Ultimo problema', `${tempo(st.ultimo_errore.quando)}: ${e(st.ultimo_errore.messaggio)}.${st.ultimo_errore.risolto_il ? ` Risolto: ${tempo(st.ultimo_errore.risolto_il)}.` : ''}`) : ''}
 </tbody></table>
 <h2>Come lavoriamo</h2>
 <p>Il calendario ufficiale viene controllato ogni 30 minuti e l'ora dell'ultimo controllo si aggiorna a ogni giro. Se il calendario del Ministero non risponde, si legge quello della Commissione di garanzia. Il sito viene ripubblicato quando i dati cambiano, ogni giorno dopo la mezzanotte e comunque almeno ogni 6 ore. Se la fonte si guasta, non pubblichiamo dati nuovi finché non torna a funzionare, e il gestore riceve un avviso.</p>

@@ -4,6 +4,7 @@
 // orari suoi («AEREO: DALLE 00.00 ALLE 23.59; FERROVIARIO DALLE 21.00 DEL 3/12 …; TPL: MODALITA' TERRITORIALI»).
 // Regola di sempre: un orario si scrive solo se il testo lo dice; altrimenti si dice che non è indicato.
 import { differenzaGiorni, giornoSettimana, NOMI_GIORNI, NOMI_GIORNI_EN } from './date.mjs';
+import { giorniFinestra, giorniSeparati, finestreDelGiorno } from './filtri.mjs';
 
 const NOMI = {
   it: { treni: 'treni', 'bus-metro': 'bus e metro', aerei: 'aerei', traghetti: 'traghetti', taxi: 'taxi', ncc: 'NCC' },
@@ -52,15 +53,18 @@ export function testoFinestra(f, lingua = 'it') {
 
 /**
  * Gli orari mezzo per mezzo: [{ mezzi: 'Treni', testo: 'dalle 21:00 di giovedì 3 alle 21:00 di venerdì 4' }, …].
- * I mezzi con lo stesso orario stanno insieme («Treni e aerei»). Vuoto se lo sciopero non tocca i mezzi di chi viaggia.
+ * I mezzi con lo stesso orario stanno insieme («Treni e aerei»). Se ogni mezzo ha il suo giorno, lo si scrive davanti
+ * («mercoledì 3, dalle 10:00 alle 14:00»). Vuoto se lo sciopero non tocca i mezzi di chi viaggia.
  */
 export function orariMezzi(finestre, lingua = 'it') {
   const nomi = NOMI[lingua] || NOMI.it;
+  const separati = giorniSeparati(finestre);
   const voci = [];
   for (const k of ORDINE) {
     const f = finestre && finestre[k];
     if (!f) continue;
-    const testo = testoFinestra(f, lingua);
+    const [dal, al] = giorniFinestra(f);
+    const testo = `${separati && dal === al ? `${giornoCorto(dal, lingua)}, ` : ''}${testoFinestra(f, lingua)}`;
     const uguale = voci.find((v) => v.testo === testo);
     if (uguale) uguale.settori.push(k); else voci.push({ settori: [k], testo });
   }
@@ -76,4 +80,16 @@ export function orariMezzi(finestre, lingua = 'it') {
 export function orariPerMezzo(s) {
   return (s.settore === 'generale' || s.settore === 'piu-settori') && !s.esclude_trasporti && !s.orario
     && Boolean(s.finestre) && Object.keys(s.finestre).length > 0;
+}
+
+/** I mezzi fermi in un giorno per uno o più scioperi, in parole: «treni, aerei, bus e metro» («bus e metro» in fondo). */
+export function mezziDelGiorno(scioperi, giorno) {
+  const mezzi = new Set();
+  const altri = new Set();
+  for (const s of scioperi) {
+    const toccati = finestreDelGiorno(s, giorno);
+    for (const [k] of toccati) mezzi.add(k);
+    if (!toccati.length) altri.add(s.titolo.replace(/ in tutta Italia$/, '').toLowerCase());
+  }
+  return [...['treni', 'aerei', 'traghetti', 'taxi', 'ncc', 'bus-metro'].filter((k) => mezzi.has(k)).map((k) => NOMI.it[k]), ...altri].join(', ');
 }

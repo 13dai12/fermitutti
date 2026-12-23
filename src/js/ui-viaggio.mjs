@@ -3,18 +3,19 @@
 import { esitoViaggio, CALENDARIO_MIT, MEZZI, nomeMezzo, oraTesto, oreTratto, STATI_GIORNATA } from './viaggio.mjs';
 import { oggiRoma, partiRoma, aggiungiGiorni, dataMedia, isoValida, differenzaGiorni } from './date.mjs';
 import { aCitta } from './risposta.mjs';
+import { insieme, urlDelGiorno } from './schede.mjs';
 import { el, svg, sostituisci } from './dom.mjs';
 
 const TESTI = {
   it: {
-    oggi: 'Oggi', domani: 'Domani', a: 'alle', inItalia: 'in Italia', scioperi: 'Sciopero:', fonti: 'Fonti:',
+    oggi: 'Oggi', domani: 'Domani', a: 'alle', inItalia: 'in Italia', scioperi: 'Sciopero:', quanti: 'scioperi', fonti: 'Fonti:',
     ministero: 'calendario ufficiale del Ministero', whatsapp: 'Manda su WhatsApp', calendario: 'Aggiungi al calendario',
     copia: 'Copia il link', copiato: 'Link copiato', errore: 'Non riesco a caricare i dati in questo momento. Riprova tra poco.',
     controlla: 'Controlla il tuo viaggio:', tutti: (dove, quando) => `Tutti i mezzi ${dove}, ${quando}`, sceltaMezzo: 'Tocca un mezzo per i dettagli.',
     dataNonValida: 'Scegli una data da oggi in poi.', adesso: 'Adesso',
   },
   en: {
-    oggi: 'Today', domani: 'Tomorrow', a: 'at', inItalia: 'in Italy', scioperi: 'Strike:', fonti: 'Sources:',
+    oggi: 'Today', domani: 'Tomorrow', a: 'at', inItalia: 'in Italy', scioperi: 'Strike:', quanti: 'strikes', fonti: 'Sources:',
     ministero: 'official Ministry calendar', whatsapp: 'Send on WhatsApp', calendario: 'Add to calendar',
     copia: 'Copy link', copiato: 'Link copied', errore: 'I cannot load the data right now. Please try again shortly.',
     controlla: 'Check your trip:', tutti: (dove, quando) => `All transport ${dove}, ${quando}`, sceltaMezzo: 'Tap a type of transport for details.',
@@ -96,10 +97,12 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
   const selLuogo = sezione.querySelector('#v-luogo');
   const esito = sezione.querySelector('#viaggio-esito');
   if (!form || !selGiorno || !selOra || !selMezzo || !selLuogo || !esito) return;
-  const oggi = oggiRoma();
+  let oggi = sezione.dataset.oggi;
 
-  // Giorni: se la pagina è stata costruita un altro giorno, si rifanno (oggi + 13 giorni).
-  if (sezione.dataset.oggi !== oggi) {
+  // Giorni: se la pagina è di un altro giorno (costruita ieri, o rimasta aperta la notte), si rifanno (oggi + 13 giorni).
+  const mettiGiorni = () => {
+    if (oggi === oggiRoma()) return;
+    oggi = oggiRoma();
     const scelto = selGiorno.value;
     const opzioni = Array.from({ length: 14 }, (_, i) => {
       const g = aggiungiGiorni(oggi, i);
@@ -110,7 +113,8 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
     const altro = selGiorno.querySelector('option[value="altro"]');
     sostituisci(selGiorno, ...opzioni, altro || el('option', { value: 'altro' }, '…'));
     if (inData) inData.setAttribute('min', oggi);
-  }
+  };
+  mettiGiorni();
   // Scelte di prima e indirizzo condiviso (?v=AAAA-MM-GGTHH:MM&m=mezzo&l=c:slug): valori controllati prima di usarli.
   const parametri = new URLSearchParams(location.search);
   const opzioneLuogo = (v) => [...selLuogo.options].find((o) => o.value === v);
@@ -198,7 +202,8 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
         nodoBarra(a.giornata, r.minuto), nodoFasi(a.giornata, lingua)))
         : [el('figure', { class: 'giornata' }, nodoBarra(r.giornata, r.minuto), nodoFasi(r.giornata, lingua))]),
       el('ul', { class: 'esito-frasi' }, r.frasi.map((f) => el('li', null, f))),
-      r.scioperi.length ? el('p', { class: 'esito-scioperi' }, `${t.scioperi} `, r.scioperi.flatMap((s, i) => [i ? '; ' : null, el('a', { href: s.url }, s.titolo)])) : null,
+      r.scioperi.length ? el('p', { class: 'esito-scioperi' }, `${t.scioperi} `, insieme(r.scioperi, (s) => s.titolo).flatMap((g, i) => [i ? '; ' : null,
+        el('a', { href: g.length > 1 && lingua === 'it' ? urlDelGiorno(g, giorno) : g[0].url }, g[0].titolo), g.length > 1 ? ` (${g.length} ${t.quanti})` : null])) : null,
       el('p', { class: 'esito-fonti' }, `${t.fonti} `, [...r.fonti.map((f) => el('a', { href: f.url, rel: 'noopener' }, f.testo)), el('a', { href: CALENDARIO_MIT, rel: 'noopener' }, t.ministero)].flatMap((a, i) => [i ? ', ' : null, a])),
       r.stato === 'rischio' && lingua === 'it' ? el('p', { class: 'esito-fonti' }, 'Se il viaggio salta: ', el('a', { href: '/rimborsi/' }, 'cosa ti spetta e come chiederlo'), '.') : null,
       r.stato === 'nessuno' && lingua === 'it' ? el('p', { class: 'esito-fonti' }, 'Per saperlo se arriva uno sciopero: ', el('a', { href: '/calendario/' }, 'metti gli scioperi nel calendario del telefono'), '.') : null,
@@ -215,11 +220,16 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
   selGiorno.addEventListener('change', () => { if (boxData) boxData.hidden = selGiorno.value !== 'altro'; riempiOre(selOra.value); disegna(); });
   if (inData) inData.addEventListener('change', () => { riempiOre(selOra.value); disegna(); });
   selOra.addEventListener('change', () => { oraDaAdesso = false; disegna(); });
-  // «Adesso» vuol dire adesso: tornando sulla pagina più tardi, l'esito si rifà con l'ora nuova.
+  const rifai = () => { const ora = selOra.value; mettiGiorni(); riempiOre(ora); disegna(); };
+  // «Adesso» vuol dire adesso e «Oggi» oggi: tornando sulla pagina più tardi, l'esito si rifà con l'ora e il giorno nuovi.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden || selOra.value !== 'adesso' || !dati || oraDisegnata === hhmm(minutoAdesso())) return;
-    riempiOre('adesso');
-    disegna();
+    if (document.hidden || !dati) return;
+    if (oggi !== oggiRoma() || (selOra.value === 'adesso' && oraDisegnata !== hhmm(minutoAdesso()))) rifai();
+  });
+  document.addEventListener('dati-nuovi', (ev) => {
+    if (!dati) return;
+    dati.scioperi = ev.detail.scioperi;
+    rifai();
   });
   for (const x of [selMezzo, selLuogo]) x.addEventListener('change', () => { salva(); disegna(); });
   form.addEventListener('submit', (ev) => { ev.preventDefault(); disegna(); });
@@ -289,6 +299,7 @@ export function avviaAdesso({ sezione, caricaScioperi, caricaBase, luogoAttuale,
     disegna();
     setInterval(() => { if (!document.hidden) disegna(); }, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) disegna(); });
+    document.addEventListener('dati-nuovi', (ev) => { dati.scioperi = ev.detail.scioperi; disegna(); });
   }).catch(() => {});
   return disegna;
 }

@@ -40,7 +40,7 @@ export function firmaZona(compatti, oggi, { zona, settori, giorniAvanti, dettagl
   const elenchi = costruisciElenchi(compatti, oggi, { zona, settori, giorniAvanti, dettaglio });
   const r = rispostaDomani(compatti, oggi, { zona, settori });
   return JSON.stringify({
-    sezioni: elenchi.sezioni.map((sez) => sez.giorni.map((g) => [sez.id === 'prossimi' ? g.giorno : sez.id, g.principali.map(id), g.altri.map(id), g.brevi.map(id), g.altriBrevi.map(id)])),
+    sezioni: elenchi.sezioni.map((sez) => sez.giorni.map((g) => [['oggi', 'domani'].includes(sez.id) ? sez.id : g.giorno, g.principali.map(id), g.altri.map(id), g.brevi.map(id), g.altriBrevi.map(id)])),
     risposta: [r.oggi, r.domani, r.parziale, r.link && r.link.url],
     prossimi: prossimiScioperi(compatti, oggi, { zona, settori }).map((g) => [g.giorno, g.voci.map((v) => v.url + v.dopo)]),
     // «Ora per ora»: gli scioperi dei prossimi giorni che hanno una barra (vedi giorniOrePerOra in scripts/lib/pagine.mjs).

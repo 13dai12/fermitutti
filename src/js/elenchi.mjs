@@ -1,6 +1,6 @@
 // Costruzione delle sezioni "Oggi", "Domani", "Prossimi giorni" e della linea dei prossimi giorni (condivisa tra build e browser).
 import { aggiungiGiorni, dataMedia, giornoSettimana } from './date.mjs';
-import { toccaZona, toccaSettore, toccaGiorno, neiGiorniDi, ordinaScioperi, perPasseggeri, attivoTra, giornoPieno, giornoParziale } from './filtri.mjs';
+import { toccaZona, toccaSettore, toccaGiorno, neiGiorniDi, ordinaScioperi, perPasseggeri, attivo, attivoTra, giornoPieno, giornoParziale } from './filtri.mjs';
 
 /** Chiave di uno sciopero per chi viaggia: due scioperi con la stessa chiave si distinguono solo per i sindacati. */
 function firma(s) {
@@ -64,7 +64,7 @@ function contaNelGiorno(lista, giorno) {
 
 /**
  * Giorni degli elenchi nelle pagine di zona. Città e regioni: 60, con le schede intere per i primi GIORNI_DETTAGLIO giorni
- * e poi gli scioperi nazionali in righe brevi (vedi costruisciElenchi): sono gli stessi in tutte le città e regioni.
+ * e poi gli scioperi nazionali in una riga al giorno (vedi giornoLontano): sono gli stessi in tutte le città e regioni.
  * Settori: schede intere per 60 giorni, come prima, e poi righe brevi per tutti gli scioperi in calendario, così ogni
  * pagina di sciopero della sitemap ha almeno un link interno (Bing chiede link normali verso ogni pagina importante).
  * Li usano scripts/lib/pagine.mjs e scripts/lib/indexnow.mjs (pagineDiZona); il browser li legge da data-giorni e data-dettaglio.
@@ -74,6 +74,8 @@ export const GIORNI_SETTORE = 400;
 export const GIORNI_DETTAGLIO = 7;
 /** Giorni dopo oggi nella linea in alto delle pagine di zona: oggi più 7, gli stessi delle schede intere. */
 export const GIORNI_LINEA = 7;
+/** Quanti giorni di sciopero mostra «Più avanti» nella home, dopo i prossimi 7: così nelle feste la pagina non resta vuota. */
+export const GIORNI_PIU_AVANTI = 4;
 
 /**
  * Come va un giorno per chi viaggia, con le stesse regole della risposta in alto (src/js/risposta.mjs):
@@ -135,14 +137,24 @@ function lineaGiorni(lista, oggi, zona, ancoraDi) {
   return { fermate, legenda: Object.keys(STATI_GIORNO).filter((s) => presenti.has(s)) };
 }
 
+const locale = (s) => s.zona !== 'nazionale';
+
 /**
- * Oltre `dettaglio` giorni gli scioperi nazionali diventano righe brevi (brevi, altriBrevi) con il link alla loro pagina,
- * mentre quelli della zona (regionali e locali) restano schede intere. I nazionali sono gli stessi in tutte le pagine di
- * città e regione: ripeterli per intero rendeva quelle pagine quasi uguali tra loro, e Bing scarta le pagine simili.
+ * Un giorno oltre i primi `dettaglio` nella pagina di una città o di una regione. Gli scioperi della zona restano schede
+ * intere; i nazionali, uguali in più di cento pagine, stanno in una riga sola insieme a quelli cominciati prima e ancora in
+ * corso (righeNazionali in schede.mjs); quelli nazionali che di norma non toccano chi viaggia restano nelle pagine dei mesi.
+ * null se non resta niente da mostrare.
  */
+function giornoLontano(g, continuano) {
+  const principali = g.principali.filter(locale), altri = g.altri.filter(locale);
+  const brevi = [...g.principali, ...continuano].filter((s) => !locale(s));
+  if (!brevi.length && !principali.length && !altri.length) return null;
+  return { ...g, principali, altri, brevi, altriBrevi: [], continuano: continuano.filter(locale), riassunto: true };
+}
+
+/** Nelle pagine dei settori, oltre `dettaglio` giorni gli scioperi nazionali diventano righe brevi con il link alla loro pagina. */
 function separaBrevi(g, oltre) {
   if (!oltre) return { ...g, brevi: [], altriBrevi: [] };
-  const locale = (s) => s.zona !== 'nazionale';
   return {
     ...g,
     principali: g.principali.filter(locale),
@@ -157,8 +169,9 @@ function separaBrevi(g, oltre) {
  * @param {string} oggi - YYYY-MM-DD (fuso di Roma)
  * @param {object} opzioni - { zona, settori, giorniAvanti: 7 per la home, 60 per città e regioni, di più per i settori,
  *   dettaglio: giorni con le schede intere per tutti; oltre, i nazionali in righe brevi (null: sempre schede intere) }
- * @returns {{ sezioni: Array, conteggi: { oggi, domani, prossimi }, linea }} ogni giorno: { giorno, stato, principali, altri,
- *   brevi, altriBrevi, continuano }; continuano: gli scioperi già mostrati più su (cominciati prima) che sono in corso anche
+ * @returns {{ sezioni: Array, conteggi: { oggi, domani, prossimi }, linea }} sezioni: oggi, domani, prossimi e, nella home,
+ *   avanti (i primi giorni di sciopero dopo i 7, in righe brevi); ogni giorno: { giorno, stato, principali, altri, brevi,
+ *   altriBrevi, continuano, riassunto }; continuano: gli scioperi già mostrati più su (cominciati prima) che sono in corso anche
  *   quel giorno, così un giorno di sciopero non dice mai «Nessuno sciopero per chi viaggia»; linea: vedi lineaGiorni.
  */
 export function costruisciElenchi(scioperi, oggi, { zona = null, settori = null, giorniAvanti = 7, dettaglio = null } = {}) {
@@ -189,11 +202,16 @@ export function costruisciElenchi(scioperi, oggi, { zona = null, settori = null,
   for (const s of [...diOggi.principali, ...diOggi.altri]) posto.set(s.id, 'oggi');
   for (const s of [...diDomani.principali, ...diDomani.altri]) if (!posto.has(s.id)) posto.set(s.id, 'domani');
   for (const g of giorniInteri) for (const s of [...g.principali, ...g.altri]) if (!posto.has(s.id)) posto.set(s.id, ancoraGiorno(g.giorno));
+  let tralasciati = 0;
   const giorniProssimi = giorniInteri.map((g) => {
     const qui = new Set([...g.principali, ...g.altri].map((s) => s.id));
     const continuano = raggruppa(ordinaScioperi(perChiViaggia.filter((s) => attivoTra(s, g.giorno) && !qui.has(s.id) && posto.has(s.id))));
-    return { ...separaBrevi({ giorno: g.giorno, ...raggruppati(g) }, limite != null && g.giorno > limite), stato: statoGiorno(perChiViaggia, g.giorno, zona), continuano };
-  });
+    const stato = statoGiorno(perChiViaggia, g.giorno, zona);
+    const oltre = limite != null && g.giorno > limite;
+    if (!oltre || !zona) return { ...separaBrevi({ giorno: g.giorno, ...raggruppati(g) }, oltre), stato, continuano };
+    tralasciati += g.altri.filter((s) => !locale(s)).length;
+    return giornoLontano({ giorno: g.giorno, stato, ...raggruppati(g) }, continuano);
+  }).filter(Boolean);
   const conStato = (g) => ({ ...g, stato: statoGiorno(perChiViaggia, g.giorno, zona), continuano: [] });
   const sezioni = [
     { id: 'oggi', titolo: 'Oggi', data: dataMedia(oggi), giorni: [conStato(separaBrevi({ giorno: oggi, ...raggruppati(diOggi) }, false))], vuoto: 'Nessuno sciopero in calendario per oggi.' },
@@ -203,9 +221,23 @@ export function costruisciElenchi(scioperi, oggi, { zona = null, settori = null,
       titolo: giorniAvanti <= 7 ? 'Prossimi 7 giorni' : 'Più avanti',
       data: null,
       giorni: giorniProssimi,
-      vuoto: giorniAvanti <= 7 ? 'Nessun altro sciopero in calendario nei prossimi 7 giorni.' : 'Nessun altro sciopero in calendario per ora.',
+      vuoto: giorniAvanti <= 7 ? 'Nessun altro sciopero in calendario nei prossimi 7 giorni.' : (tralasciati ? 'Nessun altro sciopero per chi viaggia, per ora.' : 'Nessun altro sciopero in calendario per ora.'),
+      tralasciati,
     },
   ];
+  if (giorniAvanti <= 7) {
+    const dopo = new Map();
+    for (const s of perChiViaggia) {
+      if (!attivo(s) || s.da <= fine) continue;
+      if (!dopo.has(s.da)) dopo.set(s.da, []);
+      dopo.get(s.da).push(s);
+    }
+    const giorni = [...dopo.keys()].sort().slice(0, GIORNI_PIU_AVANTI).map((giorno) => ({
+      giorno, stato: statoGiorno(perChiViaggia, giorno, zona), principali: [], altri: [], brevi: raggruppa(ordinaScioperi(dopo.get(giorno))), altriBrevi: [],
+      continuano: raggruppa(ordinaScioperi(perChiViaggia.filter((s) => s.da < giorno && attivoTra(s, giorno)))),
+    }));
+    if (giorni.length) sezioni.push({ id: 'avanti', titolo: 'Più avanti', data: null, giorni, vuoto: '' });
+  }
   const conteggi = {
     oggi: contaNelGiorno(diOggi.principali, oggi),
     domani: contaNelGiorno(diDomani.principali, domani),

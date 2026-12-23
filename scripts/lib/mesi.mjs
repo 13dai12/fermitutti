@@ -4,12 +4,8 @@
 // pagina con un contenuto suo, non una copia delle altre. Prove in test/mesi.test.mjs.
 import { NOMI_MESI, aggiungiGiorni, giornoSettimana, NOMI_GIORNI, dataBreve } from './date.mjs';
 import { attivo, ordinaScioperi, perPasseggeri } from '../../src/js/filtri.mjs';
+export { slugMese } from '../../src/js/date.mjs';
 import { franchigiaDel } from '../../src/js/viaggio.mjs';
-
-/** '2026-12' -> 'dicembre-2026' (l'indirizzo della pagina: /scioperi/dicembre-2026/). */
-export function slugMese(mese) {
-  return `${NOMI_MESI[Number(mese.slice(5, 7)) - 1]}-${mese.slice(0, 4)}`;
-}
 
 /** '2026-12' -> 'dicembre 2026'. */
 export function nomeMese(mese) {

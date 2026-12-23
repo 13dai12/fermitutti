@@ -142,6 +142,11 @@ export function componi(anno, mese, giorno) {
 export const NOMI_GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
 export const NOMI_MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 
+/** '2026-12' (o un giorno di quel mese) -> 'dicembre-2026', per gli indirizzi delle pagine dei mesi. */
+export function slugMese(mese) {
+  return `${NOMI_MESI[Number(mese.slice(5, 7)) - 1]}-${mese.slice(0, 4)}`;
+}
+
 /** Domenica di Pasqua (algoritmo di Meeus/Jones/Butcher). */
 export function pasqua(anno) {
   const a = anno % 19, b = Math.floor(anno / 100), c = anno % 100, d = Math.floor(b / 4), e = b % 4;

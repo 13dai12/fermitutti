@@ -3,7 +3,7 @@
 // che l'interfaccia mostra SEMPRE come testo (mai come HTML).
 import { aggiungiGiorni, giornoSettimana, lunediDi, fineMese, componi, dataMedia, dataBreve, NOMI_MESI, differenzaGiorni } from './date.mjs';
 import { chiaveLuogo, toccaZona, toccaSettore, toccaPeriodo, ordinaScioperi, perPasseggeri, attivo, attivoTra } from './filtri.mjs';
-import { statoMostrato, STATI } from './schede.mjs';
+import { statoMostrato, STATI, insieme, urlDelGiorno } from './schede.mjs';
 
 export const LUNGHEZZA_MASSIMA = 200;
 
@@ -302,11 +302,13 @@ export function creaAssistente({ scioperi, base }) {
     return ` (${nomi.join(', ')})`;
   }
 
-  function voce(s, oggi) {
+  /** Una riga dell'elenco: uno sciopero, o più scioperi uguali nello stesso giorno («Aerei in tutta Italia · 7 scioperi»). */
+  function voce(uguali, oggi) {
+    const [s] = uguali;
     const st = statoMostrato(s, oggi);
     const quando = s.inizio === s.fine ? dataMedia(s.inizio) : `da ${dataMedia(s.inizio)} a ${dataMedia(s.fine)}`;
-    const dettagli = [quando[0].toUpperCase() + quando.slice(1), s.orario || null, STATI[st].testo].filter(Boolean);
-    return { id: s.id, titolo: s.titolo, dettaglio: dettagli.join(' · '), stato: st, url: `/sciopero/${s.slug}/`, chi: s.chi };
+    const dettagli = [quando[0].toUpperCase() + quando.slice(1), uguali.length > 1 ? `${uguali.length} scioperi` : s.orario, STATI[st].testo].filter(Boolean);
+    return { id: s.id, titolo: s.titolo, dettaglio: dettagli.join(' · '), stato: st, url: uguali.length > 1 ? urlDelGiorno(uguali, s.inizio) : `/sciopero/${s.slug}/` };
   }
 
   function rispostaCerca(c, oggi, haRevoca) {
@@ -327,8 +329,10 @@ export function creaAssistente({ scioperi, base }) {
     else if (c.settori.length === 1 && nomeSettore.get(c.settori[0])) link.push({ testo: `Tutti gli scioperi: ${nomeSettore.get(c.settori[0]).nome.toLowerCase()}`, url: `/settore/${c.settori[0]}/` });
     else link.push({ testo: 'Scioperi di oggi e domani', url: '/' });
     const MAX = 6;
-    const elenco = [...perViaggiatori, ...annullati, ...altri].slice(0, MAX).map((s) => voce(s, oggi));
-    const extra = perViaggiatori.length + annullati.length + altri.length - elenco.length;
+    // Quelli finiti restano uno per uno: la pagina del loro mese può non esserci più.
+    const righe = insieme([...perViaggiatori, ...annullati, ...altri], (s) => (s.a < oggi ? s.id : [s.inizio, s.fine, s.titolo, statoMostrato(s, oggi)].join('|'))).slice(0, MAX);
+    const elenco = righe.map((uguali) => voce(uguali, oggi));
+    const extra = perViaggiatori.length + annullati.length + altri.length - righe.flat().length;
     let testo;
     const maiuscola = (t) => t[0].toUpperCase() + t.slice(1);
     const periodoFrase = maiuscola(periodo.testo) + (periodo.testo.includes(',') ? ',' : '');

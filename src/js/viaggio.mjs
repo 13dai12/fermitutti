@@ -498,7 +498,7 @@ function breveDi(stato, g, t, lingua) {
  *   mezzo (id di MEZZI), luogo (zona come in filtri.mjs, con nome per le città) o null, dove («a Roma», «in Rome»), oggi,
  *   lingua, urlSciopero (slug -> percorso della pagina dello sciopero) }
  * @returns {{ stato: 'nessuno'|'regolare'|'garantito'|'rischio', etichetta, frasi: string[], fonti: {testo,url}[],
- *   scioperi: {titolo,url,ics,chi}[], giornata, minuto }}
+ *   scioperi: {titolo,inizio,url,ics,chi}[], giornata, minuto }}
  */
 export function esitoViaggio(p) {
   const { mezzo, luogo = null, fasce = [], lingua = 'it' } = p;
@@ -538,7 +538,7 @@ function esitoBase({ scioperi, fasce = [], franchigie = [], giorno, ora, mezzo, 
   const qui = dove ? ` ${dove}` : '';
   const quando = dataMedia(giorno, lingua);
   const aggiungiFonte = (testo, url) => { if (url && !fonti.some((f) => f.url === url)) fonti.push({ testo, url }); };
-  const elencoScioperi = g.scioperi.map(({ s, cop }) => ({ titolo: s.titolo, url: urlSciopero(s.slug), ics: `/ics/sciopero/${s.slug}.ics`, chi: s.chi || '', finestra: finestraTesto(cop, giorno, lingua), cop }));
+  const elencoScioperi = g.scioperi.map(({ s, cop }) => ({ titolo: s.titolo, inizio: s.inizio, url: urlSciopero(s.slug), ics: `/ics/sciopero/${s.slug}.ics`, chi: s.chi || '', finestra: finestraTesto(cop, giorno, lingua), cop }));
   const revocati = g.revocati.map((s) => s.titolo);
   let stato;
 

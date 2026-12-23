@@ -3,13 +3,13 @@
 import { oggiRoma, dataMedia, dataOraRoma } from './date.mjs';
 import { costruisciElenchi, STATI_GIORNO, ancoraGiorno } from './elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from './risposta.mjs';
-import { schedaModello, voceBreveModello, gruppiBrevi, testoAltri, testoProclamazioni } from './schede.mjs';
+import { schedaModello, voceBreveModello, gruppiBrevi, righeDelGiorno, testoAltri, testoProclamazioni } from './schede.mjs';
 import { controlloRecente } from './stato.mjs';
 import { el, sostituisci } from './dom.mjs';
 
 const pagina = document.body.dataset.pagina || '';
-let datiScioperi = null;
-let datiBase = null;
+/** Un file di dati si scarica una volta sola per pagina, anche se lo chiedono in due insieme (qui le richieste, non i dati). */
+const inArrivo = new Map();
 
 // ---------- utilità ----------
 
@@ -27,13 +27,36 @@ async function caricaJson(url) {
   return r.json();
 }
 
-async function scioperi() {
-  if (!datiScioperi) datiScioperi = await caricaJson('/dati/scioperi.json');
-  return datiScioperi;
+function unaVolta(url) {
+  if (!inArrivo.has(url)) {
+    const richiesta = caricaJson(url);
+    inArrivo.set(url, richiesta);
+    richiesta.catch(() => inArrivo.delete(url));
+  }
+  return inArrivo.get(url);
 }
-async function base() {
-  if (!datiBase) datiBase = await caricaJson('/dati/base.json');
-  return datiBase;
+const SCIOPERI = '/dati/scioperi.json';
+const scioperi = () => unaVolta(SCIOPERI);
+const base = () => unaVolta('/dati/base.json');
+
+/**
+ * Una scheda lasciata aperta (sul telefono capita per giorni) direbbe ancora «Oggi» di ieri e non saprebbe delle revoche:
+ * quando torna davanti dopo mezz'ora, o in un altro giorno, si rileggono i dati e chi li mostra si rifà (evento
+ * «dati-nuovi»). Senza rete resta tutto com'era.
+ */
+function tieniInPari() {
+  let letto = Date.now();
+  let giorno = oggiRoma();
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || (giorno === oggiRoma() && Date.now() - letto < 30 * 60000)) return;
+    let nuovi;
+    try { nuovi = await caricaJson(SCIOPERI); } catch { return; }
+    letto = Date.now();
+    giorno = oggiRoma();
+    inArrivo.set(SCIOPERI, Promise.resolve(nuovi));
+    document.dispatchEvent(new CustomEvent('dati-nuovi', { detail: nuovi }));
+    controllaFreschezza();
+  });
 }
 
 function tempoFa(iso) {
@@ -129,11 +152,11 @@ function nodoBreve(m) {
     m.dettagli ? ' ' : null, m.dettagli ? el('span', { class: 'breve-dettagli' }, m.dettagli) : null);
 }
 
-function nodoBrevi(lista, oggi, giorno) {
-  if (!lista || !lista.length) return null;
-  const voci = gruppiBrevi(lista.map((s) => voceBreveModello(s, oggi, { giorno })));
-  return el('ul', { class: 'elenco-brevi' }, voci.map((x) => (x.voce ? nodoBreve(x.voce) : nodoGruppoBrevi(x.gruppo))));
+/** Stessa struttura di htmlRighe in scripts/lib/pagine.mjs. */
+function nodoRighe(righe) {
+  return righe.length ? el('ul', { class: 'elenco-brevi' }, righe.map((x) => (x.voce ? nodoBreve(x.voce) : nodoGruppoBrevi(x.gruppo)))) : null;
 }
+const nodoBrevi = (lista, oggi, giorno) => nodoRighe(gruppiBrevi(lista.map((s) => voceBreveModello(s, oggi, { giorno }))));
 
 /** Stessa struttura di htmlGruppoBrevi in scripts/lib/pagine.mjs. */
 function nodoGruppoBrevi(g) {
@@ -149,17 +172,16 @@ const TESTO_CONTINUANO = 'Anche in questo giorno:';
 
 function nodiGruppo(g, oggi, livello) {
   const nodi = [];
-  const brevi = g.brevi || [];
-  const altriBrevi = g.altriBrevi || [];
-  const continuano = g.continuano || [];
-  if (!g.principali.length && !brevi.length && !continuano.length) nodi.push(el('p', { class: 'nessuno' }, 'Nessuno sciopero per chi viaggia.'));
+  const { altriBrevi, continuano } = g;
+  const soli = !g.principali.length && !g.brevi.length && !continuano.length;
+  if (soli) nodi.push(el('p', { class: 'nessuno' }, 'Nessuno sciopero per chi viaggia.'));
   else if (g.principali.length) nodi.push(el('ul', { class: 'elenco-schede' }, g.principali.map((s) => nodoScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello))));
-  const righe = nodoBrevi(brevi, oggi, g.giorno);
+  const righe = nodoRighe(righeDelGiorno(g, oggi));
   if (righe) nodi.push(righe);
   if (continuano.length) nodi.push(el('div', { class: 'continuano' }, el('p', { class: 'continuano-eti' }, TESTO_CONTINUANO), nodoBrevi(continuano, oggi, g.giorno)));
   if (g.altri.length || altriBrevi.length) {
     nodi.push(el('details', { class: 'altri' },
-      el('summary', null, testoAltri(g.altri.length + altriBrevi.length)),
+      el('summary', null, testoAltri(g.altri.length + altriBrevi.length, soli)),
       g.altri.length ? el('ul', { class: 'elenco-schede' }, g.altri.map((s) => nodoScheda(schedaModello(s, oggi, { giorno: g.giorno }), livello))) : null,
       nodoBrevi(altriBrevi, oggi, g.giorno)));
   }
@@ -169,7 +191,8 @@ function nodiGruppo(g, oggi, livello) {
 function disegnaElenchi(contenitore, elenchi, oggi) {
   const sezioni = elenchi.sezioni.map((sez) => {
     const corpo = [];
-    if (sez.id !== 'prossimi') {
+    const unGiorno = sez.id === 'oggi' || sez.id === 'domani';
+    if (unGiorno) {
       const g = sez.giorni[0];
       if (!g.principali.length && !g.altri.length) corpo.push(el('p', { class: 'nessuno' }, sez.vuoto));
       else corpo.push(...nodiGruppo(g, oggi, 3));
@@ -181,7 +204,9 @@ function disegnaElenchi(contenitore, elenchi, oggi) {
         corpo.push(el('h3', { class: `giorno-titolo g-${g.stato}`, id: ancoraGiorno(g.giorno) }, t[0].toUpperCase() + t.slice(1)), ...nodiGruppo(g, oggi, 4));
       }
     }
-    const stato = sez.id === 'prossimi' ? 'periodo' : sez.giorni[0].stato;
+    // Stesso testo di TESTO_TRALASCIATI in scripts/lib/pagine.mjs.
+    if (sez.tralasciati) corpo.push(el('p', { class: 'nota' }, 'Gli scioperi di merci e servizi, che di norma non toccano chi viaggia, sono nelle pagine ', el('a', { href: '/scioperi/' }, 'mese per mese'), '.'));
+    const stato = unGiorno ? sez.giorni[0].stato : 'periodo';
     return el('section', { id: sez.id, class: `giorno g-${stato}`, 'aria-labelledby': `t-${sez.id}` },
       el('h2', { id: `t-${sez.id}` }, sez.titolo, sez.data ? ' ' : null, sez.data ? el('span', { class: 'data-sezione' }, sez.data) : null),
       corpo);
@@ -284,6 +309,7 @@ function avviaHome() {
   const dove = document.getElementById('v-luogo');
   if (dove) dove.addEventListener('change', () => allinea(dove, sel));
   applica(Boolean(sel.value));
+  document.addEventListener('dati-nuovi', () => applica(true));
 }
 
 /** Porta su `verso` la scelta di `da`, se c'è tra le sue voci, e avvisa chi ascolta `verso` (una volta sola: poi i valori sono uguali). */
@@ -301,9 +327,9 @@ function avviaZona() {
   const settori = b.settore ? [b.settore] : null;
   // Le pagine di zona contengono già i dati della zona: si ridisegna solo se la data è cambiata. Una pagina costruita oggi
   // è già giusta: nessun download dei dati (una richiesta in meno a ogni visita, anche per i motori che disegnano la pagina).
-  const elenchi = document.getElementById('elenchi');
-  if (elenchi && elenchi.dataset.oggi === oggiRoma()) return;
-  scioperi().then((dati) => { if (dati.stato.oggi_build !== oggiRoma()) ridisegna({ zona, settori, forza: true, dove: b.dove || '' }); }).catch(() => {});
+  const luogo = { zona, settori, dove: b.dove || '' };
+  ridisegna(luogo);
+  document.addEventListener('dati-nuovi', () => ridisegna({ ...luogo, forza: true }));
 }
 
 // ---------- calendario e widget ----------
@@ -580,5 +606,6 @@ if (pagina === 'calendario') avviaCalendario();
 if (pagina === 'incorpora') avviaIncorpora();
 if (document.getElementById('chat-form')) avviaAssistente();
 avviaViaggioSePresente();
+if (document.querySelector('#elenchi, #viaggio, #adesso')) tieniInPari();
 const sezioneRimborsi = document.getElementById('richiesta');
 if (sezioneRimborsi) import('./ui-rimborsi.mjs').then((m) => m.avviaRimborsi(sezioneRimborsi)).catch(() => {});

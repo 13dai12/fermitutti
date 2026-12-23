@@ -1,7 +1,9 @@
 // Modello delle schede degli scioperi, condiviso tra la build (HTML statico) e il browser (DOM).
 // Riceve oggetti "compatti" (vedi scripts/lib/presenta.mjs) con i testi già pronti.
-import { differenzaGiorni, dataMedia, dataBreve, NOMI_GIORNI, giornoSettimana } from './date.mjs';
-import { orariMezzi, orariPerMezzo } from './orari.mjs';
+import { differenzaGiorni, dataMedia, dataBreve, NOMI_GIORNI, giornoSettimana, slugMese } from './date.mjs';
+import { attivo, ultimoGiornoDa } from './filtri.mjs';
+import { ancoraGiorno } from './elenchi.mjs';
+import { orariMezzi, orariPerMezzo, mezziDelGiorno } from './orari.mjs';
 
 export const STATI = {
   confermato: { testo: 'Confermato', classe: 'confermato', spiegazione: 'È nel calendario ufficiale del Ministero e non risulta revocato.' },
@@ -158,7 +160,57 @@ export function gruppiBrevi(modelli) {
   return out;
 }
 
-/** Il sommario dell'elenco apribile degli scioperi che di norma non toccano chi viaggia. */
-export function testoAltri(n) {
+/**
+ * Dove si leggono insieme più scioperi di un giorno: quel giorno nella pagina del mese. Lì ogni sciopero sta sotto il suo
+ * inizio ufficiale: se nessuno comincia proprio quel giorno, il link porta al primo inizio, così il giorno c'è sempre.
+ */
+export function urlDelGiorno(scioperi, giorno) {
+  const inizi = scioperi.map((s) => s.inizio).sort();
+  const g = inizi.includes(giorno) ? giorno : inizi[0];
+  return `/scioperi/${slugMese(g)}/#${ancoraGiorno(g)}`;
+}
+
+/** Le voci con la stessa chiave raccolte insieme, nell'ordine della prima di ogni gruppo. */
+export function insieme(voci, chiave) {
+  const gruppi = new Map();
+  for (const v of voci) {
+    const k = chiave(v);
+    if (gruppi.has(k)) gruppi.get(k).push(v); else gruppi.set(k, [v]);
+  }
+  return [...gruppi.values()];
+}
+
+/**
+ * Gli scioperi nazionali di un giorno lontano nelle pagine di città e regioni, in una riga sola: «Traghetti, bus e metro in
+ * tutta Italia · 3 scioperi, fino a sabato 21 novembre», con il link a quel giorno nella pagina del mese, dove ci sono
+ * tutti. Se lo sciopero è uno, la riga è la sua (voceBreveModello). Revocati e rinviati restano righe a parte, con la loro
+ * etichetta.
+ * @returns {Array<{ voce }>} come gruppiBrevi
+ */
+export function righeNazionali(lista, oggi, giorno) {
+  const attivi = lista.filter(attivo);
+  const righe = (l) => l.map((s) => ({ voce: voceBreveModello(s, oggi, { giorno }) }));
+  if (attivi.length < 2) return righe(lista);
+  const cosa = attivi.some((s) => s.settore === 'generale') ? 'sciopero generale' : mezziDelGiorno(attivi, giorno);
+  const fine = attivi.map((s) => ultimoGiornoDa(s, giorno)).sort().pop();
+  return [{
+    voce: {
+      id: `nazionali-${giorno}`, classe: 'breve stato-confermato', url: urlDelGiorno(attivi, giorno),
+      titolo: `${cosa[0].toUpperCase()}${cosa.slice(1)} in tutta Italia`, dettagli: `${attivi.length} scioperi${fine > giorno ? `, fino a ${dataMedia(fine)}` : ''}`, orario: null, chi: '', stato: null,
+    },
+  }, ...righe(lista.filter((s) => !attivo(s)))];
+}
+
+/** Le righe brevi di un giorno: in una riga sola i nazionali dei giorni lontani (g.riassunto), se no con i gruppi. */
+export function righeDelGiorno(g, oggi) {
+  return g.riassunto ? righeNazionali(g.brevi, oggi, g.giorno) : gruppiBrevi(g.brevi.map((s) => voceBreveModello(s, oggi, { giorno: g.giorno })));
+}
+
+/**
+ * Il sommario dell'elenco apribile degli scioperi che di norma non toccano chi viaggia. soli: quel giorno non c'è nient'altro
+ * («Nessuno sciopero per chi viaggia» è scritto subito sopra), quindi non sono «altri».
+ */
+export function testoAltri(n, soli = false) {
+  if (soli) return n === 1 ? 'C\'è uno sciopero che di norma non tocca chi viaggia' : `Ci sono ${n} scioperi che di norma non toccano chi viaggia`;
   return n === 1 ? 'Un altro sciopero che di norma non tocca chi viaggia' : `Altri ${n} scioperi che di norma non toccano chi viaggia`;
 }

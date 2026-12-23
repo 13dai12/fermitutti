@@ -517,8 +517,9 @@ details.altri[open] { color: var(--testo); }
 .mese-breve ul { margin: .3rem 0 .4rem; padding-left: 1.1rem; }
 .mese-breve li { margin: .35rem 0; }
 .mese-giorno { margin: 1.4rem 0 .5rem; font-size: 1.1rem; }
-.griglia-link.mesi a { flex-wrap: wrap; }
-.griglia-link.mesi .conta { flex-basis: 100%; font-size: .88rem; font-weight: 400; color: var(--testo-2); }
+.griglia-link.mesi a { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: .1rem .6rem; }
+.griglia-link.mesi a::after { grid-area: 1 / 2 / span 2; }
+.griglia-link.mesi .conta { grid-area: 2 / 1; font-size: .88rem; font-weight: 400; color: var(--testo-2); }
 .link-sotto-testo { margin: 1.4rem 0 .6rem; font-weight: 700; }
 
 /* Indice delle città: la casella per cercare, poi città e regioni in ordine alfabetico. */
@@ -596,6 +597,9 @@ details.ufficiale > summary h2 { margin: 0; font-size: 1.2rem; }
 .feed .bottoni { margin: .4rem 0 .6rem; }
 .feed code, .codice { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88rem; overflow-wrap: anywhere; }
 code.codice { background: var(--pagina); padding: .1rem .35rem; border-radius: 5px; }
+/* Un indirizzo da copiare: il riquadro con il testo e il pulsante accanto (sotto, se non ci sta). */
+.da-copiare { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; margin: .5rem 0 0; }
+.da-copiare .codice { flex: 1 1 15rem; padding: .65rem .75rem; border-radius: 8px; }
 textarea.codice { width: 100%; min-height: 6rem; border: 2px solid var(--binario-forte); border-radius: 8px; padding: .6rem; background: var(--pagina); color: var(--testo); }
 .elenco-feed { padding-left: 1.1rem; }
 .elenco-feed li { margin-bottom: .4rem; }

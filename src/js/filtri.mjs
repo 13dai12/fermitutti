@@ -59,8 +59,26 @@ export function toccaSettore(s, settori) {
   return settori.some((x) => !esclusi.includes(x) && (coinvolti == null || coinvolti.includes(x)));
 }
 
-/** L'ultimo giorno di una finestra oraria (la fine è esclusa: «…T00:00» è ancora la sera prima). */
-const ultimoGiorno = (f) => (f.tipo === 'orario' && f.al.endsWith('T00:00') ? aggiungiGiorni(f.al.slice(0, 10), -1) : f.al.slice(0, 10));
+/** Il primo e l'ultimo giorno di una finestra oraria di uno sciopero (la fine è esclusa: «…T00:00» è ancora la sera prima). */
+export function giorniFinestra(f) {
+  return [f.dal.slice(0, 10), f.tipo === 'orario' && f.al.endsWith('T00:00') ? aggiungiGiorni(f.al.slice(0, 10), -1) : f.al.slice(0, 10)];
+}
+
+/** Le finestre di uno sciopero in corso in un giorno: [[mezzo, finestra], …]. */
+export function finestreDelGiorno(s, giorno) {
+  return Object.entries(s.finestre || {}).filter(([, f]) => { const [dal, al] = giorniFinestra(f); return dal <= giorno && giorno <= al; });
+}
+
+/** Fino a quando durano le astensioni in corso in quel giorno: non la fine dello sciopero, se poi si fermano altri mezzi. */
+export function ultimoGiornoDa(s, giorno) {
+  return finestreDelGiorno(s, giorno).map(([, f]) => giorniFinestra(f)[1]).sort().pop() || s.a;
+}
+
+/** Vero se i mezzi scioperano in giorni diversi, senza un giorno in comune («1/2 FERROVIARIO … - 3/2 AEREO …»). */
+export function giorniSeparati(finestre) {
+  const periodi = Object.values(finestre || {}).map(giorniFinestra);
+  return periodi.some(([dal]) => periodi.some(([, al]) => al < dal));
+}
 
 /**
  * Uno sciopero di più mezzi con un giorno diverso per ognuno («1/2 FERROVIARIO … - 3/2 AEREO …»), visto da chi ha scelto dei
@@ -68,7 +86,7 @@ const ultimoGiorno = (f) => (f.tipo === 'orario' && f.al.endsWith('T00:00') ? ag
  */
 export function neiGiorniDi(s, settori) {
   if (!settori || !settori.length || !s.finestre || (s.settore !== 'piu-settori' && s.settore !== 'generale')) return s;
-  const periodi = settori.map((x) => s.finestre[x]).filter(Boolean).map((f) => [f.dal.slice(0, 10), ultimoGiorno(f)]);
+  const periodi = settori.map((x) => s.finestre[x]).filter(Boolean).map(giorniFinestra);
   if (!periodi.length || periodi.some(([dal, al]) => dal <= s.fine && al >= s.inizio)) return s;
   const da = periodi.map((p) => p[0]).sort()[0], a = periodi.map((p) => p[1]).sort().at(-1);
   return { ...s, inizio: da, fine: a, da, a, nota_anticipo: null };

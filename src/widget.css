@@ -10,5 +10,5 @@ li.revocato { box-shadow: inset 4px 0 0 var(--w-ok); }
 .q { font-weight: 700; }
 .s { font-size: .9rem; color: var(--w-testo-2); }
 .ok { color: var(--w-ok); font-weight: 700; }
-a { color: var(--w-testo); text-decoration-color: var(--w-accento); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a { color: var(--w-testo); text-decoration-color: var(--w-testo-2); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .pie { margin: .6rem 0 0; font-size: .85rem; color: var(--w-testo-2); }
