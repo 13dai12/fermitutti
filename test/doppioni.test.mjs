@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { build } from '../scripts/build.mjs';
 import { chiBreve, sindacatoBreve, etichetteDistintive, compatto, titoliPagina, titoloPagina, quandoBreve } from '../scripts/lib/presenta.mjs';
 import { rappresentanti } from '../src/js/elenchi.mjs';
-import { elabora, feedCon, itemFinto } from './aiuto.mjs';
+import { elabora, paginaCon } from './aiuto.mjs';
+import { rigaMit } from '../scripts/fonte-finta.mjs';
 import { archivioVuoto } from '../scripts/lib/archivio.mjs';
 import { BASE } from './dominio.mjs';
 
@@ -62,12 +63,12 @@ test('etichetteDistintive: la pagina principale resta com\'è, le altre prendono
 
 // Tre scioperi nello stesso giorno e luogo: due identici per chi viaggia (sindacati diversi), uno di un'altra azienda.
 const NAPOLI = { inizio: '28/12/2026', settore: 'Trasporto pubblico locale', rilevanza: 'Locale', regione: 'Campania', provincia: 'Napoli' };
-const PRIMO = itemFinto({ ...NAPOLI, id: 9101, modalita: '4 ORE: DALLE 11.00 ALLE 15.00', sindacati: 'OSR FILT-CGIL/FIT-CISL', categoria: 'PERSONALE SOC. ANM DI NAPOLI' });
-const COPIA = itemFinto({ ...NAPOLI, id: 9102, modalita: '4 ORE: DALLE 11.00 ALLE 15.00', sindacati: 'USB LAVORO PRIVATO', categoria: 'PERSONALE SOC. ANM DI NAPOLI' });
-const ALTRO = itemFinto({ ...NAPOLI, id: 9103, modalita: '4 ORE: DALLE 18.00 ALLE 22.00', sindacati: 'ORSA TPL', categoria: 'PERSONALE SOC. EAV DI NAPOLI' });
+const PRIMO = rigaMit({ ...NAPOLI, codice: 9101, modalita: '4 ORE: DALLE 11.00 ALLE 15.00', sindacati: 'OSR FILT-CGIL/FIT-CISL', categoria: 'PERSONALE SOC. ANM DI NAPOLI' });
+const COPIA = rigaMit({ ...NAPOLI, codice: 9102, modalita: '4 ORE: DALLE 11.00 ALLE 15.00', sindacati: 'USB LAVORO PRIVATO', categoria: 'PERSONALE SOC. ANM DI NAPOLI' });
+const ALTRO = rigaMit({ ...NAPOLI, codice: 9103, modalita: '4 ORE: DALLE 18.00 ALLE 22.00', sindacati: 'ORSA TPL', categoria: 'PERSONALE SOC. EAV DI NAPOLI' });
 
 function archivioConDoppioni() {
-  return elabora(feedCon(PRIMO, COPIA, ALTRO), archivioVuoto(), '2026-11-10T22:00:00.000Z').archivio;
+  return elabora(paginaCon(PRIMO, COPIA, ALTRO), archivioVuoto(), '2026-11-10T22:00:00.000Z').archivio;
 }
 
 test('rappresentanti: la copia identica rimanda allo sciopero con il codice più basso, come nelle schede', () => {

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createServer } from 'node:http';
 import {
   analizzaElenco, analizzaDettaglio, zonaDaAmbito, settoreDaCgsse, recordDaCgsse, erroriRecord, profiloRiga, profiloSciopero,
   abbina, punteggio, leggiCalendario, urlElenco, ErroreCgsse,
@@ -14,6 +15,8 @@ import { avviaFonteFinta } from '../scripts/fonte-finta.mjs';
 import { aggiorna } from '../scripts/aggiorna.mjs';
 import { validaArchivio } from '../scripts/lib/valida-archivio.mjs';
 import { comuneDi, aziendaDi } from '../scripts/lib/presenta.mjs';
+import { archivioVuoto } from '../scripts/lib/archivio.mjs';
+import { elabora, PAGINA_MIT, paginaSenza } from './aiuto.mjs';
 
 const fixture = (nome) => readFileSync(new URL(`./fixtures/${nome}`, import.meta.url), 'utf8');
 
@@ -147,6 +150,13 @@ test('abbinamento con il Ministero: ogni aeroporto ENAV con il suo, due aziende 
   assert.equal(punteggio(profiloRiga(riga('ENAV', '', 'Trasporto ferroviario')), profiloSciopero(archivio[0])), -1);
 });
 
+test('abbinamento: «Plurisettoriale trasporti» della Commissione è lo sciopero di più settori del Ministero (caso vero dell\'1/2/2027)', () => {
+  const riga = profiloRiga({ data: { da: '2027-02-01', a: '2027-02-01' }, settore: 'PLURISETTORIALE TRASPORTI', azienda: 'AZIENDE DEL SETTORE', ambito: '', sindacato: 'Usb Lavoro Privato' });
+  const mit = { id: '8653', inizio: '2027-02-01', settore_slug: 'piu-settori', coinvolti: ['treni', 'bus-metro', 'aerei', 'traghetti'], sindacati: 'USB LAVORO PRIVATO', categoria: "PERSONALE AZIENDE ATTIVITA' FERROVIARIE, TRASPORTO PUBBLICO LOCALE, MARITTIMO ED AEREO", regione: 'Italia', provincia: null, zona_tipo: 'nazionale' };
+  assert.ok(punteggio(riga, profiloSciopero(mit)) >= 0);
+  assert.equal(punteggio(riga, profiloSciopero({ ...mit, sindacati: 'CUB TRASPORTI', categoria: 'PERSONALE' })), -1);
+});
+
 test('indirizzo dell\'elenco: date, settori e filtri come nel modulo del sito', () => {
   const u = new URL(urlElenco({ da: '2027-01-01', a: '2027-01-31', settori: [108, 110], revocati: true }));
   assert.equal(u.origin + u.pathname, 'https://cgsse.it/calendario-scioperi');
@@ -166,7 +176,7 @@ after(() => { fonte.server.close(); for (const c of cartelle) rmSync(c, { recurs
 const nuovaCartella = () => { const c = mkdtempSync(join(tmpdir(), 'fermitutti-cgsse-')); cartelle.push(c); return c; };
 const leggi = (dir, f) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
 const opz = (dir, scenario, adesso, extra = {}) => ({
-  fonteUrl: `${fonte.url}/rss?scenario=${scenario}`, fonteHtmlUrl: '', riservaUrl: `${fonte.url}/calendario-scioperi`, dataDir: dir,
+  fonteUrl: `${fonte.url}/scioperi?scenario=${scenario}`, riservaUrl: `${fonte.url}/calendario-scioperi`, dataDir: dir,
   tentativi: 1, attesaMs: 1, timeoutMs: 2000, log: () => {}, adesso: new Date(adesso), ...extra,
 });
 const r = (nodo, da, settore, azienda, ambito, sindacato, extra = {}) => ({ nodo, da, a: da, settore, azienda, ambito, sindacato, modalita: 'dalle ore 11.00 alle ore 15.00', stato: 'attivo', rilevanza: ambito ? 'Locale' : 'Nazionale', proclamazione: '2026-11-01', note: '', ...extra });
@@ -187,8 +197,12 @@ function righeBase() {
 // Archivio di partenza preso dal Ministero l'11 novembre, poi il Ministero si guasta.
 async function archivioDalMinistero() {
   const dir = nuovaCartella();
+  // I codici sono quelli del vecchio feed (8605…): il calendario nuovo non li ha, ma gli scioperi già noti li tengono.
+  writeFileSync(join(dir, 'scioperi.json'), JSON.stringify(elabora(PAGINA_MIT, archivioVuoto(), '2026-11-10T09:00:00.000Z').archivio));
   const ok = await aggiorna(opz(dir, 'ok', '2026-11-11T09:00:00Z', { riservaUrl: '' }));
   assert.equal(ok.ok, true);
+  assert.equal(ok.diff.aggiunti.length, 0);
+  assert.ok(leggi(dir, 'scioperi.json').scioperi.every((s) => /^\d{4}$/.test(s.id)));
   return dir;
 }
 
@@ -286,10 +300,11 @@ test('quando il Ministero torna: lo sciopero già preso dalla Commissione prende
   const a = leggi(dir, 'scioperi.json');
   validaArchivio(a);
   const s = a.scioperi.find((x) => x.slug === genova.slug);
-  assert.equal(s.id, '8700');
+  assert.equal(s.id, 'm2611021015');
   assert.equal(s.fonte, undefined);
   assert.equal(s.ics_uid, 'mit-c999001');
   assert.equal(s.stato, 'confermato');
+  assert.deepEqual(s.cgsse, { nodo: '999001', modalita: 'dalle ore 11.30 alle ore 15.30' }, 'si tiene il numero della Commissione, con i suoi orari');
   assert.equal(a.scioperi.filter((x) => x.inizio === '2026-11-15' && x.settore_slug === 'bus-metro').length, 1, 'nessun doppione');
   // Gli altri presi dalla Commissione restano (il Ministero non li ha, ma non vuol dire che siano revocati).
   assert.equal(a.scioperi.find((x) => x.id === 'c999003').stato, 'confermato');
@@ -326,6 +341,108 @@ test('lettura a finestre: più di 15 scioperi si dividono finché ogni risposta 
   assert.equal(cal.attive.length, tanti.length);
   assert.deepEqual(cal.avvisi, []);
   assert.equal(new Set(cal.attive.map((x) => x.nodo)).size, tanti.length);
+});
+
+test('lettura a finestre: gli scioperi di più giorni a cavallo di un taglio, i generali senza spunta e i «plurisettoriali» non si perdono', async () => {
+  fonte.riserva.guasta = false;
+  const base = `${fonte.url}/calendario-scioperi`;
+  const scaricaPagina = async (u) => (await fetch(u)).text();
+  const tanti = [];
+  // Quaranta scioperi aerei, uno al giorno, e tre di più giorni: ovunque cada il taglio, qualcuno resta a cavallo.
+  for (let i = 0; i < 40; i++) tanti.push(r(500000 + i, `2027-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, '0')}`, 'Trasporto aereo', `AZIENDA${i}`, 'ROMA', 'Uiltrasporti'));
+  for (let i = 0; i < 26; i++) tanti.push({ ...r(510000 + i, `2027-01-${String(2 + i).padStart(2, '0')}`, 'Trasporto aereo', `DUEGIORNI${i}`, 'MILANO', 'Orsa'), a: `2027-01-${String(3 + i).padStart(2, '0')}` });
+  tanti.push(r(520001, '2027-02-01', 'PLURISETTORIALE TRASPORTI', 'AZIENDE DEL SETTORE', '', 'Usb Lavoro Privato'));
+  tanti.push(r(520002, '2027-02-02', 'Generale nazionale', 'TUTTE LE CATEGORIE', '', 'Cobas', { senzaSpunta: true }));
+  tanti.push(r(520003, '2027-02-03', 'Generale nazionale', 'TUTTE LE CATEGORIE', '', 'Cgil'));
+  fonte.riserva.righe = tanti;
+  const cal = await leggiCalendario({ oggi: '2026-12-20', base, scarica: scaricaPagina });
+  assert.deepEqual(tanti.map((x) => String(x.nodo)).filter((n) => !cal.attive.some((x) => x.nodo === n)), []);
+  assert.deepEqual(cal.avvisi, []);
+  assert.deepEqual(settoreDaCgsse('PLURISETTORIALE TRASPORTI'), { settore: 'Plurisettoriale', coinvolti: null });
+  assert.deepEqual(settoreDaCgsse('Circolazione e sicurezza stradale'), { settore: 'Circolazione e sicurezza stradale', coinvolti: ['autostrade'] });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Il Ministero funziona, ma toglie uno sciopero senza scriverlo come revocato: si chiede alla Commissione
+
+/** Un Ministero che risponde con la pagina indicata, e la finta Commissione di prima. */
+async function conMinistero(pagina, dir, adesso) {
+  const server = createServer((_, res) => { res.writeHead(200, { 'content-type': 'text/html; charset=UTF-8' }); res.end(pagina); });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  try {
+    return await aggiorna(opz(dir, 'ok', adesso, { fonteUrl: `http://127.0.0.1:${server.address().port}/scioperi` }));
+  } finally { server.close(); }
+}
+const cerca = (dir, id) => leggi(dir, 'scioperi.json').scioperi.find((s) => s.id === id);
+
+test('tolto dal Ministero ma in programma per la Commissione: non diventa «revocato», e una revoca dedotta per errore si corregge', async () => {
+  const dir = await archivioDalMinistero();
+  fonte.riserva.guasta = false;
+  fonte.riserva.righe = righeBase();
+  // ATVO (8598) sparisce dal Ministero; la Commissione lo ha ancora (381917).
+  assert.equal((await conMinistero(paginaSenza(8598), dir, '2026-11-11T10:00:00Z')).ok, true);
+  let atvo = cerca(dir, '8598');
+  assert.equal(atvo.stato, 'confermato');
+  assert.equal(atvo.assente_dal, undefined);
+  assert.equal(atvo.cgsse.nodo, '381917');
+  assert.equal(atvo.cgsse.solo, true);
+  // La Commissione non risponde: resta com'era, anche dopo più di un giorno.
+  fonte.riserva.guasta = true;
+  const guasta = await conMinistero(paginaSenza(8598), dir, '2026-11-12T12:00:00Z');
+  assert.equal(guasta.ok, true, 'la Commissione guasta non ferma l\'aggiornamento');
+  assert.match(guasta.avvisi.join(' '), /Commissione non letto/);
+  assert.equal(cerca(dir, '8598').stato, 'confermato');
+  // La Commissione lo revoca: revoca scritta, con la fonte giusta.
+  fonte.riserva.guasta = false;
+  fonte.riserva.righe = righeBase().map((x) => (x.nodo === 381917 ? { ...x, stato: 'revocato' } : x));
+  assert.equal((await conMinistero(paginaSenza(8598), dir, '2026-11-12T12:30:00Z')).ok, true);
+  atvo = cerca(dir, '8598');
+  assert.equal(atvo.stato, 'revocato');
+  assert.equal(atvo.revoca_esplicita, true);
+
+  // Il caso del 23 novembre 2026: il vecchio programma lo aveva dato per revocato solo perché era sparito.
+  const altra = await archivioDalMinistero();
+  const a = leggi(altra, 'scioperi.json');
+  Object.assign(a.scioperi.find((s) => s.id === '8598'), { stato: 'revocato', rimosso_il: '2026-11-11T09:30:00.000Z' });
+  writeFileSync(join(altra, 'scioperi.json'), JSON.stringify(a));
+  fonte.riserva.righe = righeBase();
+  assert.equal((await conMinistero(paginaSenza(8598), altra, '2026-11-11T10:00:00Z')).ok, true);
+  assert.equal(cerca(altra, '8598').stato, 'revocato', 'le revoche dedotte si ricontrollano una volta al giorno');
+  assert.equal((await conMinistero(paginaSenza(8598), altra, '2026-11-12T00:10:00Z')).ok, true);
+  assert.equal(cerca(altra, '8598').stato, 'confermato');
+  assert.match(cerca(altra, '8598').storia.at(-1).testo, /Per la Commissione di garanzia è ancora in programma/);
+  // Il Ministero lo rimette: torna uno sciopero come gli altri, con il numero della Commissione.
+  assert.equal((await conMinistero(PAGINA_MIT, altra, '2026-11-12T01:00:00Z')).ok, true);
+  assert.equal(cerca(altra, '8598').cgsse.solo, undefined);
+});
+
+test('tolto dal Ministero e sconosciuto alla Commissione: 24 ore di prudenza, poi «revocato»', async () => {
+  const dir = await archivioDalMinistero();
+  fonte.riserva.guasta = false;
+  fonte.riserva.righe = [];
+  assert.equal((await conMinistero(paginaSenza(8598), dir, '2026-11-11T10:00:00Z')).ok, true);
+  assert.equal(cerca(dir, '8598').stato, 'confermato');
+  assert.equal(cerca(dir, '8598').assente_dal, '2026-11-11T10:00:00.000Z');
+  assert.equal((await conMinistero(paginaSenza(8598), dir, '2026-11-12T09:30:00Z')).ok, true);
+  assert.equal(cerca(dir, '8598').stato, 'confermato');
+  assert.equal((await conMinistero(paginaSenza(8598), dir, '2026-11-12T10:30:00Z')).ok, true);
+  const s = cerca(dir, '8598');
+  assert.equal(s.stato, 'revocato');
+  assert.equal(s.revoca_esplicita, undefined, 'è una deduzione: il sito lo spiega');
+  validaArchivio(leggi(dir, 'scioperi.json'));
+});
+
+test('uno sciopero che ha solo la Commissione: la sua revoca si vede anche mentre il Ministero funziona', async () => {
+  const dir = await archivioDalMinistero();
+  fonte.riserva.guasta = false;
+  fonte.riserva.righe = righeBase();
+  assert.equal((await aggiorna(opz(dir, 'errore500', '2026-11-12T09:00:00Z'))).ok, true);
+  assert.equal(cerca(dir, 'c999002').stato, 'confermato');
+  fonte.riserva.righe = righeBase().map((x) => (x.nodo === 999002 ? { ...x, stato: 'revocato' } : x));
+  assert.equal((await aggiorna(opz(dir, 'ok', '2026-11-12T10:00:00Z'))).ok, true);
+  assert.equal(cerca(dir, 'c999002').stato, 'revocato');
+  assert.equal(cerca(dir, 'c999002').revoca_esplicita, true);
+  assert.equal(cerca(dir, 'c999003').stato, 'confermato');
 });
 
 test('build: la pagina di uno sciopero preso dalla Commissione cita la Commissione, con il link alla sua scheda', async () => {

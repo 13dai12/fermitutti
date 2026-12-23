@@ -1,6 +1,6 @@
 // Costruzione delle sezioni "Oggi", "Domani", "Prossimi giorni" e della linea dei prossimi giorni (condivisa tra build e browser).
 import { aggiungiGiorni, dataMedia, giornoSettimana } from './date.mjs';
-import { toccaZona, toccaSettore, toccaGiorno, ordinaScioperi, perPasseggeri, attivoTra, giornoPieno, giornoParziale } from './filtri.mjs';
+import { toccaZona, toccaSettore, toccaGiorno, neiGiorniDi, ordinaScioperi, perPasseggeri, attivoTra, giornoPieno, giornoParziale } from './filtri.mjs';
 
 /** Chiave di uno sciopero per chi viaggia: due scioperi con la stessa chiave si distinguono solo per i sindacati. */
 function firma(s) {
@@ -162,7 +162,7 @@ function separaBrevi(g, oltre) {
  *   quel giorno, così un giorno di sciopero non dice mai «Nessuno sciopero per chi viaggia»; linea: vedi lineaGiorni.
  */
 export function costruisciElenchi(scioperi, oggi, { zona = null, settori = null, giorniAvanti = 7, dettaglio = null } = {}) {
-  const pertinenti = scioperi.filter((s) => toccaZona(s, zona) && toccaSettore(s, settori));
+  const pertinenti = scioperi.filter((s) => toccaZona(s, zona) && toccaSettore(s, settori)).map((s) => neiGiorniDi(s, settori));
   const principale = principaleDi(settori);
   const perChiViaggia = pertinenti.filter(principale);
   const domani = aggiungiGiorni(oggi, 1);

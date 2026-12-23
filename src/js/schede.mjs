@@ -12,10 +12,11 @@ export const STATI = {
 };
 
 /**
- * Spiegazione dello stato con la fonte giusta. Il Ministero non segnala le revoche (lo sciopero sparisce), la Commissione
- * di garanzia invece le scrive in chiaro: s.revoca_esplicita. s.fonte vale 'cgsse' per gli scioperi presi dalla Commissione.
+ * Spiegazione dello stato con la fonte giusta. s.revoca_esplicita dice chi ha scritto la revoca: 'mit' il Ministero, true la
+ * Commissione di garanzia; se manca, lo sciopero è soltanto sparito. s.fonte vale 'cgsse' per gli scioperi presi dalla Commissione.
  */
 export function spiegazioneStato(s, stato) {
+  if (stato === 'revocato' && s.revoca_esplicita === 'mit') return 'Il Ministero lo segna come revocato nel suo calendario; con la stessa parola indica anche gli scioperi sospesi o rinviati. Verifica con la tua azienda di trasporto.';
   if (stato === 'revocato' && s.revoca_esplicita) return 'La Commissione di garanzia lo segna come revocato nel suo calendario degli scioperi. Verifica con la tua azienda di trasporto.';
   if (stato === 'revocato' && s.fonte === 'cgsse') return 'Non è più nel calendario della Commissione di garanzia: di solito vuol dire che è stato revocato. Verifica con la tua azienda di trasporto.';
   if (stato === 'rimosso' && s.fonte === 'cgsse') return 'La Commissione di garanzia lo ha tolto dal calendario durante i giorni dello sciopero: può essere una revoca dell\'ultimo minuto. Verifica con la tua azienda di trasporto.';

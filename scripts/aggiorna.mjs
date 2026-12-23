@@ -5,44 +5,43 @@
 // Uso:  node scripts/aggiorna.mjs [--forza]
 //   --forza        pubblica anche se nulla è cambiato
 // Variabili d'ambiente (facoltative):
-//   FONTE_URL      indirizzo del feed RSS (predefinito: quello ufficiale del Ministero)
-//   FONTE_HTML_URL indirizzo della pagina HTML con la colonna Note (vuoto = salta l'arricchimento)
+//   FONTE_URL      indirizzo del calendario (predefinito: quello ufficiale del Ministero, scripts/lib/mit.mjs)
 //   RISERVA_URL    elenco degli scioperi della Commissione di garanzia, usato se il Ministero non risponde
 //                  (predefinito: quello ufficiale; con FONTE_URL impostata, nessuna riserva se non la si indica)
 //   DATA_DIR       cartella dei dati (predefinita: ./data)
 //   TIMEOUT_MS     timeout per ogni richiesta (predefinito 20000)
-//   TENTATIVI      tentativi per il feed (predefinito 4)
+//   TENTATIVI      tentativi per il calendario (predefinito 4)
 //   ATTESA_MS      attesa base tra i tentativi (predefinita 30000)
 //   ACCETTA_VARIAZIONE "1" per accettare un calo o un aumento improvviso del numero di scioperi (dopo un controllo a mano)
 //
 // Codici di uscita: 0 = tutto bene (dati cambiati o no), 3 = fonte guasta o dati anomali: i dati NON sono stati toccati.
 // Il risultato viene anche scritto in $GITHUB_OUTPUT (esito, pubblica, motivo, riassunto) per il workflow.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync, realpathSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { analizzaFeed, ErroreFeed } from './lib/feed.mjs';
+import { leggiCalendarioMit, assegnaCodici, statoMit, MIT_CALENDARIO, ErroreMit } from './lib/mit.mjs';
 import { validaElementi } from './lib/valida.mjs';
 import { normalizza } from './lib/normalizza.mjs';
-import { unisci, unisciRiserva, assorbiRiserva, comeNuovo, archivioVuoto, attesiNelFeed } from './lib/archivio.mjs';
+import { unisciMinistero, unisciRiserva, comeNuovo, archivioVuoto, attesiNelFeed } from './lib/archivio.mjs';
 import {
-  leggiCalendario, analizzaDettaglio, recordDaCgsse, erroriRecord, profiloRiga, profiloSciopero, abbina, improntaRiga,
+  leggiCalendario, cercaScioperi, analizzaDettaglio, recordDaCgsse, erroriRecord, profiloRiga, profiloSciopero, abbina, improntaRiga,
   CGSSE_ELENCO, MASSIMO_DETTAGLI, ErroreCgsse,
 } from './lib/cgsse.mjs';
-import { estraiNoteDaHtml, applicaNote } from './lib/arricchisci.mjs';
 import { oggiRoma } from './lib/date.mjs';
 import { provaCostruzione } from './lib/prova-costruzione.mjs';
 
-export const FONTE_URL_UFFICIALE = 'https://scioperi.mit.gov.it/mit2/public/scioperi/rss';
-export const FONTE_HTML_UFFICIALE = 'https://scioperi.mit.gov.it/mit2/public/scioperi';
+export const FONTE_URL_UFFICIALE = MIT_CALENDARIO;
 // Fonte di riserva: il calendario della Commissione di garanzia (scripts/lib/cgsse.mjs).
 export const RISERVA_UFFICIALE = CGSSE_ELENCO;
 const LIMITE_PAGINA_RISERVA = 3_000_000;
 // Ogni quante ore pubblicare comunque (così il sito mostra che il controllo è vivo).
 export const ORE_BATTITO = 6;
-// Limiti di dimensione: il feed reale pesa circa 25 KB, la pagina HTML circa 315 KB.
-const LIMITE_FEED = 1_000_000;
+// Limite di dimensione: la pagina vera del Ministero pesa circa 80 KB.
 const LIMITE_PAGINA = 2_000_000;
+/** Quanti scioperi al massimo si controllano sul sito della Commissione mentre il Ministero funziona (chiediAllaCommissione). */
+const MASSIMO_CONTROLLI_RISERVA = 12;
+const REVOCA_MIT = 'Il Ministero lo segna come revocato (la voce comprende anche sospensioni e rinvii).';
+const REVOCA_CGSSE = 'La Commissione di garanzia lo segna come revocato.';
 // Difese contro una fonte che "inonda" il sito: in un aggiornamento normale arrivano pochi scioperi nuovi,
 // e con 60 giorni di conservazione l'archivio resta sotto i 300.
 export const MASSIMO_NUOVI = 100;
@@ -71,7 +70,7 @@ function reindirizzamentoAmmesso(destinazione, origine) {
   return d.protocol === 'https:' && d.hostname === o.hostname;
 }
 
-export async function scarica(url, { timeoutMs = 20000, accept = '*/*', limite = LIMITE_FEED } = {}) {
+export async function scarica(url, { timeoutMs = 20000, accept = '*/*', limite = LIMITE_PAGINA } = {}) {
   const controllo = new AbortController();
   const timer = setTimeout(() => controllo.abort(), timeoutMs);
   try {
@@ -158,7 +157,32 @@ export function decidiPubblicazione({ cambiato, eraGuasta, guasta, forza, statoP
   return { pubblica: false, motivo: 'nessuna novità' };
 }
 
-export async function aggiorna({ fonteUrl, fonteHtmlUrl, riservaUrl = '', dataDir, forza = false, accettaVariazione = false, timeoutMs = 20000, tentativi = 4, attesaMs = 30000, adesso = new Date(), log = console.error } = {}) {
+/**
+ * Chiede alla Commissione di garanzia lo stato degli scioperi che il Ministero oggi non elenca (di solito pochi). Serve a due
+ * cose: vedere la revoca di quelli che pubblica solo lei, e non chiamare «revocato» uno sciopero che il Ministero ha tolto per
+ * un altro motivo. È successo il 23 novembre 2026: gli scioperi USB di bus, traghetti e aerei del 2 e 3 febbraio erano stati
+ * uniti a quello dei treni del 1° febbraio, e il sito li dava per revocati.
+ * Non blocca mai l'aggiornamento: se la Commissione non risponde, chi non ha avuto risposta non c'è nel risultato.
+ * @param {object[]} o.conNumero - scioperi di cui si sa già il numero della Commissione; o.senzaNumero - quelli da cercare
+ * @returns {Promise<Map<string, { nodo: string, modalita: string, revocato: boolean }>>} per codice dell'archivio
+ */
+async function chiediAllaCommissione({ conNumero, senzaNumero, riservaUrl, timeoutMs, avvisi }) {
+  const risposte = new Map();
+  const scaricaPagina = async (url) => (await scarica(url, { timeoutMs: Math.min(timeoutMs, 10000), accept: 'text/html', limite: LIMITE_PAGINA_RISERVA })).testo;
+  try {
+    const numeri = new Map(conNumero.map((s) => [s.id, s.fonte === 'cgsse' ? String(s.id).slice(1) : s.cgsse.nodo]));
+    if (senzaNumero.length) for (const [id, nodo] of await cercaScioperi(senzaNumero.slice(0, MASSIMO_CONTROLLI_RISERVA), { scarica: scaricaPagina, base: riservaUrl })) numeri.set(id, nodo);
+    for (const [id, nodo] of [...numeri].slice(0, 2 * MASSIMO_CONTROLLI_RISERVA)) {
+      const d = analizzaDettaglio(await scaricaPagina(`${riservaUrl.replace(/\/+$/, '')}/dettaglio-sciopero/${nodo}`));
+      if (d.sospetti.length === 0 && d.stato) risposte.set(id, { nodo, modalita: d.modalita.slice(0, 700), revocato: d.stato === 'revocato' });
+    }
+  } catch (e) {
+    avvisi.push(`calendario della Commissione non letto per gli scioperi che il Ministero non ha: ${e.message}`);
+  }
+  return risposte;
+}
+
+export async function aggiorna({ fonteUrl, riservaUrl = '', dataDir, forza = false, accettaVariazione = false, timeoutMs = 20000, tentativi = 4, attesaMs = 30000, adesso = new Date(), log = console.error } = {}) {
   mkdirSync(dataDir, { recursive: true });
   const fileArchivio = join(dataDir, 'scioperi.json');
   const fileStato = join(dataDir, 'stato.json');
@@ -172,35 +196,53 @@ export async function aggiorna({ fonteUrl, fonteHtmlUrl, riservaUrl = '', dataDi
   const tentativiMit = inRiserva && riservaUrl ? 1 : tentativi;
 
   try {
-    const { testo } = await conTentativi(() => scarica(fonteUrl, { timeoutMs, accept: 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.1' }), tentativiMit, attesaMs, log);
-    const feed = analizzaFeed(testo);
-    const attesi = attesiNelFeed(precedente, oggi);
-    const esito = validaElementi(feed.elementi, { oggi, attesiMinimi: attesi, accettaVariazione });
+    const scaricaPagina = async (url) => (await scarica(url, { timeoutMs, accept: 'text/html' })).testo;
+    const calendario = await conTentativi(() => leggiCalendarioMit({ base: fonteUrl, scarica: scaricaPagina }), tentativiMit, attesaMs, log);
+    const esito = validaElementi(calendario.righe, { oggi, attesiMinimi: attesiNelFeed(precedente, oggi), accettaVariazione });
     if (!esito.ok) throw new ErroreDati(esito.errori, esito.avvisi);
-    let record = esito.record;
     const avvisi = [...esito.avvisi];
-    const impronta = createHash('sha256').update(testo).digest('hex').slice(0, 16);
-    // Le note stanno solo nella pagina HTML (più pesante): la si scarica solo quando il feed è cambiato.
-    // Altrimenti, o se la pagina non risponde, si tengono le note già note per gli stessi scioperi.
-    const notePrecedenti = new Map((precedente.scioperi || []).filter((s) => s.note).map((s) => [s.id, s.note]));
-    let noteApplicate = false;
-    if (fonteHtmlUrl && (impronta !== statoPrecedente.impronta_feed || forza)) {
-      try {
-        const pagina = await scarica(fonteHtmlUrl, { timeoutMs, accept: 'text/html', limite: LIMITE_PAGINA });
-        const note = estraiNoteDaHtml(pagina.testo);
-        if (note) { record = applicaNote(record, note); noteApplicate = true; } else avvisi.push('pagina HTML del Ministero non riconosciuta: note non aggiornate');
-      } catch (e) {
-        avvisi.push(`note non aggiornate: ${e.message}`);
+    const { record, noti, tenuti } = assegnaCodici(esito.record, esito.scartate, precedente, oggi);
+
+    // Lo stato scritto dal Ministero. Uno stato mai visto non fa sparire lo sciopero: resta in calendario, con un avviso.
+    const attivi = [], revocatiNuovi = [];
+    const revocati = new Map();
+    for (const r of record) {
+      const stato = statoMit(r.stato);
+      if (stato === null) avvisi.push(`sciopero ${r.id}: stato non riconosciuto, lo teniamo in calendario`);
+      const n = normalizza(r);
+      // Uno sciopero mai visto e già finito non serve più a nessuno.
+      if (!noti.has(r.id) && (n.giorno_a ?? n.fine) < oggi) continue;
+      if (stato !== 'revocato') attivi.push(n);
+      else if (noti.has(r.id)) revocati.set(r.id, { testo: REVOCA_MIT, da: 'mit' });
+      else revocatiNuovi.push(n);
+    }
+    // Quelli presi dalla Commissione che il Ministero elenca come revocati: vale quello che scrive il Ministero.
+    const nonFiniti = (precedente.scioperi || []).filter((s) => (s.giorno_a ?? s.fine) >= oggi);
+    const daCommissione = nonFiniti.filter((s) => s.fonte === 'cgsse' && s.rimosso_il == null);
+    const conMinistero = abbina(daCommissione.map(profiloSciopero), attivi.filter((n) => !noti.has(n.id)).map(profiloSciopero));
+    const soloCommissione = daCommissione.filter((_, i) => !conMinistero.has(i));
+    for (const i of abbina(soloCommissione.map(profiloSciopero), revocatiNuovi.map(profiloSciopero)).keys()) revocati.set(soloCommissione[i].id, { testo: REVOCA_MIT, da: 'mit' });
+
+    // Quelli che il Ministero non elenca: si chiede alla Commissione. Le revoche che avevamo soltanto dedotto si ricontrollano
+    // una volta al giorno (e quando il Ministero torna a funzionare).
+    const confermati = new Map();
+    if (riservaUrl) {
+      const primoDelGiorno = inRiserva || !statoPrecedente.ultima_verifica_riuscita || oggiRoma(new Date(statoPrecedente.ultima_verifica_riuscita)) !== oggi;
+      const spariti = nonFiniti.filter((s) => s.fonte !== 'cgsse' && s.fine >= oggi && !noti.has(s.id) && !tenuti.has(s.id)
+        && (s.rimosso_il == null || (primoDelGiorno && s.stato === 'revocato' && !s.revoca_esplicita)));
+      const conNumero = [...soloCommissione.filter((s) => !revocati.has(s.id)), ...spariti.filter((s) => s.cgsse)];
+      const risposte = await chiediAllaCommissione({ conNumero, senzaNumero: spariti.filter((s) => !s.cgsse), riservaUrl, timeoutMs, avvisi });
+      for (const s of [...conNumero, ...spariti]) {
+        const r = risposte.get(s.id);
+        if (r?.revocato) { if (s.rimosso_il == null) revocati.set(s.id, { testo: REVOCA_CGSSE, da: 'cgsse' }); }
+        else if (r) { if (s.fonte !== 'cgsse') confermati.set(s.id, { nodo: r.nodo, modalita: r.modalita }); }
+        // Nessuna risposta: chi era già confermato dalla Commissione resta com'era.
+        else if (s.cgsse && s.rimosso_il == null) tenuti.add(s.id);
       }
     }
-    if (!noteApplicate) record = record.map((r) => (!r.note && notePrecedenti.has(r.id) ? { ...r, note: notePrecedenti.get(r.id) } : r));
 
-    const nuovi = record.map(normalizza);
-    // Gli scioperi presi dalla Commissione mentre il Ministero non rispondeva: quelli che ora pubblica anche il Ministero
-    // prendono il suo codice, gli altri restano finché non sono conclusi.
-    const assorbiti = assorbiRiserva(precedente, nuovi, oggi);
-    const { archivio, diff, urgente, cambiato } = unisci(assorbiti.precedente, assorbiti.nuovi, {
-      adesso: istante, oggi, fonte: { url: fonteUrl, aggiornato_al: feed.canale.aggiornatoAl }, nonVisti: assorbiti.nonVisti,
+    const { archivio, diff, urgente, cambiato } = unisciMinistero(precedente, attivi, revocati, {
+      adesso: istante, oggi, tenuti, confermati, fonte: { url: fonteUrl, aggiornato_al: calendario.aggiornatoAl },
     });
     if (!accettaVariazione && diff.aggiunti.length > MASSIMO_NUOVI) throw new ErroreDati([`troppi scioperi nuovi in un solo aggiornamento: ${diff.aggiunti.length}`]);
     if (archivio.scioperi.length > MASSIMO_ARCHIVIO) throw new ErroreDati([`archivio troppo grande: ${archivio.scioperi.length} scioperi`]);
@@ -219,23 +261,22 @@ export async function aggiorna({ fonteUrl, fonteHtmlUrl, riservaUrl = '', dataDi
       ultima_pubblicazione: decisione.pubblica ? istante : (statoPrecedente.ultima_pubblicazione ?? null),
       fonte_guasta_dal: null,
       ultimo_errore: statoPrecedente.ultimo_errore ? { ...statoPrecedente.ultimo_errore, risolto_il: statoPrecedente.ultimo_errore.risolto_il ?? istante } : null,
-      fonte_aggiornata_al: feed.canale.aggiornatoAl,
-      impronta_feed: impronta,
+      fonte_aggiornata_al: calendario.aggiornatoAl,
       scioperi_in_archivio: archivio.scioperi.length,
-      scioperi_nel_feed: nuovi.length,
+      scioperi_nel_feed: attivi.length,
       fonte_attiva: 'mit',
       avvisi: avvisi.slice(0, 30).map(senzaIndirizzi),
     };
     if (cambiato) scriviJson(fileArchivio, archivio);
     scriviJson(fileStato, stato);
-    const riassunto = `feed: ${nuovi.length} scioperi; nuovi ${diff.aggiunti.length}, modificati ${diff.modificati.length}, revocati o tolti ${diff.rimossi.length}, rinviati ${diff.rinviati.length}, ripristinati ${diff.ripristinati.length}, conclusi ${diff.conclusi.length}${avvisi.length ? `; avvisi: ${avvisi.length}` : ''}${eraGuasta || inRiserva ? '; il calendario del Ministero funziona di nuovo' : ''}`;
+    const riassunto = `Ministero: ${attivi.length} scioperi in calendario, ${record.length - attivi.length} revocati, ${calendario.pagine} pagine lette; nuovi ${diff.aggiunti.length}, modificati ${diff.modificati.length}, revocati o tolti ${diff.rimossi.length}, rinviati ${diff.rinviati.length}, ripristinati ${diff.ripristinati.length}, conclusi ${diff.conclusi.length}${avvisi.length ? `; avvisi: ${avvisi.length}` : ''}${eraGuasta || inRiserva ? '; il calendario del Ministero funziona di nuovo' : ''}`;
     for (const a of avvisi) log(`avviso: ${senzaIndirizzi(a)}`);
     log(riassunto);
     emettiOutput({ esito: 'ok', pubblica: decisione.pubblica, motivo: decisione.motivo, dati_cambiati: cambiato, urgente, fonte_ripristinata: eraGuasta, riassunto });
     return { ok: true, ...decisione, cambiato, urgente, diff, avvisi, archivio, stato };
   } catch (e) {
     const causa = e?.cause?.code ? ` (${String(e.cause.code).replace(/[^A-Z0-9_]/gi, '').slice(0, 40)})` : '';
-    let messaggio = senzaIndirizzi(e instanceof ErroreDati ? `dati anomali: ${e.message}` : (e instanceof ErroreFeed ? `feed non valido: ${e.message}` : `fonte non raggiungibile: ${e.message}${causa}`));
+    let messaggio = senzaIndirizzi(e instanceof ErroreDati ? `dati anomali: ${e.message}` : (e instanceof ErroreMit ? `pagina non valida: ${e.message}` : `fonte non raggiungibile: ${e.message}${causa}`));
     if (riservaUrl) {
       log(`Il calendario del Ministero non va (${messaggio}): leggo quello della Commissione di garanzia.`);
       try {
@@ -289,15 +330,18 @@ async function aggiornaDaRiserva({ precedente, statoPrecedente, riservaUrl, oggi
   // Abbinamento con gli scioperi presi dal Ministero: quelli già noti non si aggiungono una seconda volta.
   const daMit = scioperi.filter((s) => s.fonte !== 'cgsse' && (s.giorno_a ?? s.fine) >= oggi);
   const profiliMit = daMit.map(profiloSciopero);
-  const attiveNuove = cal.attive.filter((r) => !perNodo.has(r.nodo));
-  const coppie = abbina(attiveNuove.map(profiloRiga), profiliMit);
-  const revocateNuove = cal.revocate.filter((r) => !perNodo.has(r.nodo));
-  const coppieRevocate = abbina(revocateNuove.map(profiloRiga), profiliMit, new Set(coppie.values()));
+  // Quelli che erano arrivati dalla Commissione (campo cgsse) hanno il suo numero: per loro l'abbinamento è certo.
+  const perNumero = new Map(daMit.flatMap((s, j) => (s.cgsse ? [[s.cgsse.nodo, j]] : [])));
+  const attiveNuove = cal.attive.filter((r) => !perNodo.has(r.nodo) && !perNumero.has(r.nodo));
+  const coppie = abbina(attiveNuove.map(profiloRiga), profiliMit, new Set(perNumero.values()));
+  const revocateNuove = cal.revocate.filter((r) => !perNodo.has(r.nodo) && !perNumero.has(r.nodo));
+  const coppieRevocate = abbina(revocateNuove.map(profiloRiga), profiliMit, new Set([...perNumero.values(), ...coppie.values()]));
   const revocati = new Map();
+  for (const r of cal.revocate) if (perNumero.has(r.nodo) && daMit[perNumero.get(r.nodo)].rimosso_il == null) revocati.set(daMit[perNumero.get(r.nodo)].id, REVOCA_CGSSE);
   for (const [, j] of coppieRevocate) {
     if (daMit[j].rimosso_il == null) revocati.set(daMit[j].id, 'La Commissione di garanzia lo segna come revocato (il calendario del Ministero in quei giorni non rispondeva).');
   }
-  for (const r of cal.revocate) if (perNodo.has(r.nodo)) revocati.set(`c${r.nodo}`, 'La Commissione di garanzia lo segna come revocato.');
+  for (const r of cal.revocate) if (perNodo.has(r.nodo)) revocati.set(`c${r.nodo}`, REVOCA_CGSSE);
 
   // Scioperi della Commissione: si rilegge il dettaglio solo se la riga dell'elenco è cambiata.
   const daLeggere = [...cal.attive.filter((r) => perNodo.has(r.nodo)), ...attiveNuove.filter((_, i) => !coppie.has(i))];
@@ -315,7 +359,7 @@ async function aggiornaDaRiserva({ precedente, statoPrecedente, riservaUrl, oggi
     const dettaglio = analizzaDettaglio(await scaricaPagina(`${dettaglioBase}${riga.nodo}`));
     if (dettaglio.sospetti.length) throw new ErroreDati([`sciopero della Commissione ${riga.nodo}: markup o link non attesi nei campi ${[...new Set(dettaglio.sospetti)].join(', ')}`]);
     if (dettaglio.stato === 'revocato') {
-      if (esistente && esistente.rimosso_il == null) revocati.set(esistente.id, 'La Commissione di garanzia lo segna come revocato.');
+      if (esistente && esistente.rimosso_il == null) revocati.set(esistente.id, REVOCA_CGSSE);
       continue;
     }
     const esito = recordDaCgsse(riga, dettaglio);
@@ -324,6 +368,10 @@ async function aggiornaDaRiserva({ precedente, statoPrecedente, riservaUrl, oggi
     if (errori.length) throw new ErroreDati(errori);
     record.push(normalizza(esito.record));
   }
+
+  // Uno sciopero cominciato prima del periodo letto non può comparire nell'elenco, anche se è ancora in corso: resta com'è.
+  const letti = new Set(record.map((r) => r.id));
+  for (const s of attesiCgsse) if (s.inizio < cal.dal && !letti.has(s.id) && !revocati.has(s.id)) record.push(comeNuovo(s));
 
   const { archivio, diff, urgente, cambiato } = unisciRiserva(precedente, record, revocati, {
     adesso: istante, oggi, fonte: { url: precedente.fonte?.url ?? null, aggiornato_al: precedente.fonte?.aggiornato_al ?? null },
@@ -345,7 +393,6 @@ async function aggiornaDaRiserva({ precedente, statoPrecedente, riservaUrl, oggi
     fonte_guasta_dal: null,
     ultimo_errore: statoPrecedente.ultimo_errore ? { ...statoPrecedente.ultimo_errore, risolto_il: statoPrecedente.ultimo_errore.risolto_il ?? istante } : null,
     fonte_aggiornata_al: statoPrecedente.fonte_aggiornata_al ?? null,
-    impronta_feed: statoPrecedente.impronta_feed ?? null,
     scioperi_in_archivio: archivio.scioperi.length,
     scioperi_nel_feed: cal.attive.length,
     fonte_attiva: 'cgsse',
@@ -425,11 +472,9 @@ if (eProgrammaPrincipale()) {
     process.exit(s.ok ? 0 : 3);
   }
   const usaFonteDiProva = Boolean(process.env.FONTE_URL);
-  const fonteHtml = process.env.FONTE_HTML_URL !== undefined ? process.env.FONTE_HTML_URL : (usaFonteDiProva ? '' : FONTE_HTML_UFFICIALE);
   const riserva = process.env.RISERVA_URL !== undefined ? process.env.RISERVA_URL : (usaFonteDiProva ? '' : RISERVA_UFFICIALE);
   const r = await aggiorna({
     fonteUrl: process.env.FONTE_URL || FONTE_URL_UFFICIALE,
-    fonteHtmlUrl: fonteHtml,
     riservaUrl: riserva,
     dataDir,
     adesso,

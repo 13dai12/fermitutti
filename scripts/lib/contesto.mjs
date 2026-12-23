@@ -1,5 +1,5 @@
 // Contesto comune alla build e alla prova di costruzione: oggetti compatti, testi dei calendari e delle anteprime.
-import { compatto, titoloScheda, titoloPagina, leggibile, orarioTesto, luogoTesto, etichetteDistintive } from './presenta.mjs';
+import { compatto, titoloScheda, titoloPagina, leggibile, orarioTesto, luogoTesto, etichetteDistintive, esclusiTesto } from './presenta.mjs';
 import { elencoSettori, infoSettore } from './normalizza.mjs';
 import { REGIONI, CITTA } from './luoghi.mjs';
 import { fasceInUnaRiga } from './fasce.mjs';
@@ -33,7 +33,7 @@ export function testiEvento(ctx, s) {
   if (s.stato === 'revocato' || s.stato === 'rimosso') avviso = spiegazioneStato(s, s.stato);
   else if (nuovo) avviso = `sciopero rinviato a ${dataLunga(nuovo.inizio)}: ${sito.urlBase}/sciopero/${nuovo.slug}/`;
   else if (s.stato === 'differito' && s.inizio_precedente) avviso = `sciopero rinviato: prima era previsto per ${dataLunga(s.inizio_precedente)}.`;
-  if (s.esclude_trasporti) avviso = `secondo ${s.fonte === 'cgsse' ? 'la Commissione di garanzia' : 'il Ministero'} questo sciopero generale esclude il settore dei trasporti.`;
+  if (s.esclude_trasporti) avviso = esclusiTesto(s).replace(/^S/, 's');
   if (c.nota_anticipo && !avviso) avviso = c.nota_anticipo.replace(/^Attenzione: /, '');
   return {
     titolo: titoloScheda(s), chi: leggibile(s.categoria), orari: orarioTesto(s) || leggibile(s.modalita), settore: infoSettore(s.settore).nome,

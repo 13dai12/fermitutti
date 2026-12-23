@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizza } from '../scripts/lib/normalizza.mjs';
-import { compatto, comuneDi, aziendaDi, doveTesto, luogoTesto } from '../scripts/lib/presenta.mjs';
+import { perPasseggeri } from '../src/js/filtri.mjs';
+import { compatto, comuneDi, aziendaDi, doveTesto, luogoTesto, titoliPagina } from '../scripts/lib/presenta.mjs';
 import { orariMezzi, orariPerMezzo, testoFinestra } from '../src/js/orari.mjs';
 import { gruppiBrevi, voceBreveModello, schedaModello, MIN_GRUPPO_BREVI } from '../src/js/schede.mjs';
 import { giornata, giornataTesto } from '../src/js/viaggio.mjs';
@@ -84,4 +85,29 @@ test('fasce fino a «fine servizio»: in parole non si scrive 24:00', () => {
   const amat = { id: 'palermo-amat', tipo: 'tpl', citta: 'Palermo', regione: 'Sicilia', azienda: 'AMAT Palermo', fasce: [{ giorni: 'tutti', dalle: 'inizio servizio', alle: '08:30' }, { giorni: 'tutti', dalle: '17:30', alle: 'fine servizio' }], fonte: 'https://amat.pa.it/', origine: 'regola' };
   const g = giornata({ scioperi: [compatto(GENERALE, new Map())], fasce: [amat], giorno: '2026-12-04', mezzo: 'bus-metro', luogo: { tipo: 'citta', provincia: 'Palermo', regione: 'Sicilia', nome: 'Palermo' } });
   assert.equal(giornataTesto(g), 'inizio servizio-8:30 fascia garantita; 8:30-17:30 sciopero; 17:30-fine servizio fascia garantita');
+});
+
+test('la vigilanza privata che esclude gli aeroporti non è uno sciopero degli aerei (caso vero del 31 dicembre 2026)', () => {
+  const base = { id: 'c384009', inizio: '2026-12-31', fine: '2027-01-01', settore: 'Aereo', rilevanza: 'Regionale', regione: 'Lombardia', provincia: 'Tutte', fonte: 'cgsse',
+    modalita: 'dalle ore 15.00 del 31/12/2026 alle ore 15.00 del 1/01/2027', sindacati: 'Cisal Sinalv', categoria: 'ISTITUTI DI VIGILANZA PRIVATA E SERVIZI SICUREZZA', proclamazione: '2026-12-17', ricezione: null };
+  const s = { ...normalizza({ ...base, note: 'ESCLUSO I LAVORATORI OPERANTI PRESSO GLI SCALI AEROPORTUALI E PRESSO LE STRUTTURE SANITARIE' }), slug: 'x', stato: 'confermato' };
+  assert.equal(s.esclude_trasporti, true);
+  const c = compatto(s, new Map());
+  assert.equal(c.titolo, 'Settore aereo in Lombardia (esclusi gli aeroporti)');
+  assert.equal(perPasseggeri(c), false);
+  assert.deepEqual(c.finestre, {});
+  assert.match(c.esclusi_testo, /^Secondo la Commissione di garanzia chi lavora negli aeroporti non sciopera/);
+  // La vigilanza dentro un aeroporto invece conta.
+  const palermo = normalizza({ ...base, note: "PERSONALE IMPEGNATO NEI SERVIZI DI VIGILANZA PRESSO L'AEROPORTO INTERNAZIONALE FALCONE E BORSELLINO" });
+  assert.equal(palermo.esclude_trasporti, false);
+});
+
+test('un servizio su un solo tratto di autostrada: il titolo dice quale e non conta per chi viaggia altrove', () => {
+  const s = { ...normalizza({ id: '8672', inizio: '2027-01-11', fine: '2027-01-12', settore: 'Circolazione e sicurezza stradale', rilevanza: 'Nazionale', regione: 'Italia', provincia: 'Tutte',
+    modalita: '24 ORE', sindacati: 'USB', categoria: 'PERSONALE SOC. GSA ADDETTO ALLA SORVEGLIANZA ANTINCENDIO AUTOSTRADA A1 TRATTA INCISA-SASSO MARCONI', note: '', proclamazione: '2026-12-10', ricezione: '2026-12-10' }), slug: 'x', stato: 'confermato' };
+  const c = compatto(s, new Map());
+  assert.equal(c.titolo, 'Autostrada A1, tratto Incisa-Sasso Marconi');
+  assert.equal(perPasseggeri(c), false);
+  assert.ok(titoliPagina(s).every((t) => t.includes('A1 Incisa-Sasso Marconi')));
+  assert.equal(perPasseggeri(compatto({ ...s, categoria: 'PERSONALE SOC. AUTOSTRADE PER L\'ITALIA' }, new Map())), true);
 });

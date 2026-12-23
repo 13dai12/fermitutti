@@ -4,6 +4,8 @@ import { isoValida } from './date.mjs';
 
 const RE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RE_ORA = /^\d\d:\d\d$/;
+// Un numero (vecchio feed del Ministero), «c» e un numero (Commissione) o «m» e il minuto di ricezione (scripts/lib/mit.mjs).
+const RE_ID = /^(?:c?\d{1,9}|m\d{10}(?:-\d{1,3})?)$/;
 const STATI_VALIDI = ['confermato', 'revocato', 'differito', 'rimosso'];
 const ZONE_VALIDE = ['nazionale', 'regione', 'provincia'];
 const SETTORI_VALIDI = ['aerei', 'treni', 'servizi-ferroviari', 'bus-metro', 'traghetti', 'merci', 'taxi', 'ncc', 'elicotteri', 'autostrade', 'generale', 'piu-settori', 'altro'];
@@ -16,9 +18,9 @@ export function validaArchivio(archivio) {
   if (!archivio || !Array.isArray(archivio.scioperi)) throw new Error('data/scioperi.json: manca l\'elenco "scioperi"');
   const slug = new Set(), id = new Set();
   for (const s of archivio.scioperi) {
-    const dove = `sciopero ${/^c?\d{1,9}$/.test(String(s?.id)) ? s.id : '(codice non valido)'}`;
+    const dove = `sciopero ${RE_ID.test(String(s?.id)) ? s.id : '(codice non valido)'}`;
     if (!s || typeof s !== 'object') { errori.push('voce non valida'); continue; }
-    if (!/^c?\d{1,9}$/.test(String(s.id))) errori.push(`${dove}: id non valido`);
+    if (!RE_ID.test(String(s.id))) errori.push(`${dove}: id non valido`);
     if (id.has(s.id)) errori.push(`${dove}: id duplicato`);
     id.add(s.id);
     if (typeof s.slug !== 'string' || !RE_SLUG.test(s.slug) || s.slug.length > 120) errori.push(`${dove}: slug non valido`);
@@ -43,6 +45,7 @@ export function validaArchivio(archivio) {
     }
     for (const k of ['differito_a', 'differito_da']) if (s[k] != null && (typeof s[k] !== 'string' || !RE_SLUG.test(s[k]))) errori.push(`${dove}: ${k} non valido`);
     for (const k of ['visto_prima', 'modificato_il']) if (Number.isNaN(Date.parse(s[k]))) errori.push(`${dove}: ${k} non valido`);
+    if (s.cgsse != null && !(/^\d{1,9}$/.test(String(s.cgsse.nodo)) && typeof s.cgsse.modalita === 'string' && s.cgsse.modalita.length <= 800 && !/[<>]/.test(s.cgsse.modalita))) errori.push(`${dove}: dati della Commissione non validi`);
     if (!Array.isArray(s.storia)) errori.push(`${dove}: storia non valida`);
   }
   if (errori.length) throw new Error(`data/scioperi.json non valido:\n- ${errori.slice(0, 20).join('\n- ')}`);

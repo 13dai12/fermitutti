@@ -142,9 +142,23 @@ export function luogoTesto(s) {
   return comune ? `${comune}, provincia di ${cittaDi(s)} (${s.regione})` : `${cittaDi(s)} (${s.regione})`;
 }
 
+/**
+ * Il tratto di autostrada scritto nella categoria, per gli scioperi di un servizio che sta solo lì: «ADDETTO ALLA
+ * SORVEGLIANZA ANTINCENDIO AUTOSTRADA A1 TRATTA INCISA-SASSO MARCONI» -> { strada: 'A1', tratto: 'Incisa-Sasso Marconi' }.
+ */
+export function trattaDi(s) {
+  if (s.settore_slug !== 'autostrade') return null;
+  const m = /\bAUTOSTRADA (A\d{1,2}) TRATT[AO] ([A-ZÀ-Ý][A-ZÀ-Ý' -]{3,50})$/.exec(String(s.categoria ?? '').toUpperCase().replace(/\s+/g, ' ').trim());
+  return m ? { strada: m[1], tratto: leggibile(m[2]) } : null;
+}
+
 /** Titolo breve per schede e calendari: "Bus, tram e metro a Napoli". */
 export function titoloScheda(s) {
   const inf = infoSettore(s.settore);
+  const tratta = trattaDi(s);
+  if (tratta) return `Autostrada ${tratta.strada}, tratto ${tratta.tratto}`;
+  // Uno sciopero del settore aereo che esclude chi lavora negli aeroporti (vedi analizzaCoinvolgimento).
+  if (s.settore_slug === 'aerei' && s.esclude_trasporti) return `Settore aereo ${doveTesto(s)} (esclusi gli aeroporti)`;
   if (s.settore_slug === 'generale') return s.esclude_trasporti ? `Sciopero generale ${doveTesto(s)} (esclusi i trasporti)` : `Sciopero generale ${doveTesto(s)}`;
   if (s.settore_slug === 'piu-settori') return `Più settori dei trasporti ${doveTesto(s)}`;
   return `${inf.nome} ${doveTesto(s)}`;
@@ -157,11 +171,18 @@ function testaTitolo(s, corta = false) {
   return `Sciopero ${infoSettore(s.settore).breve}`;
 }
 
+/** Il luogo nei titoli: come doveTesto, ma il tratto di autostrada al posto di «in tutta Italia». */
+function doveTitolo(s) {
+  const tratta = trattaDi(s);
+  if (tratta) return `${tratta.strada} ${tratta.tratto}`;
+  return s.settore_slug === 'aerei' && s.esclude_trasporti ? `${doveTesto(s)}, aeroporti esclusi` : doveTesto(s);
+}
+
 /** Titolo della pagina: "Sciopero bus e metro a Napoli, lunedì 16 novembre 2026". */
 export function titoloPagina(s) {
   const quando = s.inizio === s.fine ? dataLunga(s.inizio)
     : (s.inizio.slice(0, 7) === s.fine.slice(0, 7) ? `da ${NOMI_GIORNI[giornoSettimana(s.inizio)]} ${+s.inizio.slice(8)} a ${dataLunga(s.fine)}` : `da ${dataLunga(s.inizio)} a ${dataLunga(s.fine)}`);
-  return `${testaTitolo(s)} ${doveTesto(s)}, ${quando}`;
+  return `${testaTitolo(s)} ${doveTitolo(s)}, ${quando}`;
 }
 
 /** Le date per i titoli corti, senza il giorno della settimana: "4 dicembre 2026", "16-17 dicembre 2026", "30 novembre - 1 dicembre". */
@@ -184,13 +205,13 @@ export function quandoBreve(s, anno = true) {
 export function titoliPagina(s, etichetta = null) {
   const fine = etichetta ? ` (${etichetta})` : '';
   const testa = testaTitolo(s);
-  const dove = s.zona_tipo === 'nazionale' ? '' : ` ${doveTesto(s)}`;
+  const dove = s.zona_tipo === 'nazionale' && !trattaDi(s) ? '' : ` ${doveTitolo(s)}`;
   // Uno sciopero di un comune della provincia: nelle versioni corte resta il comune («a Casale Monferrato»), senza la città.
   const comune = comuneDi(s);
   const doveCorto = comune ? ` a ${comune}` : dove;
   return [...new Set([
     `${titoloPagina(s)}${fine}`,
-    `${testa} ${doveTesto(s)}, ${quandoBreve(s)}${fine}`,
+    `${testa} ${doveTitolo(s)}, ${quandoBreve(s)}${fine}`,
     `${testa}${dove}, ${quandoBreve(s)}${fine}`,
     `${testa}${dove}, ${quandoBreve(s, false)}${fine}`,
     `${testaTitolo(s, true)}${dove}, ${quandoBreve(s, false)}${fine}`,
@@ -233,7 +254,8 @@ const MAX_ETICHETTA = 25;
  * esempio sei scioperi ENAV del 15 gennaio). Bing chiede un titolo diverso per ogni pagina.
  * In ogni gruppo una pagina resta senza etichetta. Si sceglie prima quella che riguarda i trasporti, poi quella che non
  * rimanda a un'altra (canonici), poi la prima per indirizzo. Le altre prendono la prima voce che le distingue:
- * «esclusi i trasporti», chi sciopera in breve (non per gli scioperi generali), il sindacato, altrimenti il codice del Ministero.
+ * «esclusi i trasporti», chi sciopera in breve (non per gli scioperi generali), il sindacato, altrimenti il codice del vecchio
+ * feed del Ministero o, per gli scioperi arrivati dopo, un numero d'ordine («proclamazione 2»).
  * @param {Array} scioperi - scioperi del modello interno
  * @param {(s: object) => string} titolo - il titolo della pagina senza etichetta, con «REVOCATO: » o «RINVIATO: » davanti
  * @param {Map<string, string>} canonici - slug -> slug della pagina principale, per gli scioperi identici
@@ -259,7 +281,7 @@ export function etichetteDistintive(scioperi, titolo, canonici = new Map()) {
         !generale && chiBreve(s, MAX_ETICHETTA) !== chiBreve(principale, MAX_ETICHETTA) ? chiBreve(s, MAX_ETICHETTA) : '',
         sindacatoBreve(s, MAX_ETICHETTA) !== sindacatoBreve(principale, MAX_ETICHETTA) ? sindacatoBreve(s, MAX_ETICHETTA) : '',
       ];
-      const scelta = candidate.find((x) => x && !usate.has(x)) || `codice ${s.id}`;
+      const scelta = candidate.find((x) => x && !usate.has(x)) || (/^c?\d+$/.test(String(s.id)) ? `codice ${s.id}` : `proclamazione ${usate.size + 2}`);
       usate.add(scelta);
       etichette.set(s.slug, scelta);
     }
@@ -278,7 +300,8 @@ export function notaAnticipo(s) {
 }
 
 export function esclusiTesto(s) {
-  if (s.esclude_trasporti) return 'Secondo il Ministero questo sciopero esclude il settore dei trasporti.';
+  const chi = s.fonte === 'cgsse' ? 'la Commissione di garanzia' : 'il Ministero';
+  if (s.esclude_trasporti) return s.settore_slug === 'aerei' ? `Secondo ${chi} chi lavora negli aeroporti non sciopera.` : `Secondo ${chi} questo sciopero esclude il settore dei trasporti.`;
   if (s.esclusi && s.esclusi.length) return `Esclusi: ${elencoSettoriTesto(s.esclusi)}.`;
   return null;
 }
@@ -324,6 +347,7 @@ export function compatto(s, perSlug) {
     // Orari mezzo per mezzo, per il controllo del viaggio e la giornata ora per ora (src/js/viaggio.mjs).
     finestre: finestreSciopero(s),
     ...(s.fonte === 'cgsse' ? { fonte: 'cgsse' } : {}),
-    ...(s.revoca_esplicita ? { revoca_esplicita: true } : {}),
+    ...(s.revoca_esplicita ? { revoca_esplicita: s.revoca_esplicita } : {}),
+    ...(trattaDi(s) ? { tratta: true } : {}),
   };
 }

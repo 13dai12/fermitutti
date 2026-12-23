@@ -1,49 +1,54 @@
-// Dati di prova costruiti con la pipeline vera: feed reale salvato il 10/11/2026 più scioperi inventati
-// per provare revoca (9001) e rinvio con nuovo codice (9002 -> 9003).
+// Dati di prova costruiti con la pipeline vera: gli scioperi del Ministero del 10/11/2026 (nel formato della pagina nuova)
+// più scioperi inventati per provare revoca (9001) e rinvio con nuovo codice (9002 -> 9003).
 import { readFileSync } from 'node:fs';
-import { analizzaFeed } from '../scripts/lib/feed.mjs';
+import { analizzaPaginaMit } from '../scripts/lib/mit.mjs';
 import { validaElementi } from '../scripts/lib/valida.mjs';
 import { normalizza } from '../scripts/lib/normalizza.mjs';
 import { unisci, archivioVuoto } from '../scripts/lib/archivio.mjs';
 import { compatto } from '../scripts/lib/presenta.mjs';
 import { perAssistente } from '../scripts/lib/fasce.mjs';
+import { rigaMit, conRighe } from '../scripts/fonte-finta.mjs';
 
-export const FEED_REALE = readFileSync(new URL('./fixtures/feed-reale.xml', import.meta.url), 'utf8');
+export const PAGINA_MIT = readFileSync(new URL('./fixtures/calendario-mit.html', import.meta.url), 'utf8');
 
-export function itemFinto({ id, inizio, fine = inizio, settore, rilevanza, regione, provincia, modalita, sindacati, categoria }) {
-  return `<item>
-  <title>Data inizio: ${inizio} - Settore: ${settore} - Rilevanza: ${rilevanza} - Regione: ${regione} - Provincia: ${provincia}</title>
-  <description><![CDATA[modalità: ${modalita}<br/>Data fine: ${fine}<br/>Settore: ${settore}<br/>Rilevanza: ${rilevanza}<br/>Regione: ${regione}<br/>Provincia: ${provincia}<br/>Sindacati: ${sindacati}<br/>Categoria interessata: ${categoria}<br/>Data proclamazione: 01/11/2026<br/>Data ricezione: 01/11/2026]]></description>
-  <pubDate>Mon, 09 Nov 2026 23:00:00 +0000</pubDate>
-  <link>http://scioperi.mit.gov.it</link>
-  <guid>http://scioperi.mit.gov.it/${id}</guid>
-</item>`;
-}
-
+const PROVA = { rilevanza: 'Locale', regione: 'Lazio', provincia: 'Roma', settore: 'Trasporto pubblico locale', modalita: '4 ORE: DALLE 08.30 ALLE 12.30', sindacati: 'OSR PROVA ROMA', categoria: 'PERSONALE SOC. ATAC DI ROMA' };
 export const FINTI = {
-  9001: itemFinto({ id: 9001, inizio: '18/11/2026', settore: 'Ferroviario', rilevanza: 'Regionale', regione: 'Lombardia', provincia: 'Tutte', modalita: '8 ORE: DALLE 09.00 ALLE 17.00', sindacati: 'OSR PROVA', categoria: 'PERSONALE SOC. TRENORD' }),
-  9002: itemFinto({ id: 9002, inizio: '19/11/2026', settore: 'Trasporto pubblico locale', rilevanza: 'Locale', regione: 'Lazio', provincia: 'Roma', modalita: '4 ORE: DALLE 08.30 ALLE 12.30', sindacati: 'OSR PROVA ROMA', categoria: 'PERSONALE SOC. ATAC DI ROMA' }),
-  9003: itemFinto({ id: 9003, inizio: '26/11/2026', settore: 'Trasporto pubblico locale', rilevanza: 'Locale', regione: 'Lazio', provincia: 'Roma', modalita: '4 ORE: DALLE 08.30 ALLE 12.30', sindacati: 'OSR PROVA ROMA', categoria: 'PERSONALE SOC. ATAC DI ROMA' }),
+  9001: rigaMit({ codice: 9001, inizio: '18/11/2026', settore: 'Ferroviario', rilevanza: 'Regionale', regione: 'Lombardia', provincia: 'Tutte', modalita: '8 ORE: DALLE 09.00 ALLE 17.00', sindacati: 'OSR PROVA', categoria: 'PERSONALE SOC. TRENORD' }),
+  9002: rigaMit({ codice: 9002, inizio: '19/11/2026', ...PROVA }),
+  9003: rigaMit({ codice: 9003, inizio: '26/11/2026', ...PROVA }),
 };
 
-export function feedCon(...extra) {
-  return FEED_REALE.replace('</channel>', `${extra.join('\n')}\n</channel>`);
+/** La pagina di prova con delle righe in più. */
+export const paginaCon = (...righe) => conRighe(PAGINA_MIT, ...righe);
+/** La pagina senza la riga che nel vecchio feed aveva quel codice. */
+export function paginaSenza(codice, pagina = PAGINA_MIT) {
+  const righe = pagina.match(/<tr style=[\s\S]*?<\/tr>/g);
+  const tolta = righe.find((r) => r.includes(`data-codice="${codice}"`));
+  if (!tolta) throw new Error(`nessuna riga con codice ${codice}`);
+  return pagina.replace(tolta, '');
 }
 
-export function elabora(xml, precedente, adesso) {
+/** Le righe lette dalla pagina, con il codice scritto apposta per i test. */
+export function elementiDi(pagina) {
+  const codici = [...pagina.matchAll(/<tr style=[^>]*? data-codice="([^"]+)"/g)].map((m) => m[1]);
+  const { righe } = analizzaPaginaMit(pagina);
+  if (codici.length !== righe.length) throw new Error('ogni riga di prova deve avere data-codice');
+  return righe.map((r, i) => ({ ...r, id: codici[i] }));
+}
+
+export function elabora(pagina, precedente, adesso) {
   const oggi = adesso.slice(0, 10);
-  const f = analizzaFeed(xml);
-  const v = validaElementi(f.elementi, { oggi });
+  const v = validaElementi(elementiDi(pagina), { oggi });
   if (!v.ok) throw new Error(v.errori.join('; '));
-  return unisci(precedente, v.record.map(normalizza), { adesso, oggi, fonte: { url: 'prova', aggiornato_al: f.canale.aggiornatoAl } });
+  return unisci(precedente, v.record.map(normalizza), { adesso, oggi, fonte: { url: 'prova', aggiornato_al: analizzaPaginaMit(pagina).aggiornatoAl } });
 }
 
 let cache = null;
 /** Archivio dopo due aggiornamenti: il 10/11 sera e l'11/11 mattina. */
 export function archivioDiProva() {
   if (cache) return structuredClone(cache);
-  const primo = elabora(feedCon(FINTI[9001], FINTI[9002]), archivioVuoto(), '2026-11-10T22:00:00.000Z');
-  const secondo = elabora(feedCon(FINTI[9003]), primo.archivio, '2026-11-11T07:00:00.000Z');
+  const primo = elabora(paginaCon(FINTI[9001], FINTI[9002]), archivioVuoto(), '2026-11-10T22:00:00.000Z');
+  const secondo = elabora(paginaCon(FINTI[9003]), primo.archivio, '2026-11-11T07:00:00.000Z');
   cache = secondo.archivio;
   return structuredClone(cache);
 }

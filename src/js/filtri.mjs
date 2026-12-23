@@ -1,5 +1,6 @@
 // Logica condivisa (build e browser): quali scioperi toccano una zona, un settore, un giorno.
 // Nessun accesso al DOM né al file system: solo dati.
+import { aggiungiGiorni } from './date.mjs';
 
 /** Link ammessi nell'interfaccia: percorsi interni (mai "//dominio" o "/\\dominio"), ancore della pagina oppure https verso un host. */
 export function hrefSicuro(url) {
@@ -58,6 +59,21 @@ export function toccaSettore(s, settori) {
   return settori.some((x) => !esclusi.includes(x) && (coinvolti == null || coinvolti.includes(x)));
 }
 
+/** L'ultimo giorno di una finestra oraria (la fine è esclusa: «…T00:00» è ancora la sera prima). */
+const ultimoGiorno = (f) => (f.tipo === 'orario' && f.al.endsWith('T00:00') ? aggiungiGiorni(f.al.slice(0, 10), -1) : f.al.slice(0, 10));
+
+/**
+ * Uno sciopero di più mezzi con un giorno diverso per ognuno («1/2 FERROVIARIO … - 3/2 AEREO …»), visto da chi ha scelto dei
+ * settori: contano i giorni di quei mezzi, non il primo giorno dello sciopero. In tutti gli altri casi resta com'è.
+ */
+export function neiGiorniDi(s, settori) {
+  if (!settori || !settori.length || !s.finestre || (s.settore !== 'piu-settori' && s.settore !== 'generale')) return s;
+  const periodi = settori.map((x) => s.finestre[x]).filter(Boolean).map((f) => [f.dal.slice(0, 10), ultimoGiorno(f)]);
+  if (!periodi.length || periodi.some(([dal, al]) => dal <= s.fine && al >= s.inizio)) return s;
+  const da = periodi.map((p) => p[0]).sort()[0], a = periodi.map((p) => p[1]).sort().at(-1);
+  return { ...s, inizio: da, fine: a, da, a, nota_anticipo: null };
+}
+
 /** Vero se lo sciopero tocca il giorno (anche il giorno della vecchia data se è stato rinviato). */
 export function toccaGiorno(s, giorno) {
   if (s.da <= giorno && giorno <= s.a) return true;
@@ -80,11 +96,12 @@ export function ordinaScioperi(lista) {
 }
 
 /**
- * Uno sciopero conta per chi viaggia? No le merci, i servizi in appalto, gli scioperi che escludono i trasporti e quelli
- * che nel testo ufficiale escludono tutti i mezzi dei passeggeri («ESCLUSO SERVIZIO TRASPORTO PASSEGGERI»).
+ * Uno sciopero conta per chi viaggia? No le merci, i servizi in appalto, gli scioperi che escludono i trasporti, quelli
+ * che nel testo ufficiale escludono tutti i mezzi dei passeggeri («ESCLUSO SERVIZIO TRASPORTO PASSEGGERI») e quelli di un
+ * servizio su un solo tratto di autostrada (s.tratta), che non fermano chi viaggia nel resto d'Italia.
  */
 export function perPasseggeri(s) {
-  if (s.settore === 'merci' || s.settore === 'servizi-ferroviari' || s.esclude_trasporti) return false;
+  if (s.settore === 'merci' || s.settore === 'servizi-ferroviari' || s.esclude_trasporti || s.tratta) return false;
   const esclusi = s.esclusi || [];
   return !['treni', 'bus-metro', 'aerei', 'traghetti'].every((x) => esclusi.includes(x));
 }

@@ -11,7 +11,7 @@ export const FONTI_RIMBORSI = {
   trenitaliaRimborsi: { titolo: 'Trenitalia, I rimborsi', url: 'https://www.trenitalia.com/it/informazioni/la-guida-del-viaggiatore/i-rimborsi.html' },
   trenitaliaRegionale: { titolo: 'Trenitalia, condizioni generali di trasporto del Regionale, 8. Rimborsi e indennizzi (PDF)', url: 'https://www.trenitalia.com/content/dam/trenitalia/allegati/info/condizioni-generali-di-trasporto/parte-iii-trasporto-regionale/8-Rimborsi_e_indennizzi.pdf' },
   trenitaliaRichiesta: { titolo: 'Trenitalia, Come chiedere un rimborso', url: 'https://www.trenitalia.com/it/informazioni/richiesta-di-rimborso.html' },
-  trenitaliaSciopero: { titolo: 'Trenitalia, In caso di sciopero', url: 'https://www.trenitalia.com/it/informazioni/sciopero.html' },
+  trenitaliaSciopero: { titolo: 'Trenitalia, Treni garantiti in caso di sciopero', url: 'https://www.trenitalia.com/it/informazioni/treni-garantiti-incasodisciopero.html' },
   italo: { titolo: 'Italo, Termini e condizioni', url: 'https://www.italotreno.com/it/termini-condizioni' },
 };
 
@@ -56,7 +56,7 @@ export function htmlRimborsi() {
 <li><strong>Se arrivi in ritardo:</strong> indennizzo del 25% del prezzo del biglietto con un ritardo tra 60 e 119 minuti, del 50% da 120 minuti in su. Lo sciopero del personale dell'impresa ferroviaria non toglie questo diritto: il regolamento dice che gli scioperi del personale non rientrano nelle eccezioni. Non spetta se sapevi del ritardo prima di comprare il biglietto. Fonte: ${link(F.ueTreni)}, articolo 19, paragrafi 1, 9 e 10.</li>
 <li><strong>Durante l'attesa:</strong> con 60 minuti di ritardo o un treno cancellato hai diritto a informazioni, pasti e bevande in quantità ragionevole e, se serve, a una notte in albergo. Fonte: ${link(F.ueTreni)}, articolo 20.</li>
 </ul>
-<p>La richiesta si fa dall'area riservata, con il modulo online o in biglietteria: ${link(F.trenitaliaRichiesta)}. Trenitalia consiglia di non rinunciare subito se il treno non è tra quelli garantiti: se viene cancellato, ti avvisa e ti indica come proseguire, cambiare il biglietto o chiedere il rimborso (${link(F.trenitaliaSciopero)}).</p>
+<p>La richiesta si fa dall'area riservata, con il modulo online o in biglietteria: ${link(F.trenitaliaRichiesta)}. Prima di rinunciare al viaggio guarda se il tuo treno è tra quelli che partono anche durante lo sciopero (${link(F.trenitaliaSciopero)}).</p>
 </section>
 <section aria-labelledby="regionali-titolo">
 <h2 id="regionali-titolo">Treni regionali Trenitalia</h2>

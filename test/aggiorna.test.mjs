@@ -14,20 +14,22 @@ before(async () => { fonte = await avviaFonteFinta(0); });
 after(() => { fonte.server.close(); for (const c of cartelle) rmSync(c, { recursive: true, force: true }); });
 
 function nuovaCartella() { const c = mkdtempSync(join(tmpdir(), 'fermitutti-')); cartelle.push(c); return c; }
-const opz = (dataDir, scenario, extra = {}) => ({ fonteUrl: `${fonte.url}/rss?scenario=${scenario}`, fonteHtmlUrl: '', dataDir, tentativi: 1, attesaMs: 1, timeoutMs: 2000, log: () => {}, adesso: new Date('2026-11-11T10:00:00Z'), ...extra });
+const opz = (dataDir, scenario, extra = {}) => ({ fonteUrl: `${fonte.url}/scioperi?scenario=${scenario}`, dataDir, tentativi: 1, attesaMs: 1, timeoutMs: 2000, log: () => {}, adesso: new Date('2026-11-11T10:00:00Z'), ...extra });
+const cerca = (dir, categoria) => leggi(dir, 'scioperi.json').scioperi.find((s) => s.categoria.includes(categoria));
 const leggi = (dir, f) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
 
 test('fonte buona: scrive i dati e pubblica', async () => {
   const dir = nuovaCartella();
-  const r = await aggiorna({ ...opz(dir, 'ok'), fonteHtmlUrl: `${fonte.url}/pagina` });
+  const r = await aggiorna(opz(dir, 'ok'));
   assert.equal(r.ok, true);
   assert.equal(r.pubblica, true);
-  assert.equal(leggi(dir, 'scioperi.json').scioperi.length, 32);
+  assert.equal(leggi(dir, 'scioperi.json').scioperi.length, 29, 'i 32 della pagina meno i tre di ieri');
   assert.equal(leggi(dir, 'stato.json').fonte_guasta_dal, null);
-  assert.equal(leggi(dir, 'scioperi.json').scioperi.find((s) => s.id === '8579').note, "GARANTITI I VOLI DA E PER L'AEROPORTO DI BARI");
+  assert.ok(leggi(dir, 'scioperi.json').scioperi.some((s) => s.note === "GARANTITI I VOLI DA E PER L'AEROPORTO DI BARI"));
+  assert.ok(leggi(dir, 'scioperi.json').scioperi.every((s) => /^m\d{10}(-\d+)?$/.test(s.id)));
 });
 
-for (const scenario of ['vuoto', 'html', 'errore500', 'lentissimo', 'campi-mancanti', 'date-rotte', 'script', 'script-titolo', 'doctype', 'redirect', 'enorme', 'meta']) {
+for (const scenario of ['vuoto', 'html', 'errore500', 'lentissimo', 'campi-mancanti', 'date-rotte', 'script', 'script-provincia', 'redirect', 'enorme', 'meta']) {
   test(`fonte guasta (${scenario}): i dati restano quelli buoni e viene segnalato`, async () => {
     const dir = nuovaCartella();
     await aggiorna(opz(dir, 'ok', { adesso: new Date('2026-11-11T09:00:00Z') }));
@@ -48,15 +50,43 @@ for (const scenario of ['vuoto', 'html', 'errore500', 'lentissimo', 'campi-manca
   });
 }
 
-test('feed con CRLF o unicode strano: accettato ma ripulito', async () => {
+test('testi con CRLF o unicode strano: accettato ma ripulito', async () => {
   for (const scenario of ['crlf', 'unicode']) {
     const dir = nuovaCartella();
     const r = await aggiorna(opz(dir, scenario));
     assert.equal(r.ok, true);
-    const s = leggi(dir, 'scioperi.json').scioperi.find((x) => x.id === '8598');
+    const s = cerca(dir, 'ATVO');
     const invisibili = new RegExp(`[\r\n${String.fromCharCode(0x202e, 0x200b, 0x2028)}]`);
     assert.ok(!invisibili.test(s.categoria), JSON.stringify(s.categoria));
   }
+});
+
+test('una riga sbagliata del Ministero: si salta con un avviso, gli altri scioperi si aggiornano', async () => {
+  const dir = nuovaCartella();
+  const r = await aggiorna(opz(dir, 'riga-rotta', { adesso: new Date('2026-11-10T10:00:00Z') }));
+  assert.equal(r.ok, true);
+  assert.equal(leggi(dir, 'scioperi.json').scioperi.length, 31);
+  assert.match(leggi(dir, 'stato.json').avvisi[0], /saltata/);
+});
+
+test('il Ministero segna uno sciopero come revocato: il sito lo dice subito, con le parole giuste', async () => {
+  const dir = nuovaCartella();
+  assert.equal((await aggiorna(opz(dir, 'ok'))).ok, true);
+  const r = await aggiorna(opz(dir, 'con-revocati', { adesso: new Date('2026-11-11T10:30:00Z') }));
+  assert.equal(r.ok, true);
+  assert.equal(r.urgente, true);
+  const s = cerca(dir, 'ATVO');
+  assert.equal(s.stato, 'revocato');
+  assert.equal(s.revoca_esplicita, 'mit');
+  assert.match(s.storia.at(-1).testo, /Il Ministero lo segna come revocato .*sospensioni e rinvii/);
+  // Torna in programma: il sito lo dice e la revoca si dimentica.
+  assert.equal((await aggiorna(opz(dir, 'ok', { adesso: new Date('2026-11-11T11:00:00Z') }))).ok, true);
+  assert.equal(cerca(dir, 'ATVO').stato, 'confermato');
+  assert.equal(cerca(dir, 'ATVO').revoca_esplicita, undefined);
+  // Uno sciopero mai visto e già revocato non entra nel sito.
+  const vuota = nuovaCartella();
+  assert.equal((await aggiorna(opz(vuota, 'con-revocati'))).ok, true);
+  assert.equal(cerca(vuota, 'ATVO'), undefined);
 });
 
 test('archivio vuoto e fonte guasta: nessun file di dati inventato', async () => {

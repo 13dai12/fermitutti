@@ -41,7 +41,7 @@ test('aggiorna-italia.sh: legge la fonte, prova la build e invia solo i dati, e 
   git('clone', '--quiet', nudo, join(base, 'repo'));
   const avvia = async (scenario, adesso) => (await esegui('sh', [SCRIPT], {
     encoding: 'utf8',
-    env: { ...process.env, FERMITUTTI_BASE: base, FONTE_URL: `${fonte.url}/rss?scenario=${scenario}`, FONTE_HTML_URL: '', TENTATIVI: '1', ATTESA_MS: '1', TIMEOUT_MS: '2000', ADESSO: adesso },
+    env: { ...process.env, FERMITUTTI_BASE: base, FONTE_URL: `${fonte.url}/scioperi?scenario=${scenario}`, TENTATIVI: '1', ATTESA_MS: '1', TIMEOUT_MS: '2000', ADESSO: adesso },
   })).stdout;
   const commit = () => git('-C', nudo, 'rev-parse', 'main');
   const inizio = commit();
@@ -94,7 +94,7 @@ test('aggiorna-italia.sh: senza internet riprova, poi si ferma con un messaggio 
     git('-C', repo, 'remote', 'add', 'origin', remoto);
     const errore = await esegui('sh', [SCRIPT], {
       encoding: 'utf8',
-      env: { ...process.env, FERMITUTTI_BASE: base, FERMITUTTI_ATTESA_RETE: '0', FONTE_URL: `${fonte.url}/rss?scenario=ok`, FONTE_HTML_URL: '' },
+      env: { ...process.env, FERMITUTTI_BASE: base, FERMITUTTI_ATTESA_RETE: '0', FONTE_URL: `${fonte.url}/scioperi?scenario=ok` },
     }).then(() => null, (e) => e);
     assert.ok(errore, `con ${remoto} lo script deve fermarsi`);
     if (conGetent) {

@@ -22,6 +22,8 @@ export function mezzoDa(id) { return PER_ID.get(id) || null; }
 /** Legge 146/1990, art. 2, comma 5: il preavviso «non può essere inferiore a dieci giorni». */
 export const PREAVVISO_GIORNI = 10;
 export const LINK_LEGGE_146 = 'https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1990-06-12;146';
+/** Il calendario degli scioperi del Ministero (dal 23 dicembre 2026; il vecchio indirizzo, sotto /mit2/, risponde 404). */
+export const CALENDARIO_MIT = 'https://scioperi.mit.gov.it/scioperi';
 /** Punto 4.2.2.a della disciplina del trasporto ferroviario (Commissione di garanzia): i treni partiti prima dell'inizio. */
 export const LINK_REGOLE_TRENI = 'https://cgsse.it/sites/default/files/2025-06/testo%20coordinato%20disciplina%20sciopero%20Ferrovie%20dello%20Stato_3.pdf';
 export const LINK_TRENI_GARANTITI = 'https://www.trenitalia.com/it/informazioni/treni-garantiti-incasodisciopero.html';

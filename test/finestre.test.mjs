@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { finestreSciopero } from '../scripts/lib/finestre.mjs';
 import { normalizza, analizzaCoinvolgimento } from '../scripts/lib/normalizza.mjs';
+import { compatto } from '../scripts/lib/presenta.mjs';
+import { neiGiorniDi } from '../src/js/filtri.mjs';
+import { rispostaDomani } from '../src/js/risposta.mjs';
 
 /** Uno sciopero del modello interno a partire dai campi del Ministero. */
 function sciopero({ inizio, fine = inizio, settore, modalita, categoria = 'PERSONALE', regione = 'Italia', provincia = 'Tutte', rilevanza = 'Nazionale' }) {
@@ -81,4 +84,21 @@ test('modalità territoriali: tutta la giornata solo con «24 ore» o con l\'int
   const piu = sciopero({ inizio: '2027-02-01', settore: 'Plurisettoriale', categoria: 'PERSONALE AZIENDE ATTIVITA\' FERROVIARIE, TRASPORTO PUBBLICO LOCALE, MARITTIME E AEREE',
     modalita: "1/2 FERROVIARIO 8 ORE: DALLE 9.00 ALLE 17.00 - 2/2 TPL E MARITTIMO 4 ORE CON MODALITA' TERRITORIALI - 3/2 AEREO: 4 ORE: DALLE 10.00 ALLE 14.00" });
   assert.equal(finestreSciopero(piu)['bus-metro'].intera, undefined);
+});
+
+test('mezzi con giorni diversi: chi guarda gli aerei vede il giorno degli aerei, non il primo dello sciopero', () => {
+  const usb = normalizza({ id: '8653', inizio: '2027-02-01', fine: '2027-02-01', settore: 'Plurisettoriale', rilevanza: 'Nazionale', regione: 'Italia', provincia: 'Tutte',
+    sindacati: 'USB', categoria: 'PERSONALE IMPRESE TRASPORTI', note: '', proclamazione: '2026-11-21', ricezione: '2026-11-22',
+    modalita: "1/2 FERROVIARIO 8 ORE: DALLE 9.00 ALLE 17.00 - 2/2 TPL E MARITTIMO 4 ORE CON MODALITA' TERRITORIALI - 3/2 AEREO: 4 ORE: DALLE 10.00 ALLE 14.00" });
+  const s = compatto({ ...usb, slug: 'x', stato: 'confermato' }, new Map());
+  assert.deepEqual([s.da, s.a], ['2027-02-01', '2027-02-03']);
+  const giorni = (settori) => { const x = neiGiorniDi(s, settori); return [x.inizio, x.fine]; };
+  assert.deepEqual(giorni(['aerei']), ['2027-02-03', '2027-02-03']);
+  assert.deepEqual(giorni(['bus-metro']), ['2027-02-02', '2027-02-02']);
+  assert.deepEqual(giorni(['treni']), ['2027-02-01', '2027-02-01']);
+  assert.equal(neiGiorniDi(s, null), s, 'senza un settore scelto non cambia niente');
+  assert.match(JSON.stringify(rispostaDomani([s], '2027-01-20', { settori: ['aerei'], dove: 'degli aerei' })), /3 feb/);
+  // Uno sciopero generale con i treni dalla sera prima resta com'è: i suoi giorni si toccano con quello ufficiale.
+  const generale = compatto({ ...normalizza({ ...usb, id: '1', settore: 'Generale', provincia: 'Tutte', modalita: 'FERROVIARIO: DALLE 21.00 DEL 31/1 ALLE 21.00 DEL 1/2; AEREO: DALLE 00.00 ALLE 23.59' }), slug: 'y', stato: 'confermato' }, new Map());
+  assert.equal(neiGiorniDi(generale, ['treni']), generale);
 });

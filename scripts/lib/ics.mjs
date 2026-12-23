@@ -83,7 +83,7 @@ export function evento(s, t) {
   d.push('', `Dettagli e aggiornamenti: ${t.url}`, `Avvisa anche i colleghi: ${t.url}`, '',
     `Fonte: ${t.daCommissione ? 'calendario degli scioperi della Commissione di garanzia sciopero' : 'calendario ufficiale degli scioperi del Ministero delle Infrastrutture e dei Trasporti'}. Le informazioni possono cambiare: controlla il sito il giorno prima.`);
   const righe = ['BEGIN:VEVENT'];
-  // Uno sciopero preso dalla Commissione e poi ritrovato nel feed del Ministero tiene il suo primo UID (ics_uid):
+  // Uno sciopero preso dalla Commissione e poi ritrovato nel calendario del Ministero tiene il suo primo UID (ics_uid):
   // così nei calendari resta lo stesso evento.
   const uid = /^mit-c\d{1,9}$/.test(String(s.ics_uid ?? '')) ? s.ics_uid : `mit-${s.id}`;
   righe.push(riga('UID', `${uid}@${t.dominio}`));
@@ -95,7 +95,8 @@ export function evento(s, t) {
     righe.push(riga('DTEND', dataOraIcs(s.orario.giornoFine, s.orario.alle), ';TZID=Europe/Rome'));
   } else {
     righe.push(riga('DTSTART', dataIcs(s.inizio), ';VALUE=DATE'));
-    righe.push(riga('DTEND', dataIcs(aggiungiGiorni(s.fine, 1)), ';VALUE=DATE'));
+    // giorno_a: l'ultimo giorno toccato, quando i mezzi scioperano in giorni diversi («1/2 FERROVIARIO … - 3/2 AEREO …»).
+    righe.push(riga('DTEND', dataIcs(aggiungiGiorni(s.giorno_a > s.fine ? s.giorno_a : s.fine, 1)), ';VALUE=DATE'));
   }
   righe.push(riga('SUMMARY', escapaTesto(sommario)));
   righe.push(riga('DESCRIPTION', escapaTesto(d.join('\n'))));

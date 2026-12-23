@@ -1,5 +1,6 @@
 // Calendario degli scioperi della Commissione di garanzia sciopero (cgsse.it): la fonte di riserva.
-// Si usa quando il calendario del Ministero non risponde (dal 15 dicembre 2026 prima 404, poi nessuna risposta).
+// Si usa quando il calendario del Ministero non risponde (dal 15 al 23 dicembre 2026, quando il Ministero ha cambiato sito), e
+// anche quando funziona, per gli scioperi che il Ministero non ha e per quelli che toglie senza scriverli come revocati.
 // È una fonte ufficiale: alla Commissione arrivano per legge (L. 146/1990) le proclamazioni di tutti gli scioperi nei servizi
 // pubblici essenziali, e il suo calendario dice in chiaro se uno sciopero è stato revocato.
 //
@@ -8,13 +9,16 @@
 //   (numeri dei settori), revocato=1 (solo revocati) e generale=1 (solo scioperi generali); mostra 15 righe per pagina,
 //   dalla data più lontana alla più vicina;
 // - le pagine successive NON sono affidabili: con molte righe della stessa data alcune si ripetono e altre spariscono
-//   (il 15/1/2027 ANM Napoli mancava sfogliando le pagine e c'era chiedendo solo quel giorno). Per questo si chiede una
-//   finestra di date alla volta e la si divide finché il risultato sta in una pagina sola;
+//   (il 15/1/2027 ANM Napoli mancava sfogliando le pagine e c'era chiedendo solo quel giorno). Per questo si divide la
+//   richiesta finché il risultato sta in una pagina sola;
+// - il filtro delle date dà solo gli scioperi che stanno PER INTERO tra data_inizio e data_fine (verificato il 23 dicembre
+//   2026: quello del 12-13/11/2024 c'è chiedendo 12-13 e manca chiedendo 12-12 o 13-15). Quindi si divide prima per settore,
+//   che non perde nulla, e solo dopo per date, con una finestra in più a cavallo del taglio;
 // - ogni riga ha il link al dettaglio (/calendario-scioperi/dettaglio-sciopero/<numero>) con rilevanza, data di
 //   proclamazione, note e stato (data-stato="attivo" o "revocato").
-// Tutto ciò che arriva è NON fidato: si usano le stesse pulizie del feed del Ministero e ogni campo sospetto blocca tutto.
+// Tutto ciò che arriva è NON fidato: si usano le stesse pulizie della pagina del Ministero e ogni campo sospetto blocca tutto.
 import { readFileSync } from 'node:fs';
-import { pulisciTesto, contieneMarkup } from './feed.mjs';
+import { pulisciTesto, contieneMarkup } from './pulizia.mjs';
 import { chiaveLuogo } from '../../src/js/filtri.mjs';
 import { REGIONI } from './luoghi.mjs';
 import { aggiungiGiorni, differenzaGiorni, daItaliana, isoValida } from './date.mjs';
@@ -22,11 +26,16 @@ import { aggiungiGiorni, differenzaGiorni, daItaliana, isoValida } from './date.
 export const CGSSE_BASE = 'https://cgsse.it';
 export const CGSSE_ELENCO = `${CGSSE_BASE}/calendario-scioperi`;
 export const CGSSE_DETTAGLIO = `${CGSSE_BASE}/calendario-scioperi/dettaglio-sciopero/`;
-/** Settori del gruppo «Trasporti» della Commissione (link «Trasporti» della sua home page, 18 dicembre 2026). */
-export const SETTORI_TRASPORTI = [108, 110, 114, 372, 118, 112, 122, 124, 126, 128];
+/**
+ * Settori dei trasporti della Commissione, dal suo elenco ufficiale (https://cgsse.it/api/scioperi/settore, 23 dicembre 2026):
+ * aereo, ferroviario, marittimo, merci su gomma e su rotaia, locale, taxi, elicotteri, noleggio con conducente, appalti
+ * ferroviari, circolazione e sicurezza stradale, «Plurisettoriale trasporti».
+ */
+export const SETTORI_TRASPORTI = [108, 110, 114, 372, 118, 112, 122, 124, 126, 128, 186, 25538];
+/** Scioperi generali (nazionali, provinciali, regionali, territoriali, dei trasporti): non tutti hanno la spunta «generale». */
+export const SETTORI_GENERALI = [382, 384, 386, 388, 390];
 /** Giorni in avanti da controllare: le proclamazioni arrivano di solito entro due mesi. */
 export const ORIZZONTE_GIORNI = 180;
-const FINESTRA_INIZIALE = 30;
 const GIORNI_INDIETRO = 7;
 /** Limiti: una pagina reale pesa circa 100 KB; un controllo completo fa 10-30 richieste. */
 const LIMITE_PAGINA = 3_000_000;
@@ -51,10 +60,12 @@ const SETTORI = {
   'elicotteri': 'Elicotteri',
   'noleggio con conducente': 'Ncc',
   'appalti ferroviari': 'Appalti ferroviari',
+  'circolazione e sicurezza stradale': 'Circolazione e sicurezza stradale',
 };
 const SLUG_SETTORE = {
   Aereo: 'aerei', Ferroviario: 'treni', 'Trasporto pubblico locale': 'bus-metro', Marittimo: 'traghetti', 'Trasporto merci': 'merci',
   Taxi: 'taxi', Elicotteri: 'elicotteri', Ncc: 'ncc', 'Appalti ferroviari': 'servizi-ferroviari',
+  'Circolazione e sicurezza stradale': 'autostrade',
 };
 
 const chiaveSettore = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
@@ -67,6 +78,8 @@ const chiaveSettore = (s) => String(s ?? '').toLowerCase().normalize('NFD').repl
 export function settoreDaCgsse(testo) {
   const nomi = String(testo ?? '').split(',').map(chiaveSettore).filter(Boolean);
   if (nomi.some((n) => /^generale\b/.test(n))) return { settore: 'Generale', coinvolti: null };
+  // «Plurisettoriale trasporti»: più mezzi, ma la Commissione non dice quali.
+  if (nomi.includes('plurisettoriale trasporti')) return { settore: 'Plurisettoriale', coinvolti: null };
   const mit = [...new Set(nomi.map((n) => SETTORI[n]).filter(Boolean))];
   if (mit.length === 0) return null;
   if (mit.length === 1) return { settore: mit[0], coinvolti: [SLUG_SETTORE[mit[0]]] };
@@ -355,7 +368,8 @@ const PAROLE_VUOTE = new Set(('PERSONALE SOC SOCC SOCIETA AZIENDE AZIENDA SETTOR
   'TRASPORTI SERVIZIO SERVIZI ITALIA NAZIONALE DIVISIONE OPERATORI ESERCIZIO PRESSO ALLA ALLE AGLI SUL SULLA NEL NELLA LAVORO ' +
   'PRIVATO OSR OSP RSA RSU TUTTE APT ACC AEROPORTO EQUIPAGGI DIREZIONE REGIONALE TPL').split(' '));
 
-function parole(testo) {
+/** Le parole che contano in un nome di azienda, luogo o sindacato (senza «personale», «soc.», «trasporti»…). */
+export function parole(testo) {
   return new Set(String(testo ?? '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .split(/[^A-Z0-9]+/).filter((w) => w.length >= 3 && !PAROLE_VUOTE.has(w)));
 }
@@ -365,8 +379,9 @@ const comuni = (a, b) => { let n = 0; for (const x of a) if (b.has(x)) n++; retu
 export function profiloRiga(r) {
   const s = settoreDaCgsse(r.settore);
   const zona = zonaDaAmbito(r.ambito);
-  const slugs = new Set(s ? (s.coinvolti || ['generale']) : []);
+  const slugs = new Set(s?.coinvolti || []);
   if (s?.settore === 'Generale') slugs.add('generale');
+  if (s?.settore === 'Plurisettoriale') slugs.add('piu-settori');
   return {
     inizio: r.data?.da,
     slugs,
@@ -428,75 +443,98 @@ export function abbina(profiliA, profiliB, gia = new Set()) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Scaricamento: finestre di date che si dividono finché ogni risposta sta in una sola pagina.
+// Scaricamento: la richiesta si divide finché ogni risposta sta in una sola pagina.
 
-function giorni(da, a) { return differenzaGiorni(da, a); }
+/** Mezze larghezze, in giorni, delle finestre a cavallo di un taglio: si prova la più larga che sta in una pagina. */
+const A_CAVALLO = [14, 7, 3, 1];
+
+/**
+ * Lettore dell'elenco: leggi(da, a, opzioni, settori) restituisce tutte le righe degli scioperi compresi tra i due giorni,
+ * anche quelle ripetute (le toglie chi chiama, per numero). richieste() dice quante pagine ha scaricato.
+ */
+function creaLettore({ scarica, base, avvisi }) {
+  let richieste = 0;
+  const chiedi = async (da, a, opzioni, settori) => {
+    if (++richieste > MASSIMO_RICHIESTE) throw new ErroreCgsse(`troppe richieste alla Commissione in un solo controllo (${MASSIMO_RICHIESTE})`);
+    return analizzaElenco(await scarica(urlElenco({ base, da, a, settori, ...opzioni })));
+  };
+  async function leggi(da, a, opzioni, settori) {
+    const { righe, piuPagine } = await chiedi(da, a, opzioni, settori);
+    if (!piuPagine) return righe;
+    if (settori.length > 1) {
+      const meta = Math.ceil(settori.length / 2);
+      return [...righe, ...await leggi(da, a, opzioni, settori.slice(0, meta)), ...await leggi(da, a, opzioni, settori.slice(meta))];
+    }
+    if (da === a) {
+      avvisi.push(`il ${da} un settore ha più di una pagina di scioperi: letta solo la prima`);
+      return righe;
+    }
+    const taglio = aggiungiGiorni(da, Math.floor(differenzaGiorni(da, a) / 2));
+    const tutte = [...righe, ...await leggi(da, taglio, opzioni, settori), ...await leggi(aggiungiGiorni(taglio, 1), a, opzioni, settori)];
+    // Gli scioperi di più giorni che cominciano prima del taglio e finiscono dopo non stanno in nessuna delle due metà.
+    for (const semi of A_CAVALLO) {
+      const dal = aggiungiGiorni(taglio, 1 - semi), al = aggiungiGiorni(taglio, semi);
+      const r = await chiedi(dal > da ? dal : da, al < a ? al : a, opzioni, settori);
+      tutte.push(...r.righe);
+      if (!r.piuPagine) break;
+    }
+    return tutte;
+  }
+  return { leggi, richieste: () => richieste };
+}
+
+/** Le righe senza ripetizioni, controllate: link al dettaglio, niente markup, date leggibili. */
+function righeUniche(righe) {
+  const perNodo = new Map();
+  for (const r of righe) {
+    if (!r.nodo) throw new ErroreCgsse('una riga della Commissione non ha il link al dettaglio');
+    if (r.sospetti.length) throw new ErroreCgsse(`markup o link non attesi in una riga della Commissione (campi ${[...new Set(r.sospetti)].join(', ')})`);
+    if (!r.data) throw new ErroreCgsse('una riga della Commissione ha date non leggibili');
+    perNodo.set(r.nodo, r);
+  }
+  return [...perNodo.values()];
+}
 
 /**
  * Legge dal calendario della Commissione tutte le righe dei trasporti da "oggi" a oggi + ORIZZONTE_GIORNI, più gli scioperi
  * generali e l'elenco dei revocati.
  * @param {object} o - { oggi, scarica: (url) => Promise<string>, base, orizzonte, log }
- * @returns {Promise<{ attive: object[], revocate: object[], richieste: number, avvisi: string[] }>}
+ * @returns {Promise<{ attive: object[], revocate: object[], dal: string, richieste: number, avvisi: string[] }>} dal: il primo
+ *   giorno letto; uno sciopero cominciato prima non può comparire, anche se è ancora in corso
  */
 export async function leggiCalendario({ oggi, scarica, base = CGSSE_ELENCO, orizzonte = ORIZZONTE_GIORNI, log = () => {} }) {
   // Si parte da una settimana fa: uno sciopero di più giorni già cominciato deve risultare ancora in calendario.
   const dal = aggiungiGiorni(oggi, -GIORNI_INDIETRO);
-  let richieste = 0;
+  const al = aggiungiGiorni(oggi, orizzonte);
   const avvisi = [];
-  const chiedi = async (url) => {
-    if (++richieste > MASSIMO_RICHIESTE) throw new ErroreCgsse(`troppe richieste alla Commissione in un solo controllo (${MASSIMO_RICHIESTE})`);
-    return analizzaElenco(await scarica(url));
-  };
-  const fine = aggiungiGiorni(oggi, orizzonte);
+  const lettore = creaLettore({ scarica, base, avvisi });
+  const settori = [...SETTORI_TRASPORTI, ...SETTORI_GENERALI];
+  const tutte = [...await lettore.leggi(dal, al, {}, settori), ...await lettore.leggi(dal, al, { generale: true }, [])];
+  const conRevoca = [...await lettore.leggi(dal, al, { revocati: true }, settori), ...await lettore.leggi(dal, al, { generale: true, revocati: true }, [])];
+  log(`Commissione di garanzia: ${lettore.richieste()} richieste`);
 
-  // Una finestra con più di una pagina si divide a metà; un giorno solo si divide per settore; un giorno e un settore con
-  // più di 15 righe (non è mai successo) si legge com'è, con un avviso.
-  async function finestra(da, a, opzioni, settori = SETTORI_TRASPORTI) {
-    const { righe, piuPagine } = await chiedi(urlElenco({ base, da, a, settori, ...opzioni }));
-    if (!piuPagine) return righe;
-    if (da < a) {
-      const meta = aggiungiGiorni(da, Math.floor(giorni(da, a) / 2));
-      return [...await finestra(da, meta, opzioni, settori), ...await finestra(aggiungiGiorni(meta, 1), a, opzioni, settori)];
-    }
-    if (settori.length > 1) {
-      const tutte = [];
-      for (const s of settori) tutte.push(...await finestra(da, a, opzioni, [s]));
-      return tutte;
-    }
-    avvisi.push(`il ${da} il settore ${settori[0]} ha più di una pagina di scioperi: letta solo la prima`);
-    return righe;
-  }
-
-  const raccogli = async (opzioni) => {
-    const tutte = [];
-    for (let da = dal; da <= fine; da = aggiungiGiorni(da, FINESTRA_INIZIALE)) {
-      const a = aggiungiGiorni(da, FINESTRA_INIZIALE - 1);
-      tutte.push(...await finestra(da, a < fine ? a : fine, opzioni));
-    }
-    return tutte;
-  };
-
-  const trasporti = await raccogli({});
-  const generali = await finestra(dal, fine, { generale: true }, []);
-  const revocate = await finestra(dal, fine, { revocati: true });
-  const generaliRevocati = await finestra(dal, fine, { generale: true, revocati: true }, []);
-  log(`Commissione di garanzia: ${richieste} richieste`);
-
-  const unica = (righe) => {
-    const perNodo = new Map();
-    for (const r of righe) {
-      if (!r.nodo) throw new ErroreCgsse('una riga della Commissione non ha il link al dettaglio');
-      if (r.sospetti.length) throw new ErroreCgsse(`markup o link non attesi in una riga della Commissione (campi ${[...new Set(r.sospetti)].join(', ')})`);
-      if (!r.data) throw new ErroreCgsse('una riga della Commissione ha date non leggibili');
-      perNodo.set(r.nodo, r);
-    }
-    return [...perNodo.values()];
-  };
   // Si tengono solo gli scioperi non ancora finiti.
-  const nonFinite = (righe) => righe.filter((r) => r.data.a >= oggi);
-  const revocateUniche = nonFinite(unica([...revocate, ...generaliRevocati]));
-  const nodiRevocati = new Set(revocateUniche.map((r) => r.nodo));
-  const attive = nonFinite(unica([...trasporti, ...generali])).filter((r) => !nodiRevocati.has(r.nodo));
-  if (attive.length + revocateUniche.length > MASSIMO_RIGHE) throw new ErroreCgsse(`troppe righe dalla Commissione (${attive.length + revocateUniche.length})`);
-  return { attive, revocate: revocateUniche, richieste, avvisi };
+  const nonFinite = (righe) => righeUniche(righe).filter((r) => r.data.a >= oggi);
+  const revocate = nonFinite(conRevoca);
+  const nodiRevocati = new Set(revocate.map((r) => r.nodo));
+  const attive = nonFinite(tutte).filter((r) => !nodiRevocati.has(r.nodo));
+  if (attive.length + revocate.length > MASSIMO_RIGHE) throw new ErroreCgsse(`troppe righe dalla Commissione (${attive.length + revocate.length})`);
+  return { attive, revocate, dal, richieste: lettore.richieste(), avvisi };
+}
+
+/**
+ * Cerca nel calendario della Commissione alcuni scioperi dell'archivio (quelli che il Ministero ha tolto senza scriverli come
+ * revocati). Una richiesta per ogni periodo diverso, poi l'abbinamento per nomi.
+ * @returns {Promise<Map<string, string>>} codice dell'archivio -> numero della Commissione
+ */
+export async function cercaScioperi(scioperi, { scarica, base = CGSSE_ELENCO }) {
+  const lettore = creaLettore({ scarica, base, avvisi: [] });
+  const trovati = new Map();
+  for (const periodo of new Set(scioperi.map((s) => `${s.inizio} ${s.fine}`))) {
+    const [da, a] = periodo.split(' ');
+    const qui = scioperi.filter((s) => s.inizio === da && s.fine === a);
+    const righe = righeUniche(await lettore.leggi(da, a, {}, [...SETTORI_TRASPORTI, ...SETTORI_GENERALI])).filter((r) => r.data.da === da && r.data.a === a);
+    for (const [i, j] of abbina(qui.map(profiloSciopero), righe.map(profiloRiga))) trovati.set(qui[i].id, righe[j].nodo);
+  }
+  return trovati;
 }

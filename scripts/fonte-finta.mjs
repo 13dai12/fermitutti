@@ -1,40 +1,65 @@
 #!/usr/bin/env node
-// Un finto Ministero per i test: serve il feed salvato oppure versioni guaste.
-// Uso: node scripts/fonte-finta.mjs [porta]   poi FONTE_URL=http://127.0.0.1:PORTA/rss?scenario=NOME
-// Scenari: ok, vuoto, html, errore500, lentissimo, campi-mancanti, date-rotte, script, script-titolo, crlf, unicode, doctype,
-// redirect (verso un altro sito), enorme, meta (solo un terzo degli scioperi). La pagina HTML con le note è su /pagina.
+// Un finto Ministero per i test: serve il calendario salvato oppure versioni guaste.
+// Uso: node scripts/fonte-finta.mjs [porta]   poi FONTE_URL=http://127.0.0.1:PORTA/scioperi?scenario=NOME
+// Scenari: ok, vuoto, html, errore500, lentissimo, campi-mancanti, date-rotte, script, script-provincia, crlf, unicode,
+// redirect (verso un altro sito), enorme, meta (solo un terzo degli scioperi), con-genova, con-revocati, riga-rotta.
 // Su /calendario-scioperi c'è anche una finta Commissione di garanzia (fonte di riserva): elenco con i filtri e i dettagli,
 // con lo stesso HTML delle pagine vere (cgsse.it, 18 dicembre 2026). I dati si cambiano da fuori con l'oggetto "riserva".
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 
-const feedOk = readFileSync(new URL('../test/fixtures/feed-reale.xml', import.meta.url), 'utf8');
-const paginaHtml = readFileSync(new URL('../test/fixtures/pagina-reale.html', import.meta.url), 'utf8');
+const paginaOk = readFileSync(new URL('../test/fixtures/calendario-mit.html', import.meta.url), 'utf8');
+const RIGHE = /<tr style=[\s\S]*<\/tr>/;
+export const REVOCATO = 'Revocato (include le azioni di revoca, sospensione e differimento)';
+const STATI = [['PERSONALE SOC. ATVO DI VENEZIA', REVOCATO]];
 
-export function feedPerScenario(scenario) {
+/** Una riga del calendario come la scrive il Ministero. codice: solo per i test, nella pagina vera non c'è. */
+export function rigaMit({ codice = null, inizio, fine = inizio, sindacati, settore, categoria, modalita, rilevanza, proclamazione = '01/11/2026', ricezione = '01/11/2026 09:00', note = '', stato = 'In Programma', regione, provincia }) {
+  const v = (x) => String(x).replaceAll('"', '&quot;');
+  return `<tr style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#dettaglioScioperoModal"${codice === null ? '' : ` data-codice="${codice}"`}
+  data-inizio="${inizio}" data-fine="${fine}" data-sindacato="${v(sindacati)}" data-settore="${v(settore)}"
+  data-categoria="${v(categoria)}"
+  data-modalita="${v(modalita)}"
+  data-rilevanza="${v(rilevanza)}" data-proclamazione="${proclamazione}" data-ricezione="${ricezione}"
+  data-note="${v(note)}" data-stato="${stato}" data-regione="${v(regione)}" data-provincia="${v(provincia)}"
+><td>${inizio}</td></tr>`;
+}
+
+/** La pagina con delle righe in più in fondo alla tabella. */
+export const conRighe = (pagina, ...righe) => pagina.replace('</tbody>', () => `${righe.join('\n')}\n</tbody>`);
+
+/** La pagina con uno sciopero segnato come revocato (si cerca per categoria). */
+export function conStato(pagina, categoria, stato) {
+  const i = pagina.indexOf(`data-categoria="${categoria}"`);
+  if (i < 0) throw new Error(`categoria non trovata: ${categoria}`);
+  return pagina.slice(0, i) + pagina.slice(i).replace(/data-stato="[^"]*"/, `data-stato="${stato}"`);
+}
+
+export function paginaPerScenario(scenario) {
+  const pagina = (corpo) => ({ stato: 200, tipo: 'text/html; charset=UTF-8', corpo });
   switch (scenario) {
-    case 'ok': return { stato: 200, tipo: 'application/rss+xml; charset=UTF-8', corpo: feedOk };
-    case 'vuoto': return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace(/<item>[\s\S]*<\/item>/, '') };
-    case 'html': return { stato: 200, tipo: 'text/html', corpo: '<!doctype html><html><body><h1>Manutenzione in corso</h1></body></html>' };
+    case 'ok': return pagina(paginaOk);
+    case 'vuoto': return pagina(paginaOk.replace(RIGHE, '<tr><td colspan="9" class="text-center py-3">Nessuno sciopero trovato.</td></tr>'));
+    case 'html': return pagina('<!doctype html><html><body><h1>Manutenzione in corso</h1></body></html>');
     case 'errore500': return { stato: 500, tipo: 'text/html', corpo: 'Internal Server Error' };
-    case 'campi-mancanti': return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace(/Data fine: [^<]*<br\/>/g, '') };
-    case 'date-rotte': return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace(/Data inizio: \d\d\/\d\d\/\d{4}/g, 'Data inizio: 31/02/2026') };
-    case 'script': return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace(/PERSONALE SOC\. ANM DI NAPOLI/g, '<script>alert(1)</script>PERSONALE <img src=x onerror=alert(1)> "javascript:alert(1)"') };
-    case 'script-titolo': return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace('Provincia: Cosenza</title>', 'Provincia: &lt;img src=x onerror=alert(1)&gt;</title>') };
-    case 'crlf': return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace('PERSONALE SOC. ATVO DI VENEZIA', 'ATVO\r\nBEGIN:VEVENT\r\nSUMMARY:finto') };
-    case 'unicode': return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace('PERSONALE SOC. ATVO DI VENEZIA', 'ATVO \u202eozzepep\u200b\u2028 \ud83d\ude8c') };
-    case 'doctype': return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace('<rss', '<!DOCTYPE rss [<!ENTITY x "y">]><rss') };
-    case 'redirect': return { stato: 302, tipo: 'text/plain', corpo: '', location: 'https://example.com/rss' };
-    case 'enorme': return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace('PERSONALE SOC. ANM DI NAPOLI', 'X'.repeat(20000)) };
-    case 'con-genova': {
-      // Il Ministero torna e pubblica anche lo sciopero AMT di Genova che nel frattempo era arrivato dalla Commissione.
-      const item = `<item><title>Data inizio: 15/11/2026 - Settore: Trasporto pubblico locale - Rilevanza: Locale - Regione: Liguria - Provincia: Genova</title><link>http://scioperi.mit.gov.it</link><description><![CDATA[Modalità: 4 ORE: DALLE 11.30 ALLE 15.30<br/>Data inizio: 15/11/2026<br/>Data fine: 15/11/2026<br/>Settore: Trasporto pubblico locale<br/>Rilevanza: Locale<br/>Regione: Liguria<br/>Provincia: Genova<br/>Sindacati: UGL AUTOFERROTRANVIERI<br/>Categoria interessata: PERSONALE SOC. AMT DI GENOVA<br/>Data proclamazione: 02/11/2026<br/>Data ricezione: 02/11/2026<br/>]]></description><guid>http://scioperi.mit.gov.it/8700</guid></item>`;
-      return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace('<item>', `${item}<item>`) };
-    }
+    case 'campi-mancanti': return pagina(paginaOk.replace(/ data-fine="[^"]*"/g, ''));
+    case 'date-rotte': return pagina(paginaOk.replace(/data-inizio="[^"]*"/g, 'data-inizio="31/02/2026"'));
+    case 'riga-rotta': return pagina(paginaOk.replace(/data-inizio="[^"]*"/, 'data-inizio="31/02/2026"'));
+    case 'script': return pagina(paginaOk.replace(/PERSONALE SOC\. ANM DI NAPOLI/g, "<script>alert(1)</script>PERSONALE <img src=x onerror=alert(1)> 'javascript:alert(1)'"));
+    case 'script-provincia': return pagina(paginaOk.replace('data-provincia="Cosenza"', 'data-provincia="&lt;img src=x onerror=alert(1)&gt;"'));
+    case 'crlf': return pagina(paginaOk.replace('PERSONALE SOC. ATVO DI VENEZIA', 'ATVO\r\nBEGIN:VEVENT\r\nSUMMARY:finto'));
+    case 'unicode': return pagina(paginaOk.replace('PERSONALE SOC. ATVO DI VENEZIA', `ATVO ${String.fromCharCode(0x202e)}ozzepep${String.fromCharCode(0x200b, 0x2028)} ${String.fromCodePoint(0x1f68c)}`));
+    case 'redirect': return { stato: 302, tipo: 'text/plain', corpo: '', location: 'https://example.com/scioperi' };
+    case 'enorme': return pagina(paginaOk.replace('PERSONALE SOC. ANM DI NAPOLI', 'X'.repeat(20000)));
+    case 'con-revocati': return pagina(STATI.reduce((p, [categoria, stato]) => conStato(p, categoria, stato), paginaOk));
+    // Il Ministero torna e pubblica anche lo sciopero AMT di Genova che nel frattempo era arrivato dalla Commissione.
+    case 'con-genova': return pagina(conRighe(paginaOk, rigaMit({
+      inizio: '15/11/2026', settore: 'Trasporto pubblico locale', rilevanza: 'Locale', regione: 'Liguria', provincia: 'Genova', modalita: '4 ORE: DALLE 11.30 ALLE 15.30',
+      sindacati: 'UGL AUTOFERROTRANVIERI', categoria: 'PERSONALE SOC. AMT DI GENOVA', proclamazione: '02/11/2026', ricezione: '02/11/2026 10:15',
+    })));
     case 'meta': {
-      const items = feedOk.match(/<item>[\s\S]*?<\/item>/g);
-      const tenuti = items.slice(0, Math.floor(items.length / 3));
-      return { stato: 200, tipo: 'application/rss+xml', corpo: feedOk.replace(/<item>[\s\S]*<\/item>/, tenuti.join('\n')) };
+      const righe = paginaOk.match(/<tr style=[\s\S]*?<\/tr>/g);
+      return pagina(paginaOk.replace(RIGHE, () => righe.slice(0, Math.floor(righe.length / 3)).join('\n')));
     }
     default: return { stato: 404, tipo: 'text/plain', corpo: 'scenario sconosciuto' };
   }
@@ -42,8 +67,13 @@ export function feedPerScenario(scenario) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Finta Commissione di garanzia. Ogni riga: { nodo, da, a, settore, azienda, sindacato, ambito, modalita, stato,
-// rilevanza, proclamazione, note }. Le date sono AAAA-MM-GG. Settori finti: un numero per ogni nome (per i filtri).
-const SETTORI_FINTI = { 108: 'Trasporto aereo', 110: 'Trasporto ferroviario', 114: 'Trasporto pubblico locale', 372: 'Trasporto marittimo', 118: 'Trasporto merci su rotaia', 112: 'Trasporto merci su gomma', 122: 'Taxi', 124: 'Elicotteri', 126: 'Noleggio con conducente', 128: 'Appalti ferroviari' };
+// rilevanza, proclamazione, note, senzaSpunta }. Le date sono AAAA-MM-GG. I numeri dei settori sono quelli veri. Come nel sito
+// vero, il filtro delle date dà solo gli scioperi compresi per intero, e senzaSpunta è un generale che non esce con generale=1.
+const SETTORI_FINTI = {
+  108: 'Trasporto aereo', 110: 'Trasporto ferroviario', 114: 'Trasporto marittimo', 372: 'Trasporto merci su gomma', 118: 'Trasporto merci su rotaia', 112: 'Trasporto pubblico locale',
+  122: 'Taxi', 124: 'Elicotteri', 126: 'Noleggio con conducente', 128: 'Appalti ferroviari', 186: 'Circolazione e sicurezza stradale', 25538: 'PLURISETTORIALE TRASPORTI',
+  382: 'Generale nazionale', 384: 'Generale provinciale', 386: 'Generale regionale', 388: 'Generale territoriale', 390: 'Generale trasporti',
+};
 const it = (iso) => iso.split('-').reverse().join('-');
 const itBarre = (iso) => iso.split('-').reverse().join('/');
 const dataElenco = (r) => (r.da === r.a ? it(r.da) : `Dal ${it(r.da)} al ${it(r.a)}`);
@@ -103,8 +133,8 @@ export function rispostaRiserva(riserva, url) {
   const da = q.get('data_inizio'), a = q.get('data_fine');
   const settori = q.getAll('settore[]').map((n) => SETTORI_FINTI[n]).filter(Boolean);
   const generale = q.get('generale') === '1', revocati = q.get('revocato') === '1';
-  const righe = riserva.righe.filter((r) => r.da >= da && r.da <= a)
-    .filter((r) => (generale ? /^Generale/.test(r.settore) : (!/^Generale/.test(r.settore) && r.settore.split(', ').some((x) => settori.includes(x)))))
+  const righe = riserva.righe.filter((r) => r.da >= da && r.a <= a)
+    .filter((r) => (generale ? /^Generale/.test(r.settore) && !r.senzaSpunta : r.settore.split(', ').some((x) => settori.includes(x))))
     .filter((r) => (revocati ? r.stato === 'revocato' : true))
     .sort((x, y) => y.da.localeCompare(x.da));
   return { stato: 200, tipo: 'text/html; charset=UTF-8', corpo: elencoHtml(righe.slice(0, 15), righe.length > 15) };
@@ -122,13 +152,8 @@ export function avviaFonteFinta(porta = 0) {
         return;
       }
       const scenario = url.searchParams.get('scenario') || 'ok';
-      if (url.pathname === '/pagina') {
-        res.writeHead(200, { 'content-type': 'text/html; charset=UTF-8' });
-        res.end(paginaHtml);
-        return;
-      }
       if (scenario === 'lentissimo') return; // non risponde mai
-      const { stato, tipo, corpo, location } = feedPerScenario(scenario);
+      const { stato, tipo, corpo, location } = paginaPerScenario(scenario);
       res.writeHead(stato, location ? { 'content-type': tipo, location } : { 'content-type': tipo });
       res.end(corpo);
     });
@@ -138,5 +163,5 @@ export function avviaFonteFinta(porta = 0) {
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
   const { url } = await avviaFonteFinta(Number(process.argv[2] || 8787));
-  console.log(`Fonte finta in ascolto su ${url}/rss?scenario=ok (scenari: ok, vuoto, html, errore500, lentissimo, campi-mancanti, date-rotte, script, script-titolo, crlf, unicode, doctype, redirect, enorme, meta)`);
+  console.log(`Fonte finta in ascolto su ${url}/scioperi?scenario=ok (gli scenari sono elencati all'inizio di questo file)`);
 }

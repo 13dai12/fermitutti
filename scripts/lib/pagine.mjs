@@ -6,12 +6,12 @@ import { costruisciElenchi, raggruppa, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTA
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from '../../src/js/risposta.mjs';
 import { titoloPagina, titoliPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto } from './presenta.mjs';
 import { prefissoTitolo } from './contesto.mjs';
-import { infoSettore } from './normalizza.mjs';
+import { infoSettore, analizzaOrario } from './normalizza.mjs';
 import { cittaDaProvincia, cittaDellaRegione, regioneDaNome } from './luoghi.mjs';
 import { fascePerSciopero, htmlFasce, ferroviariePer, tplPerCitta, tplPerRegione, aeree, tplTutte, TUTTE as TUTTE_FASCE, testoFasce, linkFonte } from './fasce.mjs';
 import { htmlDirittiVolo, htmlAlternative, htmlPubblicita, LINK_UE_DIRITTI_AEREI } from './affiliati.mjs';
 import { giornateDi, prossimiGiorni, htmlOraPerOra, htmlControlloViaggio } from './giornate.mjs';
-import { LINK_LEGGE_146, oraTesto } from '../../src/js/viaggio.mjs';
+import { LINK_LEGGE_146, CALENDARIO_MIT, oraTesto } from '../../src/js/viaggio.mjs';
 import { orariMezzi, orariPerMezzo } from '../../src/js/orari.mjs';
 import { nomeMese, slugMese, scioperiDelMese, riassuntoMese, descrizioneMese, franchigieDelMese, giornoNelMese, mesiDelSito } from './mesi.mjs';
 import { htmlRimborsi } from './rimborsi.mjs';
@@ -26,14 +26,22 @@ const giorniOrePerOra = (ctx) => prossimiGiorni(ctx.oggi, GIORNI_DETTAGLIO + 1);
 /** Il mezzo proposto dal controllo del viaggio nella pagina di un settore. */
 const MEZZO_DEL_SETTORE = { treni: 'treno', aerei: 'aereo', 'bus-metro': 'bus-metro', traghetti: 'nave', taxi: 'taxi' };
 
-const MIT_PAGINA = 'https://scioperi.mit.gov.it/mit2/public/scioperi';
-const MIT_RSS = 'https://scioperi.mit.gov.it/mit2/public/scioperi/rss';
+const MIT_PAGINA = CALENDARIO_MIT;
+/** Il calendario del Ministero aperto sui giorni di uno sciopero, compresi quelli già passati o revocati. */
+const giorniNelCalendario = (s) => `${MIT_PAGINA}?stato=all&dataInizio=${s.inizio}&dataFine=${s.fine}`;
 const MIT_NOTE_LEGALI = 'https://www.mit.gov.it/note-legali';
 // Fonte di riserva (scripts/lib/cgsse.mjs): il certificato del server copre cgsse.it ma non www.cgsse.it.
 const CGSSE_PAGINA = 'https://cgsse.it/calendario-scioperi';
 const daCommissione = (s) => s?.fonte === 'cgsse';
 /** Scheda dello sciopero sul sito della Commissione: indirizzo costruito solo dal numero, mai preso dalla fonte. */
-const schedaCommissione = (s) => `${CGSSE_PAGINA}/dettaglio-sciopero/${String(s.id).replace(/\D/g, '')}`;
+const schedaCommissione = (s) => `${CGSSE_PAGINA}/dettaglio-sciopero/${s.cgsse ? s.cgsse.nodo : String(s.id).replace(/\D/g, '')}`;
+/** Gli orari scritti dalla Commissione, se dicono qualcosa in più: il Ministero a volte scrive solo «24 ORE». */
+function oreDellaCommissione(s) {
+  const testo = s.cgsse?.modalita;
+  if (!testo || !/\d{1,2}[.:,]\d{2}/.test(testo)) return null;
+  const orario = analizzaOrario(testo, s.inizio, s.fine);
+  return orario && JSON.stringify(orario) === JSON.stringify(s.orario) ? null : maiuscolaIniziale(testo);
+}
 const CRUSCOTTO_PA = 'https://crusc-gepas.perlapa.gov.it/';
 
 // ---------- Componenti ----------
@@ -463,8 +471,9 @@ export function paginaSciopero(ctx, s) {
   const vecchio = s.differito_da ? ctx.perSlug.get(s.differito_da) : null;
   const avvisoStato = [];
   if (stato !== 'confermato') avvisoStato.push(`<p class="avviso ${({ differito: 'avviso-attenzione', concluso: 'avviso-neutro' })[stato] || 'avviso-errore'}">${e(spiegazioneStato(s, stato))}${nuovo ? ` <a href="/sciopero/${e(nuovo.slug)}/">Vai allo sciopero del ${e(dataMedia(nuovo.inizio))}</a>.` : ''}${s.inizio_precedente && !nuovo ? ` Prima era previsto per ${e(dataLunga(s.inizio_precedente))}.` : ''}</p>`);
-  if (vecchio) avvisoStato.push(`<p class="avviso avviso-attenzione">Questo sciopero sostituisce quello previsto per ${e(dataLunga(vecchio.inizio))}, ${vecchio.revoca_esplicita ? 'che la Commissione di garanzia segna come revocato' : (daCommissione(vecchio) ? 'che la Commissione di garanzia ha tolto dal calendario' : 'che il Ministero ha tolto dal calendario')}.</p>`);
-  if (s.esclude_trasporti) avvisoStato.push(`<p class="avviso avviso-ok">Secondo ${daCommissione(s) ? 'la Commissione di garanzia' : 'il Ministero'} questo sciopero generale <strong>esclude il settore dei trasporti</strong>: treni, aerei, bus e metro non dovrebbero fermarsi per questo sciopero.</p>`);
+  if (vecchio) avvisoStato.push(`<p class="avviso avviso-attenzione">Questo sciopero sostituisce quello previsto per ${e(dataLunga(vecchio.inizio))}, ${vecchio.revoca_esplicita ? `che ${vecchio.revoca_esplicita === 'mit' ? 'il Ministero' : 'la Commissione di garanzia'} segna come revocato` : (daCommissione(vecchio) ? 'che la Commissione di garanzia ha tolto dal calendario' : 'che il Ministero ha tolto dal calendario')}.</p>`);
+  if (s.esclude_trasporti && s.settore_slug === 'aerei') avvisoStato.push(`<p class="avviso avviso-ok">Secondo ${daCommissione(s) ? 'la Commissione di garanzia' : 'il Ministero'} <strong>chi lavora negli aeroporti non sciopera</strong>: i voli non dovrebbero essere toccati.</p>`);
+  else if (s.esclude_trasporti) avvisoStato.push(`<p class="avviso avviso-ok">Secondo ${daCommissione(s) ? 'la Commissione di garanzia' : 'il Ministero'} questo sciopero generale <strong>esclude il settore dei trasporti</strong>: treni, aerei, bus e metro non dovrebbero fermarsi per questo sciopero.</p>`);
   const fatti = [
     ['Quando', maiuscolaIniziale(s.inizio === s.fine ? dataLunga(s.inizio) : `da ${dataLunga(s.inizio)} a ${dataLunga(s.fine)}`), 'grande'],
     ['Orari', orario || leggibile(s.modalita) || 'non comunicati', '', orariPerMezzo(c) ? htmlOrariMezzi(orariMezzi(c.finestre), 'fatto-orari') : null],
@@ -474,9 +483,10 @@ export function paginaSciopero(ctx, s) {
   const coinvolti = (s.settore_slug === 'generale' || s.settore_slug === 'piu-settori') && !s.esclude_trasporti
     ? (s.coinvolti && s.coinvolti.length ? `Nel testo ufficiale sono citati: ${elencoSettoriTesto(s.coinvolti)}.` : 'Il testo ufficiale non indica i settori: può toccare tutti i trasporti.') : null;
   const esclusi = s.esclusi && s.esclusi.length && !s.esclude_trasporti ? `Esclusi secondo il testo ufficiale: ${elencoSettoriTesto(s.esclusi)}.` : null;
+  const oreCommissione = oreDellaCommissione(s);
   const anticipo = s.giorno_da && s.giorno_da < s.inizio ? `Per alcuni settori inizia già ${dataLunga(s.giorno_da)}: leggi gli orari.` : null;
   const gruppiFasce = fascePerSciopero(s);
-  const aereo = s.settore_slug === 'aerei' || ((s.settore_slug === 'generale' || s.settore_slug === 'piu-settori') && !s.esclude_trasporti && !(s.esclusi || []).includes('aerei') && (s.coinvolti == null || s.coinvolti.includes('aerei')));
+  const aereo = (s.settore_slug === 'aerei' && !s.esclude_trasporti) || ((s.settore_slug === 'generale' || s.settore_slug === 'piu-settori') && !s.esclude_trasporti && !(s.esclusi || []).includes('aerei') && (s.coinvolti == null || s.coinvolti.includes('aerei')));
   const viaggio = ['treni', 'aerei', 'generale', 'piu-settori'].includes(s.settore_slug) && !s.esclude_trasporti && stato !== 'revocato' && stato !== 'concluso';
   const feedLuogo = zona ? { nome: `citta-${zona.slug}`, titolo: `Scioperi a ${zona.nome}` } : (regione ? { nome: `regione-${regione.slug}`, titolo: `Scioperi in ${regione.nome}` } : { nome: `settore-${settore.slug}`, titolo: `Scioperi: ${settore.nome.toLowerCase()} (tutta Italia)` });
   const storia = (s.storia || []).filter((x) => x.tipo !== 'concluso');
@@ -518,6 +528,7 @@ ${fatti.map(([eti, val, cl, html]) => `<li${html ? ' class="largo"' : ''}><span 
 ${anticipo ? `<li class="largo"><span class="eti">Attenzione</span><span class="val">${e(anticipo)}</span></li>` : ''}
 ${coinvolti ? `<li class="largo"><span class="eti">Settori</span><span class="val">${e(coinvolti)}</span></li>` : ''}
 ${esclusi ? `<li class="largo"><span class="eti">Esclusi</span><span class="val">${e(esclusi)}</span></li>` : ''}
+${oreCommissione ? `<li class="largo"><span class="eti">Orari secondo la Commissione di garanzia</span><span class="val">${e(oreCommissione)}</span></li>` : ''}
 ${s.note ? `<li class="largo"><span class="eti">${daCommissione(s) ? 'Note della Commissione' : 'Note del Ministero'}</span><span class="val">${e(leggibile(s.note))}</span></li>` : ''}
 </ul>
 <div class="bottoni">
@@ -536,8 +547,8 @@ ${htmlIscrizioneBreve(ctx, feedLuogo.nome, `Tutti gli scioperi ${zona ? `di ${zo
 <summary><h2 id="ufficiale-titolo">${daCommissione(s) ? 'Il testo ufficiale della Commissione di garanzia' : 'Il testo ufficiale del Ministero'}</h2></summary>
 <dl class="dettagli">${dettagli.map(([k, v]) => `<dt>${e(k)}</dt><dd>${e(v)}</dd>`).join('')}</dl>
 ${daCommissione(s)
-    ? `<p class="fonte-mit">Fonte: <a href="${e(schedaCommissione(s))}" rel="noopener">scheda dello sciopero nel calendario della Commissione di garanzia sciopero</a>. Lo abbiamo preso da lì perché il calendario del Ministero, la nostra fonte principale, in quei giorni non rispondeva. Visto per la prima volta: ${e(dataOraRoma(s.visto_prima))}.</p>`
-    : `<p class="fonte-mit">Fonte: <a href="${MIT_PAGINA}" rel="noopener">calendario degli scioperi del Ministero delle Infrastrutture e dei Trasporti</a>${ctx.archivio.fonte?.aggiornato_al ? `, aggiornato dal Ministero al ${e(ctx.archivio.fonte.aggiornato_al)}` : ''}. Codice dello sciopero nel calendario: ${e(s.id)}. Visto per la prima volta: ${e(dataOraRoma(s.visto_prima))}.</p>`}
+    ? `<p class="fonte-mit">Fonte: <a href="${e(schedaCommissione(s))}" rel="noopener">scheda dello sciopero nel calendario della Commissione di garanzia sciopero</a>. Nel calendario del Ministero, la nostra fonte principale, non l'abbiamo trovato. Visto per la prima volta: ${e(dataOraRoma(s.visto_prima))}.</p>`
+    : `<p class="fonte-mit">Fonte: <a href="${e(giorniNelCalendario(s))}" rel="noopener">calendario degli scioperi del Ministero delle Infrastrutture e dei Trasporti</a>${ctx.archivio.fonte?.aggiornato_al ? `, aggiornato dal Ministero al ${e(ctx.archivio.fonte.aggiornato_al)}` : ''}. Visto per la prima volta: ${e(dataOraRoma(s.visto_prima))}.${s.cgsse ? ` ${s.cgsse.solo ? 'Il Ministero non lo elenca più, ma per la Commissione di garanzia è ancora in programma' : 'È anche nel calendario della Commissione di garanzia'}: <a href="${e(schedaCommissione(s))}" rel="noopener">scheda dello sciopero</a>.` : ''}</p>`}
 </details>
 </section>
 ${storia.length ? `<section aria-labelledby="storia-titolo"><h2 id="storia-titolo">Cosa è cambiato</h2><ul>${storia.map((x) => `<li><time datetime="${e(x.quando)}">${e(dataOraRoma(x.quando))}</time>: ${e(x.testo)}</li>`).join('')}</ul></section>` : ''}
@@ -924,12 +935,12 @@ export function paginaComeFunziona(ctx) {
     corpo: `<p>${e(ctx.sito.nome)} risponde a una domanda: <strong>lo sciopero tocca me, e quando?</strong></p>
 <h2>Da dove vengono i dati</h2>
 <p>Ogni 30 minuti leggiamo il <a href="${MIT_PAGINA}" rel="noopener">calendario ufficiale degli scioperi</a> pubblicato dall'Osservatorio sui conflitti sindacali del Ministero delle Infrastrutture e dei Trasporti. È la fonte che raccoglie gli scioperi proclamati nei trasporti in tutta Italia. Non inventiamo e non aggiungiamo scioperi.</p>
-<p>Se il calendario del Ministero non risponde, leggiamo il <a href="${CGSSE_PAGINA}" rel="noopener">calendario degli scioperi della Commissione di garanzia</a>, l'autorità a cui per legge arrivano le proclamazioni degli scioperi nei servizi pubblici essenziali. Gli scioperi già presi dal Ministero restano come sono; dalla Commissione prendiamo quelli che mancano e le revoche, che lì sono scritte in chiaro. Nella pagina di ogni sciopero trovi da quale calendario viene.</p>
+<p>La seconda fonte è il <a href="${CGSSE_PAGINA}" rel="noopener">calendario degli scioperi della Commissione di garanzia</a>, l'autorità a cui per legge arrivano le proclamazioni degli scioperi nei servizi pubblici essenziali. Lo leggiamo quando quello del Ministero non risponde, e quando uno sciopero sparisce dal calendario del Ministero: così sappiamo se è stato davvero revocato. Nella pagina di ogni sciopero trovi da quale calendario viene.</p>
 <p>Se nessuna delle due fonti risponde, o se mandano dati strani, non pubblichiamo nulla di nuovo: teniamo gli ultimi dati controllati e lo scriviamo in alto nelle pagine. Lo stato dei controlli è sulla pagina <a href="/stato/">Stato degli aggiornamenti</a>.</p>
 <h2>Cosa vogliono dire le etichette</h2>
 <ul>
 <li><strong>${e(STATI.confermato.testo)}</strong>: ${e(STATI.confermato.spiegazione)}</li>
-<li><strong>${e(STATI.revocato.testo)}</strong>: ${e(STATI.revocato.spiegazione)} Il Ministero infatti non segnala le revoche: uno sciopero revocato sparisce dal calendario. La Commissione di garanzia invece le scrive, e in quel caso lo diciamo.</li>
+<li><strong>${e(STATI.revocato.testo)}</strong>: lo scrive il Ministero, che con la stessa parola indica anche gli scioperi sospesi o rinviati, oppure la Commissione di garanzia. Se uno sciopero sparisce dal calendario senza spiegazioni, aspettiamo un giorno prima di chiamarlo revocato.</li>
 <li><strong>${e(STATI.differito.testo)}</strong>: la data è cambiata, oppure il Ministero ha tolto lo sciopero e ne ha pubblicato uno identico in un altro giorno.</li>
 <li><strong>${e(STATI.rimosso.testo)}</strong>: ${e(STATI.rimosso.spiegazione)}</li>
 <li><strong>${e(STATI.concluso.testo)}</strong>: ${e(STATI.concluso.spiegazione)}</li>
@@ -968,9 +979,9 @@ export function paginaFonti(ctx) {
     percorso: '/fonti/', titolo: 'Fonti dei dati',
     descrizione: 'Le fonti ufficiali usate dal sito: il calendario degli scioperi del Ministero dei Trasporti e le pagine delle aziende di trasporto per le fasce garantite.',
     corpo: `<h2>Scioperi</h2>
-<p>Calendario degli scioperi del Ministero delle Infrastrutture e dei Trasporti, Osservatorio sui conflitti sindacali: <a href="${MIT_PAGINA}" rel="noopener">pagina del calendario</a> e <a href="${MIT_RSS}" rel="noopener">feed RSS ufficiale</a>, letti ogni 30 minuti.</p>
-<p>Fonte di riserva, usata quando il calendario del Ministero non risponde: <a href="${CGSSE_PAGINA}" rel="noopener">calendario degli scioperi della Commissione di garanzia</a> per l'attuazione della legge sullo sciopero nei servizi pubblici essenziali, letto con le stesse regole. Da lì prendiamo gli scioperi dei trasporti che il Ministero non ha e le revoche; nella pagina di ogni sciopero c'è il link alla sua scheda sul sito della Commissione.</p>
-<p>Salvo diversa indicazione, i contenuti del sito del Ministero sono pubblicati con licenza Creative Commons Attribuzione 3.0 Italia (<a href="${MIT_NOTE_LEGALI}" rel="noopener">note legali del Ministero</a>). Il sito della Commissione non indica una licenza: per il Codice dell'amministrazione digitale (articolo 52, comma 2) i dati che le amministrazioni e le autorità indipendenti pubblicano senza una licenza espressa sono dati di tipo aperto. Citiamo sempre la fonte. Abbiamo rielaborato i dati: testo reso più leggibile, orari riconosciuti quando sono scritti in modo chiaro, stato dedotto (per esempio «revocato» quando uno sciopero sparisce dal calendario prima di iniziare). Non usiamo loghi o stemmi istituzionali.</p>
+<p>Calendario degli scioperi del Ministero delle Infrastrutture e dei Trasporti, Osservatorio sui conflitti sindacali: <a href="${MIT_PAGINA}" rel="noopener">pagina del calendario</a>, letta ogni 30 minuti.</p>
+<p>Seconda fonte, usata quando il calendario del Ministero non risponde o quando uno sciopero ne sparisce: <a href="${CGSSE_PAGINA}" rel="noopener">calendario degli scioperi della Commissione di garanzia</a> per l'attuazione della legge sullo sciopero nei servizi pubblici essenziali, letto con le stesse regole. Da lì prendiamo gli scioperi dei trasporti che il Ministero non ha e le revoche; nella pagina di ogni sciopero c'è il link alla sua scheda sul sito della Commissione.</p>
+<p>Salvo diversa indicazione, i contenuti del sito del Ministero sono pubblicati con licenza Creative Commons Attribuzione 3.0 Italia (<a href="${MIT_NOTE_LEGALI}" rel="noopener">note legali del Ministero</a>). Il sito della Commissione non indica una licenza: per il Codice dell'amministrazione digitale (articolo 52, comma 2) i dati che le amministrazioni e le autorità indipendenti pubblicano senza una licenza espressa sono dati di tipo aperto. Citiamo sempre la fonte. Abbiamo rielaborato i dati: testo reso più leggibile, orari riconosciuti quando sono scritti in modo chiaro, stato dedotto quando nessuno lo scrive (per esempio «revocato» se uno sciopero sparisce dal calendario prima di iniziare e non torna entro un giorno). Non usiamo loghi o stemmi istituzionali.</p>
 <h2>Fasce garantite</h2>
 <p>Lette sui siti ufficiali delle aziende e della Commissione di garanzia. Le citazioni sono testuali.</p>
 <div class="tabella-scorre"><table class="tabella"><thead><tr><th scope="col">Azienda</th><th scope="col">Fasce</th><th scope="col">Fonte</th><th scope="col">Verificato il</th></tr></thead><tbody>${righe}</tbody></table></div>

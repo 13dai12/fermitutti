@@ -104,6 +104,10 @@ const pulisciMaiuscolo = (t) => String(t || '').toUpperCase().normalize('NFD').r
  * @returns {{ coinvolti: string[]|null, esclusi: string[], escludeTrasporti: boolean }}
  */
 export function analizzaCoinvolgimento(settoreSlug, categoria, modalita, note = '') {
+  // «ESCLUSO I LAVORATORI OPERANTI PRESSO GLI SCALI AEROPORTUALI»: la vigilanza privata sta nel settore aereo, ma i voli no.
+  if (settoreSlug === 'aerei' && codeEsclusione(pulisciMaiuscolo(`${categoria || ''} ; ${modalita || ''} ; ${note || ''}`)).some((x) => /\bSCAL[OI] AEROPORTUAL[EI]\b|\bAEROPORT[OI]\b/.test(x))) {
+    return { coinvolti: [], esclusi: ['aerei'], escludeTrasporti: true };
+  }
   if (settoreSlug !== 'generale' && settoreSlug !== 'piu-settori') return { coinvolti: [settoreSlug], esclusi: [], escludeTrasporti: false };
   const testo = pulisciMaiuscolo(`${categoria || ''} ; ${modalita || ''}`);
   const nota = pulisciMaiuscolo(note);
@@ -146,6 +150,16 @@ export function giorniToccati(inizio, fine, modalita, orario) {
       if (!d) continue;
       if (d < da && differenzaGiorni(d, inizio) <= 2) da = d;
       if (d > a && differenzaGiorni(fine, d) <= 2) a = d;
+    }
+  }
+  // «1/2 FERROVIARIO … - 2/2 TPL E MARITTIMO … - 3/2 AEREO …» con inizio e fine al primo febbraio: il Ministero a volte scrive
+  // nelle date solo il primo giorno, ma lo sciopero tocca anche gli altri (gli orari li legge scripts/lib/finestre.mjs).
+  for (const pezzo of testo.split(/\s*;\s*|\s+-\s+/)) {
+    const g = /^\s*(\d{1,2})\/(\d{1,2})\s+[A-Z]/.exec(pezzo);
+    if (!g) continue;
+    for (const y of [anno, anno + 1]) {
+      const d = componi(y, +g[2], +g[1]);
+      if (d && d > a && differenzaGiorni(inizio, d) <= 7) a = d;
     }
   }
   return { da, a };

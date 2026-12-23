@@ -8,12 +8,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { improntaCommit, pagineCambiate, tipoDiCambio, indirizziSitemap, firmaZona, pagineDiZona, testoIndicizzabile, pagineConTestoCambiato } from '../scripts/lib/indexnow.mjs';
 import { build, chiaveIndexNow } from '../scripts/build.mjs';
-import { archivioDiProva, compattiDiProva, elabora, itemFinto, FINTI, FEED_REALE } from './aiuto.mjs';
+import { archivioDiProva, compattiDiProva, elabora, PAGINA_MIT, paginaSenza, FINTI } from './aiuto.mjs';
+import { rigaMit, conRighe } from '../scripts/fonte-finta.mjs';
 import { buildDiProva } from './costruisci.mjs';
 import configSito from '../config/sito.mjs';
 
 const prima = () => ({ archivio: archivioDiProva(), oggi: '2026-11-11' });
-const conItem = (xml, ...extra) => xml.replace('</channel>', `${extra.join('\n')}\n</channel>`);
 
 test('che cosa segnalare dipende dai file cambiati', () => {
   assert.equal(tipoDiCambio(['data/scioperi.json', 'data/stato.json']), 'dati');
@@ -49,8 +49,8 @@ test('uno sciopero nazionale che entra nei 7 giorni: tutte le pagine di città e
 });
 
 test('uno sciopero nuovo: la sua pagina e le pagine di zona che lo mostrano, non le altre', () => {
-  const nuovo = itemFinto({ id: 9100, inizio: '25/11/2026', settore: 'Trasporto pubblico locale', rilevanza: 'Locale', regione: 'Veneto', provincia: 'Verona', modalita: '4 ORE: DALLE 09.00 ALLE 13.00', sindacati: 'OSR PROVA', categoria: 'PERSONALE SOC. ATV DI VERONA' });
-  const dopo = { archivio: elabora(conItem(FEED_REALE, FINTI[9003], nuovo), archivioDiProva(), '2026-11-11T09:00:00.000Z').archivio, oggi: '2026-11-11' };
+  const nuovo = rigaMit({ codice: 9100, inizio: '25/11/2026', settore: 'Trasporto pubblico locale', rilevanza: 'Locale', regione: 'Veneto', provincia: 'Verona', modalita: '4 ORE: DALLE 09.00 ALLE 13.00', sindacati: 'OSR PROVA', categoria: 'PERSONALE SOC. ATV DI VERONA' });
+  const dopo = { archivio: elabora(conRighe(PAGINA_MIT, FINTI[9003], nuovo), archivioDiProva(), '2026-11-11T09:00:00.000Z').archivio, oggi: '2026-11-11' };
   const s = dopo.archivio.scioperi.find((x) => x.id === '9100');
   const p = pagineCambiate(prima(), dopo);
   // Anche la pagina del suo mese e l'elenco dei mesi (scripts/lib/mesi.mjs).
@@ -58,9 +58,9 @@ test('uno sciopero nuovo: la sua pagina e le pagine di zona che lo mostrano, non
 });
 
 test('uno sciopero revocato o tolto dall\'archivio: si segnala la sua pagina con le zone', () => {
-  const senza8598 = FEED_REALE.replace(/<item>(?:(?!<\/item>)[\s\S])*?scioperi\.mit\.gov\.it\/8598[\s\S]*?<\/item>/, '');
-  assert.notEqual(senza8598, FEED_REALE);
-  const dopo = { archivio: elabora(conItem(senza8598, FINTI[9003]), archivioDiProva(), '2026-11-11T09:00:00.000Z').archivio, oggi: '2026-11-11' };
+  const senza8598 = paginaSenza(8598);
+  assert.notEqual(senza8598, PAGINA_MIT);
+  const dopo = { archivio: elabora(conRighe(senza8598, FINTI[9003]), archivioDiProva(), '2026-11-11T09:00:00.000Z').archivio, oggi: '2026-11-11' };
   const revocato = dopo.archivio.scioperi.find((x) => x.id === '8598');
   assert.equal(revocato.stato, 'revocato');
   const p = pagineCambiate(prima(), dopo);

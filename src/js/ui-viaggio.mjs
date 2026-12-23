@@ -1,6 +1,6 @@
 // «Posso partire?» nel browser: legge il modulo, calcola l'esito con src/js/viaggio.mjs e lo disegna senza innerHTML.
 // Si carica solo nelle pagine che hanno il modulo (import dinamico da app.mjs). Le scelte restano in localStorage.
-import { esitoViaggio, MEZZI, nomeMezzo, oraTesto, oreTratto, STATI_GIORNATA } from './viaggio.mjs';
+import { esitoViaggio, CALENDARIO_MIT, MEZZI, nomeMezzo, oraTesto, oreTratto, STATI_GIORNATA } from './viaggio.mjs';
 import { oggiRoma, partiRoma, aggiungiGiorni, dataMedia, isoValida, differenzaGiorni } from './date.mjs';
 import { aCitta } from './risposta.mjs';
 import { el, svg, sostituisci } from './dom.mjs';
@@ -21,7 +21,6 @@ const TESTI = {
     dataNonValida: 'Choose a date from today onwards.', adesso: 'Now',
   },
 };
-const MIT = 'https://scioperi.mit.gov.it/mit2/public/scioperi';
 const ORDINE = ['treno', 'treno-lunga', 'bus-metro', 'aereo', 'nave', 'taxi'];
 
 // Il campo «Ora» è un elenco, non l'orologio del telefono: un tocco e si sceglie, uguale su Android, iPhone e computer.
@@ -200,7 +199,7 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
         : [el('figure', { class: 'giornata' }, nodoBarra(r.giornata, r.minuto), nodoFasi(r.giornata, lingua))]),
       el('ul', { class: 'esito-frasi' }, r.frasi.map((f) => el('li', null, f))),
       r.scioperi.length ? el('p', { class: 'esito-scioperi' }, `${t.scioperi} `, r.scioperi.flatMap((s, i) => [i ? '; ' : null, el('a', { href: s.url }, s.titolo)])) : null,
-      el('p', { class: 'esito-fonti' }, `${t.fonti} `, [...r.fonti.map((f) => el('a', { href: f.url, rel: 'noopener' }, f.testo)), el('a', { href: MIT, rel: 'noopener' }, t.ministero)].flatMap((a, i) => [i ? ', ' : null, a])),
+      el('p', { class: 'esito-fonti' }, `${t.fonti} `, [...r.fonti.map((f) => el('a', { href: f.url, rel: 'noopener' }, f.testo)), el('a', { href: CALENDARIO_MIT, rel: 'noopener' }, t.ministero)].flatMap((a, i) => [i ? ', ' : null, a])),
       r.stato === 'rischio' && lingua === 'it' ? el('p', { class: 'esito-fonti' }, 'Se il viaggio salta: ', el('a', { href: '/rimborsi/' }, 'cosa ti spetta e come chiederlo'), '.') : null,
       r.stato === 'nessuno' && lingua === 'it' ? el('p', { class: 'esito-fonti' }, 'Per saperlo se arriva uno sciopero: ', el('a', { href: '/calendario/' }, 'metti gli scioperi nel calendario del telefono'), '.') : null,
       el('div', { class: 'esito-azioni' },

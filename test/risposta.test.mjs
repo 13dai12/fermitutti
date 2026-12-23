@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from '../src/js/risposta.mjs';
 import { costruisciElenchi } from '../src/js/elenchi.mjs';
 import { creaAssistente } from '../src/js/assistente.mjs';
-import { compattiDiProva, baseDiProva, archivioDiProva, elabora, feedCon, FINTI } from './aiuto.mjs';
+import { compattiDiProva, baseDiProva, archivioDiProva, elabora, paginaCon, FINTI } from './aiuto.mjs';
 import { archivioVuoto } from '../scripts/lib/archivio.mjs';
 import { compatto } from '../scripts/lib/presenta.mjs';
 import { creaContesto } from '../scripts/lib/contesto.mjs';
@@ -25,9 +25,9 @@ const compatti = compattiDiProva();
 
 /** Archivio in cui lo sciopero 9001 (treni in Lombardia, 18/11) è stato spostato al 25/11 con lo stesso codice. */
 function compattiConRinvio() {
-  const primo = elabora(feedCon(FINTI[9001]), archivioVuoto(), '2026-11-10T22:00:00.000Z');
+  const primo = elabora(paginaCon(FINTI[9001]), archivioVuoto(), '2026-11-10T22:00:00.000Z');
   const spostato = FINTI[9001].replace(/18\/11\/2026/g, '25/11/2026');
-  const a = elabora(feedCon(spostato), primo.archivio, '2026-11-11T08:00:00.000Z').archivio;
+  const a = elabora(paginaCon(spostato), primo.archivio, '2026-11-11T08:00:00.000Z').archivio;
   const perSlug = new Map(a.scioperi.map((s) => [s.slug, s]));
   return a.scioperi.map((s) => compatto(s, perSlug));
 }

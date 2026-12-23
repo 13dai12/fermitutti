@@ -8,42 +8,44 @@ import { join } from 'node:path';
 import { request } from 'node:http';
 import { aggiorna, senzaIndirizzi, MASSIMO_NUOVI } from '../scripts/aggiorna.mjs';
 import { build } from '../scripts/build.mjs';
-import { analizzaFeed, pulisciTesto } from '../scripts/lib/feed.mjs';
-import { estraiNoteDaHtml } from '../scripts/lib/arricchisci.mjs';
+import { pulisciTesto } from '../scripts/lib/pulizia.mjs';
+import { analizzaPaginaMit } from '../scripts/lib/mit.mjs';
+import { rigaMit } from '../scripts/fonte-finta.mjs';
 import { validaArchivio } from '../scripts/lib/valida-archivio.mjs';
 import { provaCostruzione } from '../scripts/lib/prova-costruzione.mjs';
 import { hrefSicuro } from '../src/js/filtri.mjs';
 import { avviaServer } from '../scripts/servi.mjs';
-import { FEED_REALE, itemFinto, archivioDiProva } from './aiuto.mjs';
+import { PAGINA_MIT, paginaCon, archivioDiProva } from './aiuto.mjs';
 import { CI_SONO_SEGNAPOSTI } from './dominio.mjs';
 
 const cartelle = [];
 function nuovaCartella() { const c = mkdtempSync(join(tmpdir(), 'fermitutti-rev-')); cartelle.push(c); return c; }
 test.after(() => { for (const c of cartelle) rmSync(c, { recursive: true, force: true }); });
 
-/** Aggiornamento con un feed passato direttamente (finto server in memoria tramite data: non serve: usiamo un server http locale). */
-async function conFeed(xml, dataDir, adesso = new Date('2026-11-11T10:00:00Z')) {
+/** Aggiornamento con una pagina del Ministero passata direttamente (da un server http locale). */
+async function conPagina(html, dataDir, adesso = new Date('2026-11-11T10:00:00Z')) {
   const { createServer } = await import('node:http');
-  const server = createServer((req, res) => { res.writeHead(200, { 'content-type': 'application/rss+xml' }); res.end(xml); });
+  const server = createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/html; charset=UTF-8' }); res.end(html); });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   try {
-    return await aggiorna({ fonteUrl: `http://127.0.0.1:${server.address().port}/rss`, fonteHtmlUrl: '', dataDir, tentativi: 1, attesaMs: 1, timeoutMs: 5000, log: () => {}, adesso });
+    return await aggiorna({ fonteUrl: `http://127.0.0.1:${server.address().port}/scioperi`, dataDir, tentativi: 1, attesaMs: 1, timeoutMs: 5000, log: () => {}, adesso });
   } finally { server.close(); }
 }
 
 const AVVELENATI = {
-  'settore "constructor"': FEED_REALE.replace(/Settore: Trasporto merci - Rilevanza: Nazionale/, 'Settore: constructor - Rilevanza: Nazionale').replace('<br/>Settore: Trasporto merci<br/>', '<br/>Settore: constructor<br/>'),
-  'settore "toString"': FEED_REALE.replace(/Settore: Taxi - /, 'Settore: toString - ').replace('<br/>Settore: Taxi<br/>', '<br/>Settore: toString<br/>'),
-  'anno 0100 nella proclamazione': FEED_REALE.replace('Data proclamazione: 25/10/2026', 'Data proclamazione: 01/01/0100'),
-  'anno 0999 nella ricezione': FEED_REALE.replace('Data ricezione: 26/10/2026', 'Data ricezione: 01/01/0999'),
-  'carattere U+FFFF nella categoria': FEED_REALE.replace('PERSONALE SOC. ATVO DI VENEZIA', 'PERSONALE &#xFFFF; ATVO'),
-  'carattere U+FDD0 nella regione': FEED_REALE.replace('Regione: Veneto<br/>Provincia: Venezia', 'Regione: Veneto&#xFDD0;<br/>Provincia: Venezia'),
+  'settore "constructor"': PAGINA_MIT.replace('data-settore="Trasporto merci"', 'data-settore="constructor"'),
+  'settore "toString"': PAGINA_MIT.replace('data-settore="Taxi"', 'data-settore="toString"'),
+  'anno 0100 nella proclamazione': PAGINA_MIT.replace('data-proclamazione="25/10/2026"', 'data-proclamazione="01/01/0100"'),
+  'anno 0999 nella ricezione': PAGINA_MIT.replace('data-ricezione="26/10/2026', 'data-ricezione="01/01/0999'),
+  'carattere U+FFFF nella categoria': PAGINA_MIT.replace('PERSONALE SOC. ATVO DI VENEZIA', 'PERSONALE &#xFFFF; ATVO'),
+  'carattere U+FDD0 nella regione': PAGINA_MIT.replace('data-regione="Veneto" data-provincia="Venezia"', 'data-regione="Veneto&#xFDD0;" data-provincia="Venezia"'),
 };
 
-for (const [nome, xml] of Object.entries(AVVELENATI)) {
+for (const [nome, pagina] of Object.entries(AVVELENATI)) {
   test(`dato strano ma accettabile (${nome}): l'aggiornamento lo ripulisce e la build con le immagini funziona`, async () => {
+    assert.notEqual(pagina, PAGINA_MIT);
     const dir = nuovaCartella();
-    const r = await conFeed(xml, dir);
+    const r = await conPagina(pagina, dir);
     assert.equal(r.ok, true, r.messaggio);
     const uscita = join(dir, 'public');
     const esito = await build({ dataDir: dir, uscita, oggi: '2026-11-11', immagini: true, log: () => {}, pubblicazione: false });
@@ -73,29 +75,29 @@ test('la prova di costruzione blocca prima del salvataggio un archivio che rompe
 
 test('crescita anomala: troppi scioperi nuovi vengono rifiutati e i dati restano intatti', async () => {
   const dir = nuovaCartella();
-  assert.equal((await conFeed(FEED_REALE, dir)).ok, true);
+  assert.equal((await conPagina(PAGINA_MIT, dir)).ok, true);
   const prima = readFileSync(join(dir, 'scioperi.json'), 'utf8');
-  const tanti = Array.from({ length: 200 }, (_, i) => itemFinto({ id: 70000 + i, inizio: '25/11/2026', settore: 'Aereo', rilevanza: 'Nazionale', regione: 'Italia', provincia: 'Tutte', modalita: '24 ORE', sindacati: 'PROVA', categoria: `PERSONALE PROVA ${i}` }));
-  const r = await conFeed(FEED_REALE.replace('</channel>', `${tanti.join('\n')}</channel>`), dir, new Date('2026-11-11T10:30:00Z'));
+  const tanti = Array.from({ length: 200 }, (_, i) => rigaMit({ inizio: '25/11/2026', settore: 'Aereo', rilevanza: 'Nazionale', regione: 'Italia', provincia: 'Tutte', modalita: '24 ORE', sindacati: 'PROVA', categoria: `PERSONALE PROVA ${i}` }));
+  const r = await conPagina(paginaCon(...tanti), dir, new Date('2026-11-11T10:30:00Z'));
   assert.equal(r.ok, false);
   assert.match(r.messaggio, /cresciuto in modo anomalo|troppi scioperi nuovi/);
   assert.equal(readFileSync(join(dir, 'scioperi.json'), 'utf8'), prima);
-  // Feed oltre il massimo assoluto di elementi.
-  const enorme = Array.from({ length: 501 }, (_, i) => itemFinto({ id: 80000 + i, inizio: '25/11/2026', settore: 'Aereo', rilevanza: 'Nazionale', regione: 'Italia', provincia: 'Tutte', modalita: '24 ORE', sindacati: 'PROVA', categoria: 'PERSONALE PROVA' }));
-  const r2 = await conFeed(FEED_REALE.replace('</channel>', `${enorme.join('\n')}</channel>`), dir, new Date('2026-11-11T11:00:00Z'));
+  // Tabella oltre il massimo assoluto di righe.
+  const enorme = Array.from({ length: 501 }, (_, i) => rigaMit({ inizio: '25/11/2026', settore: 'Aereo', rilevanza: 'Nazionale', regione: 'Italia', provincia: 'Tutte', modalita: '24 ORE', sindacati: 'PROVA', categoria: 'PERSONALE PROVA' }));
+  const r2 = await conPagina(paginaCon(...enorme), dir, new Date('2026-11-11T11:00:00Z'));
   assert.equal(r2.ok, false);
   assert.ok(MASSIMO_NUOVI <= 100);
 });
 
 test('input ostili: il lettore resta veloce (tempo lineare)', () => {
   const misura = (fn) => { const t = performance.now(); fn(); return performance.now() - t; };
-  const lungo = FEED_REALE.replace('Provincia: Cosenza</title>', `Provincia: ${'Cosenza - '.repeat(2000)}</title>`);
-  assert.ok(misura(() => analizzaFeed(lungo)) < 1000, 'titolo da 20 KB');
-  assert.ok(misura(() => analizzaFeed(`<rss><channel>${'<item>'.repeat(150000)}</channel></rss>`)) < 1000, 'item non chiusi');
+  const prova = (html) => () => { try { analizzaPaginaMit(html); } catch { /* rifiutata: va bene, purché in fretta */ } };
+  assert.ok(misura(prova(PAGINA_MIT.replace('Cosenza', 'Cosenza - '.repeat(2000)))) < 1000, 'attributo da 20 KB');
+  assert.ok(misura(prova(PAGINA_MIT + '<tr '.repeat(400000))) < 1000, 'righe non chiuse');
+  assert.ok(misura(prova(PAGINA_MIT + '<tr a="'.repeat(250000))) < 1000, 'attributi non chiusi');
+  assert.ok(misura(prova(PAGINA_MIT + 'of <span '.repeat(200000))) < 1000, 'finto numero di pagine');
+  assert.ok(misura(prova(PAGINA_MIT + '<a rel="'.repeat(200000))) < 1000, 'finti link');
   assert.ok(misura(() => pulisciTesto('<'.repeat(300000))) < 1000, 'molti < non chiusi');
-  assert.ok(misura(() => estraiNoteDaHtml('<table>'.repeat(50000) + '<tr>'.repeat(50000))) < 1000, 'tabelle non chiuse');
-  const f = analizzaFeed(lungo);
-  assert.ok(f.elementi[0].sospetti.includes('titolo'), 'un titolo enorme è sospetto');
 });
 
 test('i messaggi per le segnalazioni non contengono indirizzi cliccabili', () => {
