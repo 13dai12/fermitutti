@@ -913,7 +913,7 @@ export function paginaWidget(ctx, c) {
     if (uguali.length > 1) Object.assign(m, { url: urlDelGiorno(uguali, s.inizio), orario: `${uguali.length} scioperi`, sindacati: null });
     const stato = statoMostrato(s, ctx.oggi);
     const quando = s.inizio === s.fine ? dataMedia(s.inizio) : `${dataMedia(s.inizio)} - ${dataMedia(s.fine)}`;
-    return `<li class="${stato === 'revocato' || stato === 'rimosso' ? 'revocato' : ''}"><span class="q">${e(quando[0].toUpperCase() + quando.slice(1))}</span><br>
+    return `<li class="${{ revocato: 'revocato', rimosso: 'revocato', differito: 'rinviato' }[stato] || ''}"><span class="q">${e(quando[0].toUpperCase() + quando.slice(1))}</span><br>
 <a href="${e(`${ctx.sito.urlBase}${m.url}`)}" target="_blank" rel="noopener">${e(m.titolo)}</a><br><span class="s">${e([m.orario, m.etichette[0].testo, m.sindacati ? `sindacati: ${m.sindacati}` : null].filter(Boolean).join(' · '))}</span></li>`;
   }).join('\n');
   const aggiornato = ctx.stato.ultima_verifica_riuscita ? dataOraRoma(ctx.stato.ultima_verifica_riuscita) : dataLunga(ctx.oggi);
