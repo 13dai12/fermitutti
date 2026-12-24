@@ -437,10 +437,13 @@ function istanteLd(giorno, ora) {
 export function jsonLdSciopero(ctx, s) {
   if (s.stato === 'differito' && !s.inizio_precedente) return null;
   const url = `${ctx.sito.urlBase}/sciopero/${s.slug}/`;
-  const c = s.zona_tipo === 'provincia' ? cittaDaProvincia(s.provincia) : null;
+  // Un aeroporto ha la sua città e la sua regione anche quando la zona ufficiale è «Italia».
+  const aeroporto = aeroportoDello(s);
+  const provincia = aeroporto ? aeroporto.citta : (s.zona_tipo === 'provincia' ? s.provincia : null);
+  const regione = aeroporto ? aeroporto.regione : (s.zona_tipo !== 'nazionale' ? s.regione : null);
   const indirizzo = { '@type': 'PostalAddress', addressCountry: 'IT' };
-  if (s.zona_tipo !== 'nazionale') indirizzo.addressRegion = s.regione;
-  if (s.zona_tipo === 'provincia') indirizzo.addressLocality = c ? c.nome : leggibile(s.provincia);
+  if (regione) indirizzo.addressRegion = regione;
+  if (provincia) indirizzo.addressLocality = cittaDaProvincia(provincia)?.nome ?? leggibile(provincia);
   const o = s.orario && s.orario.tipo === 'orario' ? s.orario : null;
   const ld = {
     '@context': 'https://schema.org',

@@ -99,10 +99,11 @@ export function statoGiorno(lista, giorno, zona = null) {
 
 /**
  * Vero se nella pagina di una città lo sciopero è di un altro comune della provincia («bus a Civitavecchia» nella pagina di
- * Roma): si mostra, ma non fa dire «sciopero a Roma».
+ * Roma): si mostra, ma non fa dire «sciopero a Roma». Per un aeroporto conta la città che serve, non il comune dove sta
+ * (inAltroAeroporto in filtri.mjs): quello di Orio al Serio è di Bergamo.
  */
 export function inAltroComune(s, zona) {
-  return Boolean(zona && zona.tipo === 'citta' && s.comune);
+  return Boolean(zona && zona.tipo === 'citta' && s.comune && !s.aeroporto);
 }
 
 /** Lo stato del giorno in parole, per chi legge con il sintetizzatore e per la legenda della linea. */

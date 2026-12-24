@@ -45,7 +45,8 @@ export function toccaZona(s, zona) {
   if (s.zona === 'nazionale') return true;
   if (zona.tipo === 'regione') return stessaRegione(s.regione, zona.regione);
   if (s.zona === 'regione') return stessaRegione(s.regione, zona.regione);
-  return stessaProvincia(s.provincia, zona.provincia);
+  // L'aeroporto di una città può stare in un'altra provincia: Malpensa in quella di Varese, Ronchi (Trieste) in quella di Gorizia.
+  return stessaProvincia(s.provincia, zona.provincia) || Boolean(s.aeroporto && !inAltroAeroporto(s, zona));
 }
 
 /** Settori per cui uno sciopero "Generale" o "Plurisettoriale" va mostrato. */

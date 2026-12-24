@@ -15,7 +15,7 @@ import { rispostaDomani, prossimiScioperi } from '../src/js/risposta.mjs';
 import { costruisciElenchi, statoGiorno, STATI_GIORNO } from '../src/js/elenchi.mjs';
 import { mezziDelGiorno } from '../src/js/orari.mjs';
 import { giornata, esitoViaggio } from '../src/js/viaggio.mjs';
-import { inAltroAeroporto } from '../src/js/filtri.mjs';
+import { inAltroAeroporto, toccaZona } from '../src/js/filtri.mjs';
 import { creaAssistente } from '../src/js/assistente.mjs';
 import { baseDiProva } from './aiuto.mjs';
 import { buildDiProva } from './costruisci.mjs';
@@ -79,6 +79,22 @@ test('uno sciopero vale per un aeroporto se il testo ne nomina uno, o due della 
     'PERSONALE SOC. X AEROPORTO DI NAPOLI E ALTRI',
     'PERSONALE SOC. X DI TUTTI GLI AEROPORTI ITALIANI, COMPRESO NAPOLI',
   ]) assert.equal(aeroportoDi(testo, 'aerei'), null, testo);
+});
+
+test('l\'aeroporto di una città può stare in un altro comune o in un\'altra provincia: è comunque il suo', () => {
+  const locale = (categoria, regione, provincia) => sciopero(categoria, { rilevanza: 'Locale', regione, provincia });
+  const dice = (s, zona) => rispostaDomani([s], '2027-01-14', { zona, dove: `a ${zona.nome}` }).testo;
+  // Orio al Serio è un comune: prima la pagina di Bergamo diceva «non c'è sciopero a Bergamo. In provincia: …».
+  const orio = locale('PERSONALE SOC. AGS HANDLING AEROPORTO DI ORIO AL SERIO (BG)', 'Lombardia', 'Bergamo');
+  assert.equal(dice(orio, citta('Bergamo', 'Lombardia')), "Sì. Domani, venerdì 15 gennaio, c'è sciopero a Bergamo: aerei all'aeroporto di Bergamo Orio al Serio.");
+  // Malpensa per il Ministero è in provincia di Varese: si vede a Varese e a Milano, non a Brescia.
+  const malpensa = locale('PERSONALE SOC. AUTOGRILL PRESSO AEROPORTO MILANO MALPENSA TERMINAL 1', 'Lombardia', 'Varese');
+  assert.deepEqual([MILANO, VARESE, citta('Brescia', 'Lombardia')].map((z) => [toccaZona(malpensa, z), /^Sì/.test(dice(malpensa, z))]), [[true, true], [true, true], [false, false]]);
+  const ronchi = locale('PERSONALE SOC. ENAV DEL C.A. DI RONCHI DEI LEGIONARI (GO)', 'Friuli-Venezia Giulia', 'Gorizia');
+  assert.equal(statoGiorno([ronchi].filter((s) => toccaZona(s, citta('Trieste', 'Friuli-Venezia Giulia'))), '2027-01-15', citta('Trieste', 'Friuli-Venezia Giulia')), 'sciopero');
+  // I bus di un altro comune restano «in provincia».
+  const bus = { ...locale('PERSONALE SOC. X DI TREVIGLIO (BG)', 'Lombardia', 'Bergamo') };
+  assert.match(dice({ ...bus, settore: 'bus-metro' }, citta('Bergamo', 'Lombardia')), /^No\. .*In provincia:/);
 });
 
 test('uno sciopero di un aeroporto si vede bene nella pagina della sua città e della sua regione', () => {
@@ -206,6 +222,8 @@ test('build: la pagina dello sciopero parla del suo aeroporto, e quella degli ae
   assert.match(testoDi(napoli), /Aeroporto di Napoli : \d+ scioperi annunciati dal 2014/);
   assert.match(napoli, /<option value="c:napoli"[^>]* selected/, '«Posso partire?» parte dalla città dell\'aeroporto');
   assert.match(testoDi(napoli), /Solo all'aeroporto di Napoli\./);
+  const evento = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(napoli)[1]);
+  assert.deepEqual([evento.location.name, evento.location.address.addressLocality, evento.location.address.addressRegion], ['Aeroporto di Napoli', 'Napoli', 'Campania']);
   const nazionale = leggi('sciopero/2027-01-15-aerei-nazionale-enav');
   assert.doesNotMatch(testoDi(nazionale), /il testo nomina solo/);
   const st = creaStorico({ storicoCsv: readFileSync(new URL('../data/storico.csv', import.meta.url), 'utf8'), revocheCsv: readFileSync(new URL('../data/revoche.csv', import.meta.url), 'utf8'), aziende: JSON.parse(readFileSync(new URL('../data/aziende_storico.json', import.meta.url), 'utf8')).aziende, oggi: '2026-11-10' });
