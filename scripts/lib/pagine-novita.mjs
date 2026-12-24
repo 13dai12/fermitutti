@@ -33,7 +33,8 @@ const quandoSciopero = (s) => (s.inizio === s.fine ? dataMedia(s.inizio) : quand
 function dettagliNovita(n) {
   const { sciopero: s, c } = n;
   const pezzi = [accorcia(c.chi, 70)];
-  if (n.tipo === 'nuovo' || n.tipo === 'orari' || n.tipo === 'ripristinato') pezzi.push(c.orario);
+  if (n.tipo === 'nuovo' || n.tipo === 'orari' || n.tipo === 'ripristinato' || n.tipo === 'corretto') pezzi.push(c.orario);
+  if (n.tipo === 'corretto') pezzi.push('da noi risultava revocato per errore');
   if (n.tipo === 'rinviato') pezzi.push(c.differito_a_data ? `nuova data ${dataMedia(c.differito_a_data)}` : (s.inizio_precedente ? `prima era ${dataMedia(s.inizio_precedente)}` : null));
   // La fonte scritta nello sciopero è quella della revoca di adesso: se poi è tornato in programma non si sa più quale fosse.
   if (n.tipo === 'revocato' && !n.tornato) pezzi.push(s.revoca_esplicita === 'mit' ? 'lo scrive il Ministero' : (s.revoca_esplicita ? 'lo scrive la Commissione di garanzia' : 'non è più nel calendario ufficiale'));
@@ -61,7 +62,7 @@ const quanti = (n, uno, molti) => (n === 1 ? `1 ${uno}` : `${n} ${molti}`);
 /** «In 30 giorni: 41 scioperi nuovi, 9 revocati, 3 rinviati e 2 con gli orari cambiati.» Solo le voci che ci sono. */
 export function riassuntoNovita(novita) {
   const n = (...tipi) => novita.filter((x) => tipi.includes(x.tipo)).length;
-  const voci = [[n('nuovo'), 'sciopero nuovo', 'scioperi nuovi'], [n('revocato', 'tolto'), 'revocato', 'revocati'], [n('rinviato'), 'rinviato', 'rinviati'], [n('ripristinato'), 'tornato in programma', 'tornati in programma'], [n('orari'), 'con gli orari cambiati', 'con gli orari cambiati']]
+  const voci = [[n('nuovo'), 'sciopero nuovo', 'scioperi nuovi'], [n('revocato', 'tolto'), 'revocato', 'revocati'], [n('rinviato'), 'rinviato', 'rinviati'], [n('ripristinato'), 'tornato in programma', 'tornati in programma'], [n('corretto'), 'nostra correzione', 'nostre correzioni'], [n('orari'), 'con gli orari cambiati', 'con gli orari cambiati']]
     .filter(([k]) => k).map(([k, uno, molti]) => quanti(k, uno, molti));
   if (!voci.length) return '';
   return voci.length === 1 ? voci[0] : `${voci.slice(0, -1).join(', ')} e ${voci[voci.length - 1]}`;
@@ -70,7 +71,7 @@ export function riassuntoNovita(novita) {
 export function paginaNovita(ctx) {
   const novita = novitaDelContesto(ctx);
   const ancora = (n) => n.c.a >= ctx.oggi;
-  const usciti = novita.filter((n) => ['revocato', 'tolto', 'rinviato', 'ripristinato'].includes(n.tipo));
+  const usciti = novita.filter((n) => ['revocato', 'tolto', 'rinviato', 'ripristinato', 'corretto'].includes(n.tipo));
   const tuttiNuovi = novita.filter((n) => n.tipo === 'nuovo'), nuovi = tuttiNuovi.filter(ancora);
   const orari = novita.filter((n) => n.tipo === 'orari' && ancora(n));
   const riassunto = riassuntoNovita([...usciti, ...tuttiNuovi, ...orari]);

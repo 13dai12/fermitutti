@@ -15,6 +15,7 @@ export const TIPI_NOVITA = {
   tolto: { testo: 'Tolto dal calendario', classe: 'rimosso' },
   rinviato: { testo: 'Rinviato', classe: 'differito' },
   ripristinato: { testo: 'Di nuovo in programma', classe: 'confermato' },
+  corretto: { testo: 'Non è revocato', classe: 'confermato' },
   nuovo: { testo: 'Nuovo', classe: 'confermato' },
   orari: { testo: 'Orari cambiati', classe: 'differito' },
 };
@@ -31,15 +32,36 @@ function tipoDaStoria(voce) {
 }
 
 /**
+ * Le revoche che non c'erano. Uno sciopero sparito dal calendario del Ministero lo diamo per revocato; se poi la Commissione di
+ * garanzia scrive che è ancora in programma, non è «tornato»: era un nostro errore. Successo dal 23 novembre al 24 dicembre 2026
+ * con gli scioperi del 2 e 3 febbraio 2027, che il Ministero aveva riunito in uno solo. Vale solo per una revoca dedotta: quella scritta da una fonte
+ * ufficiale c'è stata davvero. Restituisce le voci della storia da non raccontare e quelle che le correggono. Se la revoca
+ * sbagliata è durata meno di un giorno non si racconta niente, come per quelle vere (nettoDelGiorno).
+ */
+function revocheSmentite(storia) {
+  const maiAvvenute = new Set(), correzioni = new Set();
+  let uscita = null;
+  for (const voce of storia) {
+    if (voce.tipo === 'revocato' || voce.tipo === 'rimosso') uscita = voce;
+    else if (voce.tipo === 'ripristinato') {
+      if (uscita && /^Non è più presente nel calendario ufficiale/.test(uscita.testo) && /non è revocato/.test(voce.testo)) { maiAvvenute.add(uscita); (giornoDi(uscita.quando) === giornoDi(voce.quando) ? maiAvvenute : correzioni).add(voce); }
+      uscita = null;
+    }
+  }
+  return { maiAvvenute, correzioni };
+}
+
+/**
  * Di un giorno conta com'è finita: uno sciopero segnato come revocato alle 14 e di nuovo in programma alle 15 non è una
  * novità, uno comparso e subito revocato è solo revocato. Un rinvio conta sempre, anche quando arriva insieme al ritorno in
- * calendario: la data è cambiata. eventi: quelli di uno sciopero in un giorno, in ordine di tempo.
+ * calendario: la data è cambiata. E conta la revoca arrivata lo stesso giorno di una nostra correzione: quella di prima non c'era
+ * mai stata, questa sì. eventi: quelli di uno sciopero in un giorno, in ordine di tempo.
  */
 function nettoDelGiorno(eventi) {
-  const stati = eventi.filter((x) => ESCE.has(x.tipo) || x.tipo === 'ripristinato');
+  const stati = eventi.filter((x) => ESCE.has(x.tipo) || x.tipo === 'ripristinato' || x.tipo === 'corretto');
   const nuovo = eventi.find((x) => x.tipo === 'nuovo');
   const primo = stati[0], ultimo = stati[stati.length - 1];
-  if (ultimo?.tipo === 'rinviato' || (stati.length && ESCE.has(ultimo.tipo) && (nuovo || ESCE.has(primo.tipo)))) return ultimo;
+  if (ultimo?.tipo === 'rinviato' || (stati.length && ESCE.has(ultimo.tipo) && (nuovo || ESCE.has(primo.tipo) || primo.tipo === 'corretto'))) return ultimo;
   if (nuovo) return nuovo;
   if (stati.length && !ESCE.has(ultimo.tipo) && !ESCE.has(primo.tipo)) return ultimo;
   return eventi.filter((x) => x.tipo === 'orari').pop() ?? null;
@@ -60,8 +82,10 @@ export function novitaDi(archivio, oggi, giorni = GIORNI_NOVITA) {
   for (const s of archivio.scioperi) {
     const eventi = [];
     if (s.visto_prima && giornoDi(s.visto_prima) !== nascita && !s.differito_da) eventi.push({ giorno: giornoDi(s.visto_prima), quando: s.visto_prima, tipo: 'nuovo' });
+    const { maiAvvenute, correzioni } = revocheSmentite(s.storia || []);
     for (const voce of s.storia || []) {
-      const tipo = tipoDaStoria(voce);
+      if (maiAvvenute.has(voce)) continue;
+      const tipo = correzioni.has(voce) ? 'corretto' : tipoDaStoria(voce);
       if (tipo) eventi.push({ giorno: giornoDi(voce.quando), quando: voce.quando, tipo });
     }
     const ritorni = eventi.filter((x) => x.tipo === 'ripristinato').map((x) => x.quando);

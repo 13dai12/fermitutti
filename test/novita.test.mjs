@@ -47,6 +47,32 @@ test('di ogni giorno conta com\'è finita', () => {
   assert.deepEqual(breve(di(s('a', NASCITA, [voce('2026-11-05T10:00:00.000Z', 'revocato'), tornato, voce('2026-11-10T12:00:00.000Z', 'revocato')]))), ['2026-11-05 revocato a'], 'tornato e di nuovo revocato lo stesso giorno: niente di nuovo');
 });
 
+test('una revoca dedotta da noi e poi smentita non è un ritorno in programma: è la correzione di un errore', () => {
+  const sparito = voce('2026-11-05T10:00:00.000Z', 'revocato', 'Non è più presente nel calendario ufficiale del Ministero.');
+  const smentito = voce('2026-11-09T10:00:00.000Z', 'ripristinato', 'Per la Commissione di garanzia è ancora in programma: non è revocato.');
+  assert.deepEqual(breve(di(s('a', NASCITA, [sparito, smentito]))), ['2026-11-09 corretto a'], 'la revoca mai avvenuta non si racconta');
+  // Revocato davvero dopo la correzione: si dice, e la correzione resta.
+  assert.deepEqual(breve(di(s('a', NASCITA, [sparito, smentito, voce('2026-11-12T10:00:00.000Z', 'revocato')]))), ['2026-11-12 revocato a', '2026-11-09 corretto a']);
+  assert.deepEqual(breve(di(s('a', NASCITA, [sparito, smentito, voce('2026-11-09T14:00:00.000Z', 'revocato')]))), ['2026-11-09 revocato a'], 'revocato davvero lo stesso giorno della correzione');
+  // Durata meno di un giorno: niente, come per una revoca vera. Se poi quel giorno lo revocano davvero, si dice.
+  const subito = { ...sparito, quando: '2026-11-09T08:00:00.000Z' };
+  assert.deepEqual(di(s('a', NASCITA, [subito, smentito])), []);
+  assert.deepEqual(breve(di(s('a', NASCITA, [subito, smentito, voce('2026-11-09T14:00:00.000Z', 'revocato')]))), ['2026-11-09 revocato a']);
+  // Quella scritta da una fonte ufficiale c'è stata: allora è tornato in programma. E così chi ricompare nel calendario.
+  const scritta = voce('2026-11-05T10:00:00.000Z', 'revocato', 'La Commissione di garanzia lo segna come revocato.');
+  assert.deepEqual(breve(di(s('a', NASCITA, [scritta, smentito]))), ['2026-11-09 ripristinato a', '2026-11-05 revocato a']);
+  assert.deepEqual(breve(di(s('a', NASCITA, [sparito, voce('2026-11-09T10:00:00.000Z', 'ripristinato', 'È ricomparso nel calendario ufficiale.')]))), ['2026-11-09 ripristinato a', '2026-11-05 revocato a']);
+  // Nella pagina e nel feed.
+  const a = archivioDiProva();
+  Object.assign(a.scioperi.find((y) => y.id === '8598'), { stato: 'confermato', storia: [sparito, smentito] });
+  const ctx = creaContesto({ archivio: a, stato: {}, oggi: '2026-11-12', sito, aff: {}, versione: 'x', storico: null });
+  const pagina = testoDi(paginaNovita(ctx));
+  assert.match(pagina, /1 nostra correzione/);
+  assert.match(pagina, /ATVO[^.]*da noi risultava revocato per errore Non è revocato/);
+  assert.doesNotMatch(pagina, /Di nuovo in programma|tornat[oi] in programma/);
+  assert.match(feedNovita(ctx), /<title>Non è revocato: /);
+});
+
 test('revocato e poi tornato: la riga lo dice, anche quando lo sciopero è già passato', () => {
   const storia = [voce('2026-11-05T10:00:00.000Z', 'revocato'), voce('2026-11-07T10:00:00.000Z', 'ripristinato')];
   const tornati = (l) => l.map((n) => [n.tipo, n.tornato]);
