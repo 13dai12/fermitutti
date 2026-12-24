@@ -164,11 +164,22 @@ export function inAltroAeroporto(s, zona) {
   return !s.aeroporto.province.some((p) => stessaProvincia(p, zona.provincia));
 }
 
-/** Tra questi c'è uno sciopero degli aerei di tutta Italia? */
-export const tuttiGliAerei = (lista) => lista.some((s) => s.settore === 'aerei' && s.zona === 'nazionale' && !s.aeroporto);
+/** Da quando a quando dura una finestra. Se il testo ufficiale non dice le ore, i suoi giorni per intero. */
+const estremi = (f) => (f.tipo === 'orario' ? [f.dal, f.al] : [`${f.dal}T00:00`, `${aggiungiGiorni(f.al, 1)}T00:00`]);
 
-/** Accanto a uno sciopero degli aerei di tutta Italia, quello di un aeroporto solo non si nomina: c'è già dentro. */
-export const senzaCompresi = (lista) => (tuttiGliAerei(lista) ? lista.filter((s) => !s.aeroporto) : lista);
+/**
+ * Gli scioperi da nominare: via quelli di un aeroporto che stanno già dentro uno sciopero di tutti gli aerei d'Italia. Ci stanno
+ * dentro solo se quello è davvero di tutti (s.tutti_gli_aerei: non di una compagnia sola o di un centro di controllo) e dura
+ * almeno le stesse ore. Se no si nominano tutti e due: quattro ore in tutta Italia non dicono che a Napoli dura tutto il giorno.
+ */
+export function daNominare(lista, altri = lista) {
+  const grandi = altri.filter((s) => s.tutti_gli_aerei && attivo(s) && ['orario', 'giornata'].includes(s.finestre?.aerei?.tipo)).map((s) => estremi(s.finestre.aerei));
+  return lista.filter((s) => {
+    if (!s.aeroporto || !s.finestre?.aerei) return true;
+    const [da, a] = estremi(s.finestre.aerei);
+    return !grandi.some(([x, y]) => x <= da && a <= y);
+  });
+}
 
 /** Dove, per uno o più scioperi di aeroporti: «all'aeroporto di Napoli», «agli aeroporti di Napoli, Bari e Milano Linate». */
 export function aeroportiInParole(lista) {

@@ -142,4 +142,10 @@ test('fasce garantite: vale il giorno in cui si ferma quel mezzo, non il primo d
   const lunedi = treni('2024-05-05', '2024-05-06', '24 ORE: DALLE 21.00 DEL 5/5 ALLE 20.59 DEL 6/5');
   assert.match(fasceInBreve(lunedi), /treni regionali 6-9 e 18-21/);
   assert.equal(giornoDelMezzo(treni('2026-12-16', '2026-12-17', '23 ORE: DALLE 3.00 DEL 16/12 ALLE 2.00 DEL 17/12'), 'treni'), '2026-12-16');
+  // Il giorno con più ore: sei di sabato e due di domenica fanno uno sciopero del sabato.
+  assert.equal(giornoDelMezzo(treni('2024-05-04', '2024-05-05', '8 ORE: DALLE 18.00 DEL 4/5 ALLE 2.00 DEL 5/5'), 'treni'), '2024-05-04');
+  assert.equal(giornoDelMezzo(treni('2024-05-04', '2024-05-05', '24 ORE: DALLE 15.00 DEL 4/5 ALLE 15.00 DEL 5/5'), 'treni'), '2024-05-05');
+  assert.equal(giornoDelMezzo(treni('2024-05-04', '2024-05-05', '12 ORE: DALLE 18.00 DEL 4/5 ALLE 6.00 DEL 5/5'), 'treni'), '2024-05-04', 'a pari ore il primo');
+  assert.equal(giornoDelMezzo(treni('2024-05-03', '2024-05-05', '72 ORE: DALLE 00.01 DEL 3/5 ALLE 24.00 DEL 5/5'), 'treni'), '2024-05-03', 'un minuto in meno non conta');
+  assert.equal(giornoDelMezzo(treni('2024-05-02', '2024-05-04', '48 ORE: DALLE 21.00 DEL 2/5 ALLE 21.00 DEL 4/5'), 'treni'), '2024-05-03');
 });

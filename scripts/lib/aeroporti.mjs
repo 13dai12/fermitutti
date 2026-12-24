@@ -15,7 +15,7 @@ export const AEROPORTI = [
   { nome: 'Brescia Montichiari', province: ['Brescia'], regione: 'Lombardia', sempre: /\bMONTICHIARI\b/ },
   { nome: 'Roma Fiumicino', province: ['Roma'], regione: 'Lazio', sempre: /\bFIUMICINO\b/ },
   { nome: 'Roma Ciampino', province: ['Roma'], regione: 'Lazio', sempre: /\bCIAMPINO\b/ },
-  { nome: 'Venezia', province: ['Venezia'], regione: 'Veneto', sempre: /\b(?:MARCO POLO|TESSERA)\b/, dopo: /\bVENEZIA\b/ },
+  { nome: 'Venezia', province: ['Venezia'], regione: 'Veneto', sempre: /\b(?:MARCO POLO|TESSERA)\b/, dopo: /\bVENEZIA\b(?![- ]GIULIA)/ },
   { nome: 'Treviso', province: ['Treviso'], regione: 'Veneto', dopo: /\bTREVISO\b/ },
   { nome: 'Verona', province: ['Verona'], regione: 'Veneto', sempre: /\b(?:CATULLO|VILLAFRANCA)\b/, dopo: /\bVERONA\b/ },
   { nome: 'Trieste', province: ['Trieste', 'Gorizia'], regione: 'Friuli-Venezia Giulia', sempre: /\bRONCHI DEI LEGIONARI\b/, dopo: /\bTRIESTE\b/ },
@@ -70,6 +70,22 @@ export function aeroportiNominati(categoria, settore) {
   const m = CONTESTO.exec(t);
   const coda = m ? t.slice(m.index + m[0].length) : '';
   return AEROPORTI.filter((a) => (a.sempre && a.sempre.test(t)) || (a.dopo && a.dopo.test(coda)));
+}
+
+/** Tutto il settore («LAVORATORI COMPARTO AEREO, AEROPORTUALE E INDOTTO», «PERSONALE AZIENDE TRASPORTO AEREO»), non una parte. */
+const TUTTO_IL_SETTORE = /\b(?:COMPARTO|TRASPORTO) AEREO\b/;
+const UNA_PARTE = /\bSOCC?\b|\bHANDL|\bREGION[EI]\b|\bGRUPPO\b|\bCOMPAGNI[AE]\b/;
+/** ENAV intera guida gli aerei in tutti gli aeroporti; con un centro o una funzione accanto è solo una parte. */
+const TUTTA_ENAV = /^PERSONALE (?:NON DIRIGENTE )?SOC\.? ?ENAV$/;
+
+/**
+ * Uno sciopero aereo di tutta Italia ferma davvero tutti gli aerei? Il Ministero scrive «Italia» anche per una compagnia sola
+ * («PILOTI SOC. EASYJET»), per i servizi a terra o per un centro di controllo («ENAV ACC PADOVA»). Vale solo quello che il testo
+ * dice chiaramente: nel dubbio, no.
+ */
+export function fermaTuttiGliAerei(categoria) {
+  const t = String(categoria ?? '').toUpperCase().replace(/\s+/g, ' ').trim();
+  return TUTTA_ENAV.test(t) || (TUTTO_IL_SETTORE.test(t) && !UNA_PARTE.test(t));
 }
 
 /** «Napoli», «Milano Linate e Malpensa», «Bari e Brindisi». */

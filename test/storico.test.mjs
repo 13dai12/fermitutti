@@ -126,6 +126,8 @@ test('anni, giorni, mesi, durata e anticipo', () => {
   assert.deepEqual(perDurata(st.conEsito).map((d) => d.fatti), [2, 0, 0, 2], '«VARIE» non dice le ore e non conta');
   assert.equal(anticipoAnnuncio(st.righe), 20);
   assert.equal(giorniConSciopero(st.righe, 2025), 1, 'due scioperi lo stesso giorno sono un giorno solo');
+  const lunghi = [riga('2025-07-04', 'fatto', { fine: '2025-07-05' }), riga('2025-12-31', 'fatto', { fine: '2026-01-01' }), riga('2025-09-01', 'ritirato', { fine: '2025-09-09' })];
+  assert.deepEqual([2025, 2026].map((anno) => giorniConSciopero(crea(lunghi).righe, anno)), [3, 1], 'si contano tutti i giorni, ognuno nel suo anno');
   assert.equal(oreDi('4 ORE: DALLE 08.30 ALLE 12.30'), 4);
   assert.equal(oreDi('99 ORE'), null);
   assert.deepEqual(['1 ORA: DALLE 14.00 ALLE 15.00', 'ULTIME 4 ORE DEL TURNO', 'PRIMA 1 ORA', '4  ORE', '48 ORE: DALLE 00.00 DEL 9/1 ALLE 24.00 DEL 10/1', '360 ORE', 'ORE 4'].map(oreDi), [1, 4, 1, 4, 48, null, null]);

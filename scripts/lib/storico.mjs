@@ -10,7 +10,7 @@
 import { infoSettore, zonaDi } from './normalizza.mjs';
 import { settoreDaCgsse } from './cgsse.mjs';
 import { cittaDaProvincia, regioneDaNome } from './luoghi.mjs';
-import { isoValida, differenzaGiorni, giornoSettimana } from './date.mjs';
+import { isoValida, aggiungiGiorni, differenzaGiorni, giornoSettimana } from './date.mjs';
 import { aeroportiNominati } from './aeroporti.mjs';
 
 export const COLONNE_STORICO = ['inizio', 'fine', 'esito', 'settore', 'rilevanza', 'regione', 'provincia', 'sindacati', 'categoria', 'modalita', 'proclamazione'];
@@ -243,9 +243,14 @@ export function anticipoAnnuncio(righe) {
   return mediana(righe.filter((r) => r.proclamazione).map((r) => differenzaGiorni(r.proclamazione, r.inizio)).filter((g) => g >= 0 && g < 200));
 }
 
-/** I giorni di un anno con almeno uno sciopero fatto, da qualche parte in Italia. */
+/** I giorni di un anno con almeno uno sciopero fatto in corso, da qualche parte in Italia: uno dalle 21 alle 21 ne prende due. */
 export function giorniConSciopero(righe, anno) {
-  return new Set(righe.filter((r) => r.anno === anno && r.esito === 'fatto').map((r) => r.inizio)).size;
+  const giorni = new Set();
+  for (const r of righe) {
+    if (r.esito !== 'fatto') continue;
+    for (let g = r.inizio; g <= r.fine; g = aggiungiGiorni(g, 1)) if (g.startsWith(`${anno}-`)) giorni.add(g);
+  }
+  return giorni.size;
 }
 
 /**

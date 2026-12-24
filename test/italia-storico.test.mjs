@@ -60,8 +60,8 @@ export async function build({ dataDir }) { if (readFileSync(dataDir + '/storico.
     symlinkSync(codiceFinto, join(base, 'codice'));
     git('clone', '--quiet', nudo, join(base, 'repo'));
     return {
-      avvia: async (scenario = 'ok', adesso = `${OGGI}T10:00:00Z`) => {
-        const r = await esegui('sh', [SCRIPT], { encoding: 'utf8', env: { ...process.env, FERMITUTTI_BASE: base, FONTE_URL: `${fonte.url}/scioperi?scenario=${scenario}`, TENTATIVI: '1', ATTESA_MS: '1', TIMEOUT_MS: '2000', ADESSO: adesso } });
+      avvia: async (scenario = 'ok', adesso = `${OGGI}T10:00:00Z`, altro = {}) => {
+        const r = await esegui('sh', [SCRIPT], { encoding: 'utf8', env: { ...process.env, ...altro, FERMITUTTI_BASE: base, FONTE_URL: `${fonte.url}/scioperi?scenario=${scenario}`, TENTATIVI: '1', ATTESA_MS: '1', TIMEOUT_MS: '2000', ADESSO: adesso } });
         return r.stdout + r.stderr;
       },
       cambiati: () => git('-C', nudo, 'show', '--format=', '--name-only', 'main').split('\n').sort(),
@@ -108,5 +108,24 @@ export async function build({ dataDir }) { if (readFileSync(dataDir + '/storico.
   const guasta = await d.avvia('errore500');
   assert.match(guasta, /Pubblicato: fonte guasta/);
   assert.doesNotMatch(guasta, /Storico/);
+
+  // 6. Il giro dura già da troppo: gli scioperi in calendario partono, lo storico aspetta.
+  fonte.passati.righe = [...recenti, nuova].map(comeIlMinistero);
+  const f = prepara('2026-11-01T10:00:00Z');
+  const lungo = await f.avvia('ok', undefined, { FERMITUTTI_LIMITE_STORICO: '0' });
+  assert.match(lungo, /giro è già lungo/);
+  assert.doesNotMatch(lungo, /Storico, /);
+  assert.match(lungo, /Pubblicato/);
+  assert.deepEqual(f.cambiati(), ['data/scioperi.json', 'data/stato.json']);
   fonte.passati.righe = [];
+});
+
+test('i tempi di un giro stanno in quello del timer, con sei minuti per costruire e inviare', () => {
+  const leggi = (p) => readFileSync(join(RADICE, 'scripts', p), 'utf8');
+  const timer = 60 * Number(/^TimeoutStartSec=(\d+)min$/m.exec(leggi('installa-aggiornamento-italia.sh'))[1]);
+  const inizio = Number(/FERMITUTTI_LIMITE_STORICO:-(\d+)/.exec(leggi('aggiorna-italia.sh'))[1]);
+  const storico = Number(/SCADENZA_MS = ([\d_]+)/.exec(leggi('aggiorna-storico.mjs'))[1].replaceAll('_', '')) / 1000;
+  const fonti = /TEMPI_MS = \{ storico: ([\d_]+), revoche: ([\d_]+) \}/.exec(leggi('aggiorna-storico.mjs')).slice(1).reduce((s, x) => s + Number(x.replaceAll('_', '')) / 1000, 0);
+  assert.deepEqual([timer, inizio, storico], [900, 360, 180]);
+  assert.ok(fonti < storico && timer - inizio - storico >= 360);
 });

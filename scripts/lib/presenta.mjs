@@ -5,7 +5,7 @@ import { infoSettore } from './normalizza.mjs';
 import { cittaDaProvincia } from './luoghi.mjs';
 import { fasceInBreve } from './fasce.mjs';
 import { finestreSciopero } from './finestre.mjs';
-import { aeroportoDi, alAeroporto, nomeAeroporto } from './aeroporti.mjs';
+import { aeroportoDi, alAeroporto, fermaTuttiGliAerei, nomeAeroporto } from './aeroporti.mjs';
 import { chiaveLuogo } from '../../src/js/filtri.mjs';
 import { aCitta } from '../../src/js/risposta.mjs';
 
@@ -146,7 +146,7 @@ export function doveTesto(s) {
 
 export function luogoTesto(s) {
   const aeroporto = aeroportoDello(s);
-  if (aeroporto) return `${nomeAeroporto(aeroporto).replace(/^a/, 'A')}${s.zona_tipo === 'nazionale' ? '' : ` (${s.regione})`}`;
+  if (aeroporto) return `${nomeAeroporto(aeroporto).replace(/^a/, 'A')}${s.zona_tipo === 'nazionale' ? '' : ` (${aeroporto.regione})`}`;
   if (s.zona_tipo === 'nazionale') return 'Tutta Italia';
   if (s.zona_tipo === 'regione') return s.zona_nome;
   const comune = comuneDi(s);
@@ -369,5 +369,7 @@ export function compatto(s, perSlug) {
     ...(trattaDi(s) ? { tratta: true } : {}),
     // Lo sciopero di un aeroporto solo vale lì, anche se il Ministero lo segna di tutta Italia (inAltroAeroporto in filtri.mjs).
     ...(aeroporto ? { aeroporto: { nomi: aeroporto.nomi, province: aeroporto.province, regione: aeroporto.regione } } : {}),
+    // Quello di tutti gli aerei d'Italia comprende già quello di un aeroporto nelle stesse ore (daNominare in filtri.mjs).
+    ...(s.settore_slug === 'aerei' && s.zona_tipo === 'nazionale' && !aeroporto && !s.esclude_trasporti && fermaTuttiGliAerei(s.categoria) ? { tutti_gli_aerei: true } : {}),
   };
 }

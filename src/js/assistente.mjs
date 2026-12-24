@@ -2,7 +2,7 @@
 // Funziona nel browser e in Node (per i test). Non tocca il DOM: restituisce un oggetto risposta
 // che l'interfaccia mostra SEMPRE come testo (mai come HTML).
 import { aggiungiGiorni, giornoSettimana, lunediDi, fineMese, componi, dataMedia, dataBreve, NOMI_MESI, differenzaGiorni } from './date.mjs';
-import { chiaveLuogo, toccaZona, toccaSettore, toccaPeriodo, ordinaScioperi, perPasseggeri, attivo, attivoTra, neiGiorniDi, inAltroAeroporto, tuttiGliAerei, aeroportiInParole } from './filtri.mjs';
+import { chiaveLuogo, toccaZona, toccaSettore, toccaPeriodo, ordinaScioperi, perPasseggeri, attivo, attivoTra, neiGiorniDi, inAltroAeroporto, daNominare, aeroportiInParole } from './filtri.mjs';
 import { statoMostrato, STATI, insieme, urlDelGiorno } from './schede.mjs';
 import { aCitta } from './risposta.mjs';
 
@@ -352,7 +352,8 @@ export function creaAssistente({ scioperi, base }) {
       testo = `${periodoFrase} ${dove}${settoreTesto} non risultano scioperi${altri.length ? ' che fermano chi viaggia' : ''} nel calendario ufficiale.`;
     }
     const aggiunte = [];
-    if (altriAeroporti.length && !tuttiGliAerei(perViaggiatori)) aggiunte.push(`Se voli: c'è sciopero ${aeroportiInParole(altriAeroporti)}.`);
+    const seVoli = daNominare(altriAeroporti, perViaggiatori);
+    if (seVoli.length) aggiunte.push(`Se voli: c'è sciopero ${aeroportiInParole(seVoli)}.`);
     if (annullati.length) aggiunte.push(annullati.length === 1 ? 'Attenzione: uno sciopero di quel periodo è stato revocato o rinviato (vedi sotto).' : `Attenzione: ${annullati.length} scioperi di quel periodo sono stati revocati o rinviati (vedi sotto).`);
     if (altri.length && !perViaggiatori.length) aggiunte.push('Ci sono però scioperi che di norma non toccano i passeggeri (per esempio del trasporto merci).');
     if (!perViaggiatori.length && periodo.tipo !== 'tutti') {

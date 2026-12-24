@@ -19,6 +19,12 @@ CODICE="$BASE/codice"
 REPO="$BASE/repo"
 # Secondi di attesa tra un tentativo e l'altro di raggiungere GitHub (60, poi 120). Le prove li mettono a zero.
 ATTESA_RETE="${FERMITUTTI_ATTESA_RETE:-60}"
+# Il timer ferma il giro dopo 15 minuti (TimeoutStartSec in installa-aggiornamento-italia.sh). Di solito basta un minuto, ma se
+# GitHub, il Ministero e la Commissione rispondono tutti a fatica se ne vanno diversi minuti tra un tentativo e l'altro. Lo
+# storico, che è un di più, può prenderne altri 3 (SCADENZA_MS in aggiorna-storico.mjs): comincia solo se il giro dura da meno
+# di 6. Così, 6 più 3, ne restano sempre 6 per le due prove di costruzione (pochi secondi l'una) e per l'invio.
+LIMITE_STORICO="${FERMITUTTI_LIMITE_STORICO:-360}"
+INIZIO=$(date +%s)
 ESITO=$(mktemp)
 ERRORI_GIT=$(mktemp)
 PROVA=""
@@ -87,6 +93,10 @@ motivo=$(sed -n 's/^motivo=//p' "$ESITO" | tail -n 1)
 aggiorna_storico() {
   if [ "$codice" -ne 0 ] || [ ! -e data/storico.csv ] || [ ! -e data/revoche.csv ] || [ ! -e "$CODICE/scripts/aggiorna-storico.mjs" ]; then return 0; fi
   if [ "$(git log -1 --format=%cs -- data/storico.csv data/revoche.csv)" = "$(date +%F)" ]; then return 0; fi
+  if [ $(($(date +%s) - INIZIO)) -ge "$LIMITE_STORICO" ]; then
+    echo "Storico: questo giro è già lungo, lo aggiorno la prossima volta." >&2
+    return 0
+  fi
   if ! DATA_DIR="$REPO/data" node "$CODICE/scripts/aggiorna-storico.mjs"; then
     git checkout --quiet HEAD -- data/storico.csv data/revoche.csv
   fi

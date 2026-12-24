@@ -14,7 +14,7 @@ import { htmlDirittiVolo, htmlAlternative, htmlPubblicita, LINK_UE_DIRITTI_AEREI
 import { giornateDi, prossimiGiorni, htmlOraPerOra, htmlControlloViaggio } from './giornate.mjs';
 import { LINK_LEGGE_146, CALENDARIO_MIT, oraTesto } from '../../src/js/viaggio.mjs';
 import { orariMezzi, orariPerMezzo } from '../../src/js/orari.mjs';
-import { giorniSeparati } from '../../src/js/filtri.mjs';
+import { giorniSeparati, inAltroAeroporto } from '../../src/js/filtri.mjs';
 import { nomeMese, slugMese, scioperiDelMese, riassuntoMese, descrizioneMese, franchigieDelMese, giornoNelMese, mesiDelSito } from './mesi.mjs';
 import { htmlRimborsi } from './rimborsi.mjs';
 import { htmlSiFara, htmlStoricoCitta, htmlStoricoRegione, htmlStoricoSettore, htmlStoricoHome } from './storico-sezioni.mjs';
@@ -477,8 +477,11 @@ export function paginaSciopero(ctx, s) {
   const settore = infoSettore(s.settore);
   const titolo = titoloPagina(s);
   const orario = orarioTesto(s);
-  const zona = s.zona_tipo === 'provincia' ? cittaDaProvincia(s.provincia) : null;
-  const regione = s.zona_tipo !== 'nazionale' ? regioneDaNome(s.regione) : null;
+  // «GH VENEZIA AEROPORTO DI VENEZIA TESSERA», provincia di Verona per il Ministero: la pagina segue l'aeroporto del titolo.
+  const aeroporto = aeroportoDello(s);
+  const fuoriZona = aeroporto && s.zona_tipo !== 'nazionale' && inAltroAeroporto(c, { tipo: s.zona_tipo === 'provincia' ? 'citta' : 'regione', provincia: s.provincia, regione: s.regione });
+  const zona = fuoriZona ? cittaDaProvincia(aeroporto.citta) : (s.zona_tipo === 'provincia' ? cittaDaProvincia(s.provincia) : null);
+  const regione = s.zona_tipo !== 'nazionale' ? regioneDaNome(fuoriZona ? aeroporto.regione : s.regione) : null;
   const wa = `https://wa.me/?text=${encodeURIComponent(testoCondivisione(ctx, s))}`;
   const nuovo = s.differito_a ? ctx.perSlug.get(s.differito_a) : null;
   const vecchio = s.differito_da ? ctx.perSlug.get(s.differito_da) : null;
@@ -513,8 +516,8 @@ export function paginaSciopero(ctx, s) {
   const giorniSciopero = [];
   for (let g = c.da; g <= c.a && giorniSciopero.length < 3; g = aggiungiGiorni(g, 1)) giorniSciopero.push(g);
   // Quello di un aeroporto solo vale per la sua città, anche se il Ministero lo segna di tutta Italia.
-  const posto = zona || cittaDaProvincia(aeroportoDello(s)?.citta);
-  const regioneSciopero = regione || (c.aeroporto ? regioneDaNome(c.aeroporto.regione) : null);
+  const posto = zona || cittaDaProvincia(aeroporto?.citta);
+  const regioneSciopero = regione || (aeroporto ? regioneDaNome(aeroporto.regione) : null);
   const luogoSciopero = posto ? { tipo: 'citta', provincia: posto.provincia, regione: posto.regione, nome: posto.nome } : (regioneSciopero ? { tipo: 'regione', regione: regioneSciopero.nome, nome: regioneSciopero.nome } : null);
   const mezziSciopero = [...new Set(Object.keys(c.finestre || {}).flatMap((x) => ({ treni: ['treno', 'treno-lunga'], 'bus-metro': zona ? ['bus-metro'] : [], aerei: ['aereo'], traghetti: ['nave'], taxi: ['taxi'] })[x] || []))];
   const busAltrove = !zona && (c.finestre || {})['bus-metro'] ? (regione ? cittaDellaRegione(regione) : CITTA_PRINCIPALI.map((x) => ctx.CITTA.find((y) => y.slug === x)).filter(Boolean)).map((x) => ({ nome: x.nome, url: `/citta/${x.slug}/` })) : null;

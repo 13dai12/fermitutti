@@ -216,12 +216,20 @@ function interaGiornata(f, regolaComune) {
 
 /**
  * Il giorno in cui si ferma un mezzo: da lì dipende se valgono le fasce garantite dei giorni feriali o quelle dei festivi. Può
- * non essere il primo dello sciopero («1/2 FERROVIARIO … - 2/2 TPL …»), e uno sciopero «dalle 21 di sabato alle 21 di domenica»
- * è uno sciopero della domenica. Senza orari propri del mezzo vale il giorno ufficiale.
+ * non essere il primo dello sciopero («1/2 FERROVIARIO … - 2/2 TPL …»). Tra due giorni vale quello con più ore: «dalle 21 di
+ * sabato alle 21 di domenica» è uno sciopero della domenica, «dalle 18 di sabato alle 2 di domenica» del sabato. A pari ore (un
+ * minuto non conta: «dalle 00.01») il primo. Senza orari propri del mezzo vale il giorno ufficiale.
  */
 export function giornoDelMezzo(s, settore) {
   const f = finestreSciopero(s)[settore];
   if (!f) return s.inizio;
   const [dal, al] = giorniFinestra(f);
-  return f.tipo === 'orario' && al > dal && f.dal.slice(11) >= '18:00' ? aggiungiGiorni(dal, 1) : dal;
+  if (f.tipo !== 'orario') return dal;
+  const oraDi = (istante) => Number(istante.slice(11, 13)) + Number(istante.slice(14, 16)) / 60;
+  let scelto = dal, piuOre = 0;
+  for (let g = dal; g <= al; g = aggiungiGiorni(g, 1)) {
+    const ore = (g === f.al.slice(0, 10) ? oraDi(f.al) : 24) - (g === dal ? oraDi(f.dal) : 0);
+    if (ore >= piuOre + 1) { scelto = g; piuOre = ore; }
+  }
+  return scelto;
 }

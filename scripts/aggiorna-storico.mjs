@@ -20,7 +20,7 @@ import { oggiRoma } from './lib/date.mjs';
 const LIMITE_PAGINA = 3_000_000;
 /** Quanto può durare la lettura di ogni fonte: gli scioperi in calendario aspettano questo script per essere pubblicati. */
 const TEMPI_MS = { storico: 60_000, revoche: 100_000 };
-/** Se nonostante questo qualcosa resta appeso, si chiude tutto. */
+/** Se nonostante questo qualcosa resta appeso, si chiude tutto. È il tempo contato da LIMITE_STORICO in aggiorna-italia.sh. */
 const SCADENZA_MS = 180_000;
 
 function scriviIntero(percorso, testo) {
