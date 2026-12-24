@@ -1,16 +1,15 @@
 // Build completa in una cartella temporanea con i dati di prova (usata da più file di test). Senza le immagini di anteprima,
 // che sono quasi tutto il tempo della build: le chiede solo build.test.mjs, che le controlla.
-import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from '../scripts/build.mjs';
-import { archivioDiProva } from './aiuto.mjs';
+import { archivioDiProva, cartellaDiProva } from './aiuto.mjs';
 
 let promessa = null;
 export function buildDiProva({ immagini = false } = {}) {
   if (promessa) return promessa;
   promessa = (async () => {
-    const radice = mkdtempSync(join(tmpdir(), 'fermitutti-build-'));
+    const radice = cartellaDiProva('build');
     const dati = join(radice, 'dati');
     mkdirSync(dati);
     writeFileSync(join(dati, 'scioperi.json'), JSON.stringify(archivioDiProva()));

@@ -3,12 +3,11 @@
 // faccia segnalare tutto il sito e che un cambio vero faccia segnalare le pagine giuste e solo quelle.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { improntaCommit, pagineCambiate, tipoDiCambio, indirizziSitemap, firmaZona, pagineDiZona, testoIndicizzabile, pagineConTestoCambiato } from '../scripts/lib/indexnow.mjs';
 import { build, chiaveIndexNow } from '../scripts/build.mjs';
-import { archivioDiProva, compattiDiProva, elabora, PAGINA_MIT, paginaSenza, FINTI } from './aiuto.mjs';
+import { archivioDiProva, compattiDiProva, elabora, PAGINA_MIT, paginaSenza, FINTI, cartellaDiProva } from './aiuto.mjs';
 import { rigaMit, conRighe } from '../scripts/fonte-finta.mjs';
 import { buildDiProva } from './costruisci.mjs';
 import configSito from '../config/sito.mjs';
@@ -99,7 +98,7 @@ test('impronta del commit pubblicato: solo su Cloudflare e mai il codice del com
   assert.equal(improntaCommit(undefined), null);
   const { uscita } = await buildDiProva();
   assert.equal(JSON.parse(readFileSync(join(uscita, 'dati', 'stato.json'), 'utf8')).impronta_commit, null, 'in locale non c\'è');
-  const radice = mkdtempSync(join(tmpdir(), 'fermitutti-impronta-'));
+  const radice = cartellaDiProva('impronta');
   mkdirSync(join(radice, 'dati'));
   writeFileSync(join(radice, 'dati', 'scioperi.json'), JSON.stringify(archivioDiProva()));
   await build({ dataDir: join(radice, 'dati'), uscita: join(radice, 'public'), oggi: '2026-11-11', immagini: false, log: () => {}, ambiente: { CF_PAGES_COMMIT_SHA: commit } });
@@ -137,7 +136,7 @@ test('cambio di codice: si segnalano le pagine nuove, uscite dalla sitemap o con
 
 test('pagine vere: un altro controllo della fonte o un aspetto nuovo non cambiano niente per i motori', async () => {
   const costruisci = async (ora) => {
-    const radice = mkdtempSync(join(tmpdir(), 'fermitutti-indicizzabile-'));
+    const radice = cartellaDiProva('indicizzabile');
     mkdirSync(join(radice, 'dati'));
     writeFileSync(join(radice, 'dati', 'scioperi.json'), JSON.stringify(archivioDiProva()));
     writeFileSync(join(radice, 'dati', 'stato.json'), JSON.stringify({ ultima_verifica_riuscita: ora, ultima_modifica_dati: '2026-11-11T07:00:00.000Z', ultima_pubblicazione: ora, fonte_guasta_dal: null, scioperi_nel_feed: 33 }));

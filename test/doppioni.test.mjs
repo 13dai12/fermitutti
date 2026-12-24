@@ -1,13 +1,12 @@
 // Pagine doppie degli scioperi: titoli unici (Bing li chiede) e canonical delle copie identiche verso il rappresentante.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from '../scripts/build.mjs';
 import { chiBreve, sindacatoBreve, etichetteDistintive, compatto, titoliPagina, titoloPagina, quandoBreve } from '../scripts/lib/presenta.mjs';
 import { rappresentanti } from '../src/js/elenchi.mjs';
-import { elabora, paginaCon } from './aiuto.mjs';
+import { elabora, paginaCon, cartellaDiProva } from './aiuto.mjs';
 import { rigaMit } from '../scripts/fonte-finta.mjs';
 import { archivioVuoto } from '../scripts/lib/archivio.mjs';
 import { BASE } from './dominio.mjs';
@@ -82,7 +81,7 @@ test('rappresentanti: la copia identica rimanda allo sciopero con il codice più
 });
 
 test('build: titoli unici, la copia ha il canonical del rappresentante e resta fuori dalla sitemap', async () => {
-  const radice = mkdtempSync(join(tmpdir(), 'fermitutti-doppioni-'));
+  const radice = cartellaDiProva('doppioni');
   const dati = join(radice, 'dati');
   mkdirSync(dati);
   const archivio = archivioConDoppioni();

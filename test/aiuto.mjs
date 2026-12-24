@@ -1,6 +1,8 @@
 // Dati di prova costruiti con la pipeline vera: gli scioperi del Ministero del 10/11/2026 (nel formato della pagina nuova)
 // più scioperi inventati per provare revoca (9001) e rinvio con nuovo codice (9002 -> 9003).
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { analizzaPaginaMit } from '../scripts/lib/mit.mjs';
 import { validaElementi } from '../scripts/lib/valida.mjs';
 import { normalizza } from '../scripts/lib/normalizza.mjs';
@@ -8,6 +10,15 @@ import { unisci, archivioVuoto } from '../scripts/lib/archivio.mjs';
 import { compatto } from '../scripts/lib/presenta.mjs';
 import { perAssistente } from '../scripts/lib/fasce.mjs';
 import { rigaMit, conRighe } from '../scripts/fonte-finta.mjs';
+
+const daCancellare = [];
+process.on('exit', () => { for (const c of daCancellare) rmSync(c, { recursive: true, force: true }); });
+/** Una cartella temporanea che sparisce alla fine del file di prova: una build pesa 12 MB, e su molti computer /tmp è in memoria. */
+export function cartellaDiProva(nome) {
+  const c = mkdtempSync(join(tmpdir(), `fermitutti-${nome}-`));
+  daCancellare.push(c);
+  return c;
+}
 
 export const PAGINA_MIT = readFileSync(new URL('./fixtures/calendario-mit.html', import.meta.url), 'utf8');
 
