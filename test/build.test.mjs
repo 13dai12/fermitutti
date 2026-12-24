@@ -3,13 +3,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { buildDiProva } from './costruisci.mjs';
+import { buildDiProva as costruisci } from './costruisci.mjs';
 import { archivioDiProva } from './aiuto.mjs';
 import { BASE, letterale, CI_SONO_SEGNAPOSTI } from './dominio.mjs';
 import configAffiliati from '../config/affiliati.mjs';
 import { descrizioneBreve, MAX_DESCRIZIONE, titoloBreve, MAX_TITOLO } from '../scripts/lib/html.mjs';
 
 const B = letterale(BASE);
+/** Qui si controllano anche le immagini di anteprima. */
+const buildDiProva = () => costruisci({ immagini: true });
 
 function tuttiIFile(dir) {
   const out = [];

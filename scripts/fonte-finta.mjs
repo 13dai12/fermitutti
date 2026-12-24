@@ -5,6 +5,7 @@
 // redirect (verso un altro sito), enorme, meta (solo un terzo degli scioperi), con-genova, con-revocati, riga-rotta.
 // Su /calendario-scioperi c'è anche una finta Commissione di garanzia (fonte di riserva): elenco con i filtri e i dettagli,
 // con lo stesso HTML delle pagine vere (cgsse.it, 18 dicembre 2026). I dati si cambiano da fuori con l'oggetto "riserva".
+// Con dataInizio e dataFine nell'indirizzo il finto Ministero dà gli scioperi passati (oggetto "passati"), per lo storico.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 
@@ -63,6 +64,13 @@ export function paginaPerScenario(scenario) {
     }
     default: return { stato: 404, tipo: 'text/plain', corpo: 'scenario sconosciuto' };
   }
+}
+
+/** Gli scioperi passati: come nel sito vero, solo quelli che stanno per intero tra i due giorni. righe: come per rigaMit. */
+function paginaPassati(righe, da, a) {
+  const iso = (d) => d.split('/').reverse().join('-');
+  const scelte = righe.filter((r) => iso(r.inizio) >= da && iso(r.fine ?? r.inizio) <= a).map(rigaMit);
+  return paginaOk.replace(RIGHE, () => scelte.join('\n') || '<tr><td colspan="9">Nessuno sciopero trovato.</td></tr>');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -145,6 +153,7 @@ export function rispostaRiserva(riserva, url) {
 export function avviaFonteFinta(porta = 0) {
   return new Promise((risolvi) => {
     const riserva = { righe: [], guasta: false, senzaTabella: false, richieste: [] };
+    const passati = { righe: [] };
     const server = createServer((req, res) => {
       const url = new URL(req.url, 'http://127.0.0.1');
       if (url.pathname.startsWith('/calendario-scioperi')) {
@@ -155,11 +164,13 @@ export function avviaFonteFinta(porta = 0) {
       }
       const scenario = url.searchParams.get('scenario') || 'ok';
       if (scenario === 'lentissimo') return; // non risponde mai
-      const { stato, tipo, corpo, location } = paginaPerScenario(scenario);
+      const { stato, tipo, corpo: pagina, location } = paginaPerScenario(scenario);
+      const q = url.searchParams;
+      const corpo = stato === 200 && q.has('dataInizio') ? paginaPassati(passati.righe, q.get('dataInizio'), q.get('dataFine')) : pagina;
       res.writeHead(stato, location ? { 'content-type': tipo, location } : { 'content-type': tipo });
       res.end(corpo);
     });
-    server.listen(porta, '127.0.0.1', () => risolvi({ server, riserva, porta: server.address().port, url: `http://127.0.0.1:${server.address().port}` }));
+    server.listen(porta, '127.0.0.1', () => risolvi({ server, riserva, passati, porta: server.address().port, url: `http://127.0.0.1:${server.address().port}` }));
   });
 }
 

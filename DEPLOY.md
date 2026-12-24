@@ -355,6 +355,8 @@ C'è solo uno spazio predisposto e spento (`pubblicita.attiva: false` in `config
 
 **Account AdSense collegato (26 novembre 2026).** In `config/affiliati.mjs` c'è `pubblicita.idEditore`, il codice dell'account AdSense (`ca-pub-` seguito da 16 cifre, non è segreto). Da solo non mostra annunci e non carica script di Google. Fa due cose: mette in ogni pagina il meta tag di verifica (`google-adsense-account`) e crea `/ads.txt`. Se il codice è scritto male, la build si ferma. Dopo la pubblicazione, in AdSense spunta la casella, premi *Verifica* e poi *Richiedi revisione*. Alla domanda sulla piattaforma per il consenso scegli *CMP di Google*. Gli annunci restano spenti finché Google non approva il sito e finché non sono pronti il banner del consenso, la privacy e la politica di sicurezza.
 
+**Se Google risponde «Contenuti di scarso valore».** È successo a dicembre 2026. Google guarda che cosa il sito aggiunge di suo, da quanto è online e se le persone lo usano. Alla prima parte rispondono lo storico degli scioperi (`/storico/`), le novità (`/novita/`) e le guide. Per le altre due serve tempo: chiedi la nuova revisione (AdSense › Siti › *Richiedi revisione*) tra fine gennaio e inizio febbraio 2027, quando gli scioperi ripartono e le visite tornano. Nessuno può garantirti l'approvazione. Non comprare mai visite o clic: Google chiude l'account.
+
 ## Statistiche senza cookie (facoltative, spente)
 
 1. Su Cloudflare apri il progetto Pages, scheda *Metrics*, e attiva **Web Analytics**.
@@ -397,6 +399,7 @@ Circa 10 minuti al mese.
 - **Aggiornamenti delle dipendenze.** Dependabot apre delle proposte (scheda *Pull requests*). Se il controllo «Verifica» è verde, premi *Merge pull request*. Se è rosso, non unire e chiedi a uno sviluppatore. Meglio aspettare qualche giorno dall'uscita della nuova versione prima di unire.
 - **Fasce garantite.** Ogni qualche mese, dalla cartella del progetto, lancia `npm run controlla-fonti`: ti dice quali link alle pagine delle aziende non funzionano più e quali fasce vengono da avvisi vecchi, da aggiornare in `data/fasce_garanzia.json`. Le aziende cambiano spesso pagine e regole; ogni voce ha la data di verifica.
 - **Codice sul computer in Italia.** Dopo ogni modifica al codice, comprese le proposte di Dependabot che unisci, nella cartella del progetto scrivi `git pull` e poi `sh scripts/installa-aggiornamento-italia.sh`.
+- **Storico e novità.** Si aggiornano da soli, con i dati degli scioperi: non devi fare niente. Se un giorno una delle due fonti non risponde, restano i numeri del giorno prima.
 - **Dominio.** Il rinnovo è automatico, ma controlla che la carta di pagamento su Cloudflare sia valida. Se un rinnovo non riesce, Cloudflare ti scrive e riprova.
 - **Search Console.** Una volta al mese guarda se ci sono avvisi o errori.
 

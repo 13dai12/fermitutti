@@ -53,8 +53,8 @@ test('uno sciopero nuovo: la sua pagina e le pagine di zona che lo mostrano, non
   const dopo = { archivio: elabora(conRighe(PAGINA_MIT, FINTI[9003], nuovo), archivioDiProva(), '2026-11-11T09:00:00.000Z').archivio, oggi: '2026-11-11' };
   const s = dopo.archivio.scioperi.find((x) => x.id === '9100');
   const p = pagineCambiate(prima(), dopo);
-  // Anche la pagina del suo mese e l'elenco dei mesi (scripts/lib/mesi.mjs).
-  assert.deepEqual(p.sort(), [`/sciopero/${s.slug}/`, '/citta/verona/', '/regione/veneto/', '/settore/bus-metro/', '/scioperi/novembre-2026/', '/scioperi/'].sort());
+  // Anche la pagina del suo mese, l'elenco dei mesi (scripts/lib/mesi.mjs), le novità e la home, che mostra le ultime.
+  assert.deepEqual(p.sort(), ['/', '/novita/', `/sciopero/${s.slug}/`, '/citta/verona/', '/regione/veneto/', '/settore/bus-metro/', '/scioperi/novembre-2026/', '/scioperi/'].sort());
 });
 
 test('uno sciopero revocato o tolto dall\'archivio: si segnala la sua pagina con le zone', () => {

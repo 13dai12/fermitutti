@@ -7,7 +7,7 @@ import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitt
 import { titoloPagina, titoliPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto } from './presenta.mjs';
 import { prefissoTitolo } from './contesto.mjs';
 import { infoSettore, analizzaOrario } from './normalizza.mjs';
-import { cittaDaProvincia, cittaDellaRegione, regioneDaNome } from './luoghi.mjs';
+import { CITTA, cittaDaProvincia, cittaDellaRegione, regioneDaNome } from './luoghi.mjs';
 import { fascePerSciopero, htmlFasce, ferroviariePer, tplPerCitta, tplPerRegione, aeree, tplTutte, TUTTE as TUTTE_FASCE, testoFasce, linkFonte } from './fasce.mjs';
 import { htmlDirittiVolo, htmlAlternative, htmlPubblicita, LINK_UE_DIRITTI_AEREI } from './affiliati.mjs';
 import { giornateDi, prossimiGiorni, htmlOraPerOra, htmlControlloViaggio } from './giornate.mjs';
@@ -16,6 +16,8 @@ import { orariMezzi, orariPerMezzo } from '../../src/js/orari.mjs';
 import { giorniSeparati } from '../../src/js/filtri.mjs';
 import { nomeMese, slugMese, scioperiDelMese, riassuntoMese, descrizioneMese, franchigieDelMese, giornoNelMese, mesiDelSito } from './mesi.mjs';
 import { htmlRimborsi } from './rimborsi.mjs';
+import { htmlSiFara, htmlStoricoCitta, htmlStoricoRegione, htmlStoricoSettore, htmlStoricoHome } from './storico-sezioni.mjs';
+import { htmlNovitaHome, FEED_NOVITA } from './pagine-novita.mjs';
 import { readFileSync } from 'node:fs';
 
 const FRANCHIGIE = JSON.parse(readFileSync(new URL('../../data/franchigie.json', import.meta.url), 'utf8')).franchigie;
@@ -210,7 +212,7 @@ function htmlAssistente(compatto = false) {
 </section>`;
 }
 
-function htmlBriciole(voci) {
+export function htmlBriciole(voci) {
   return `<nav class="percorso" aria-label="Sei qui"><ol>${voci.map(([testo, url]) => (url ? `<li><a href="${urlSicuro(url)}">${e(testo)}</a></li>` : `<li aria-current="page">${e(testo)}</li>`)).join('')}</ol></nav>`;
 }
 
@@ -404,10 +406,12 @@ ${htmlElenchi(elenchi, ctx.oggi)}
     ore: htmlOraPerOra(giornateDi(ctx.compatti, { giorni: giorniOrePerOra(ctx), mezzi: ['treno', 'treno-lunga', 'aereo', 'nave', 'taxi'] }), { busCitta: citta.map((c) => ({ nome: c.nome, url: `/citta/${c.slug}/` })) }),
     viaggio: htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, mezzo: 'tutti', luogo: '' }),
   })}
+${htmlNovitaHome(ctx)}
+${htmlStoricoHome(ctx)}
 ${htmlCittaPrincipali(citta)}
 ${htmlPubblicita(ctx.aff)}`;
   return pagina({
-    sito: ctx.sito, versione: ctx.versione, percorso: '/', tipoPagina: 'home',
+    sito: ctx.sito, versione: ctx.versione, percorso: '/', tipoPagina: 'home', feed: FEED_NOVITA,
     titolo: 'scioperi dei trasporti oggi e domani',
     titoloCompleto: `Scioperi oggi e domani: treni, aerei, bus e metro | ${ctx.sito.nome}`,
     descrizione: ctx.sito.descrizione,
@@ -495,7 +499,7 @@ export function paginaSciopero(ctx, s) {
   const anticipo = separati ? null
     : (s.giorno_da < s.inizio ? `Per alcuni settori inizia già ${dataLunga(s.giorno_da)}: leggi gli orari.`
       : (s.giorno_a > s.fine ? `Per alcuni settori continua ${dataLunga(s.giorno_a)}: leggi gli orari.` : null));
-  const gruppiFasce = fascePerSciopero(s);
+  const gruppiFasce = fascePerSciopero(s).map((g) => gruppoSciopero(g, s));
   const aereo = (s.settore_slug === 'aerei' && !s.esclude_trasporti) || ((s.settore_slug === 'generale' || s.settore_slug === 'piu-settori') && !s.esclude_trasporti && !(s.esclusi || []).includes('aerei') && (s.coinvolti == null || s.coinvolti.includes('aerei')));
   const viaggio = ['treni', 'aerei', 'generale', 'piu-settori'].includes(s.settore_slug) && !s.esclude_trasporti && stato !== 'revocato' && stato !== 'concluso';
   const feedLuogo = zona ? { nome: `citta-${zona.slug}`, titolo: `Scioperi a ${zona.nome}` } : (regione ? { nome: `regione-${regione.slug}`, titolo: `Scioperi in ${regione.nome}` } : { nome: `settore-${settore.slug}`, titolo: `Scioperi: ${settore.nome.toLowerCase()} (tutta Italia)` });
@@ -547,6 +551,7 @@ ${s.note ? `<li class="largo"><span class="eti">${daCommissione(s) ? 'Note della
 <button type="button" class="btn btn-secondario solo-js-inline" data-condividi="${e(`${ctx.sito.urlBase}/sciopero/${s.slug}/`)}" data-titolo="${e(titolo)}">Condividi</button>
 </div>
 ${adessoSciopero}
+${htmlSiFara(ctx, s, stato)}
 ${htmlSchede([['ore', 'Ora per ora', orePerOra], ['viaggio', 'Posso partire?', controllo], ['garantite', 'Fasce garantite', htmlFasce(gruppiFasce)]])}
 ${aereo ? htmlDirittiVolo(s, ctx.aff) : ''}
 ${['treni', 'aerei', 'generale', 'piu-settori'].includes(s.settore_slug) && !s.esclude_trasporti && stato !== 'revocato' && stato !== 'rimosso' ? htmlRimandoRimborsi() : ''}
@@ -597,6 +602,24 @@ ${htmlPubblicita(ctx.aff)}`;
  */
 function gruppoTreni(regione) {
   return { titolo: 'Treni regionali', voci: ferroviariePer(regione), aperto: true, breve: (v) => v.ambito === 'nazionale', dettagli: () => ({ url: '/settore/treni/', testo: 'scioperi dei treni' }) };
+}
+
+/** La pagina della città di un'azienda, dove c'è il testo ufficiale intero delle sue fasce. */
+function paginaDellaCitta(v) {
+  const c = CITTA.find((x) => x.nome === v.citta);
+  return c ? { url: `/citta/${c.slug}/`, testo: `scioperi a ${c.nome}` } : null;
+}
+
+/**
+ * Le fasce nella pagina di uno sciopero: i testi ufficiali interi solo per l'azienda della sua città. Quelli che valgono per
+ * tutta Italia, o per tante città insieme, sono in breve con il link alla pagina che li ha interi.
+ */
+function gruppoSciopero(g, s) {
+  if (g.titolo === 'Treni') return { ...gruppoTreni(null), titolo: g.titolo, voci: g.voci };
+  if (g.titolo === 'Aerei') return { ...g, breve: () => true, dettagli: () => ({ url: '/settore/aerei/', testo: 'scioperi degli aerei' }) };
+  if (!g.aperto) return { ...g, righe: { giorno: s.inizio } };
+  if (s.zona_tipo === 'regione') return { ...g, breve: () => true, dettagli: paginaDellaCitta };
+  return g;
 }
 
 function htmlFasceCitta(c) {
@@ -654,7 +677,8 @@ ${htmlPubblicita(ctx.aff)}`;
 export function paginaCitta(ctx, c) {
   const altre = cittaDellaRegione(ctx.REGIONI.find((r) => r.nome === c.regione)).filter((x) => x.slug !== c.slug);
   const regione = ctx.REGIONI.find((r) => r.nome === c.regione);
-  const extra = `<section aria-labelledby="vicine-titolo"><h2 id="vicine-titolo">Vicino a ${e(c.nome)}</h2>
+  const extra = `${htmlStoricoCitta(ctx, c)}
+<section aria-labelledby="vicine-titolo"><h2 id="vicine-titolo">Vicino a ${e(c.nome)}</h2>
 <ul class="griglia-link"><li><a href="/regione/${e(regione.slug)}/">Tutta la regione ${e(regione.nome)}</a></li>${altre.map((x) => `<li><a href="/citta/${e(x.slug)}/">${e(x.nome)}</a></li>`).join('')}</ul>
 <p><a href="/incorpora/">Metti i prossimi scioperi di ${e(c.nome)} sul sito della tua scuola o azienda</a></p></section>`;
   const azienda = c.azienda_bus || null;
@@ -686,15 +710,14 @@ export function paginaCitta(ctx, c) {
 
 export function paginaRegione(ctx, r) {
   const citta = cittaDellaRegione(r);
-  const extra = citta.length ? `<section aria-labelledby="citta-reg-titolo"><h2 id="citta-reg-titolo">Città della regione</h2>
-<ul class="griglia-link">${citta.map((x) => `<li><a href="/citta/${e(x.slug)}/">${e(x.nome)}</a></li>`).join('')}</ul></section>` : '';
+  const extra = `${htmlStoricoRegione(ctx, r)}\n` + (citta.length ? `<section aria-labelledby="citta-reg-titolo"><h2 id="citta-reg-titolo">Città della regione</h2>
+<ul class="griglia-link">${citta.map((x) => `<li><a href="/citta/${e(x.slug)}/">${e(x.nome)}</a></li>`).join('')}</ul></section>` : '');
   const treni = ferroviariePer(r.nome);
   // Le fasce di bus, tram e metro di ogni città della regione, in breve con il link alla pagina della città (che ha il
   // testo ufficiale): è il contenuto proprio della pagina della regione.
   const tpl = tplPerRegione(r.nome);
-  const paginaCittaDi = (nome) => citta.find((x) => x.nome === nome);
   const gruppi = [
-    ...(tpl.length ? [{ titolo: 'Bus, tram e metro nelle città', voci: tpl, aperto: true, breve: () => true, dettagli: (v) => (paginaCittaDi(v.citta) ? { url: `/citta/${paginaCittaDi(v.citta).slug}/`, testo: `scioperi a ${v.citta}` } : null) }] : []),
+    ...(tpl.length ? [{ titolo: 'Bus, tram e metro nelle città', voci: tpl, aperto: true, breve: () => true, dettagli: paginaDellaCitta }] : []),
     gruppoTreni(r.nome),
   ];
   return paginaZona(ctx, {
@@ -726,7 +749,7 @@ export function paginaSettore(ctx, st) {
   if (st.slug === 'treni' || st.slug === 'servizi-ferroviari') gruppi = [{ titolo: 'Treni in tutta Italia', voci: ferroviariePer(null), aperto: true },
     { titolo: 'Treni regionali con regole proprie', voci: TUTTE_FASCE.filter((v) => v.tipo === 'ferroviario' && v.mostra !== false && v.ambito !== 'nazionale'), aperto: true }];
   if (st.slug === 'aerei') gruppi = [{ titolo: 'Aerei', voci: aeree(), aperto: true }];
-  if (st.slug === 'bus-metro') gruppi = [{ titolo: 'Città per città', voci: tplTutte(), aperto: false }];
+  if (st.slug === 'bus-metro') gruppi = [{ titolo: 'Città per città', voci: tplTutte(), aperto: false, righe: { giorno: null } }];
   const conFasce = gruppi.some((g) => g.voci.length);
   let faqFasce = null;
   if (st.slug === 'treni') faqFasce = { domanda: 'Quali treni sono garantiti durante uno sciopero?', testo: `${riassuntoFasce(ferroviariePer(null))} Alcune regioni hanno regole proprie, per esempio Trenord in Lombardia: le trovi qui sopra. ${AVVERTENZA_FASCE}` };
@@ -749,7 +772,7 @@ export function paginaSettore(ctx, st) {
     feed: { nome: `settore-${st.slug}`, titolo: `Scioperi: ${st.nome.toLowerCase()}` },
     briciole: [['Home', '/'], ['Settori', '/settore/'], [st.nome, null]],
     // La guida del settore, dove c'è: regole spiegate, rimborsi, periodi senza scioperi.
-    extra: GUIDA_DEL_SETTORE[st.slug] ? `<p class="link-sotto-testo"><a href="/guide/${e(GUIDA_DEL_SETTORE[st.slug][0])}/">${e(GUIDA_DEL_SETTORE[st.slug][1])}</a></p>` : '',
+    extra: htmlStoricoSettore(ctx, st) + (GUIDA_DEL_SETTORE[st.slug] ? `<p class="link-sotto-testo"><a href="/guide/${e(GUIDA_DEL_SETTORE[st.slug][0])}/">${e(GUIDA_DEL_SETTORE[st.slug][1])}</a></p>` : ''),
     giorniAvanti: GIORNI_SETTORE,
     dettaglio: GIORNI_ZONA,
     viaggio: MEZZO_DEL_SETTORE[st.slug] ? { mezzo: MEZZO_DEL_SETTORE[st.slug], luogo: '' } : null,
@@ -950,6 +973,7 @@ export function paginaComeFunziona(ctx) {
 <p>Ogni 30 minuti leggiamo il <a href="${MIT_PAGINA}" rel="noopener">calendario ufficiale degli scioperi</a> pubblicato dall'Osservatorio sui conflitti sindacali del Ministero delle Infrastrutture e dei Trasporti. È la fonte che raccoglie gli scioperi proclamati nei trasporti in tutta Italia. Non inventiamo e non aggiungiamo scioperi.</p>
 <p>La seconda fonte è il <a href="${CGSSE_PAGINA}" rel="noopener">calendario degli scioperi della Commissione di garanzia</a>, l'autorità a cui per legge arrivano le proclamazioni degli scioperi nei servizi pubblici essenziali. Lo leggiamo quando quello del Ministero non risponde, e quando uno sciopero sparisce dal calendario del Ministero: così sappiamo se è stato davvero revocato. Nella pagina di ogni sciopero trovi da quale calendario viene.</p>
 <p>Se nessuna delle due fonti risponde, o se mandano dati strani, non pubblichiamo nulla di nuovo: teniamo gli ultimi dati controllati e lo scriviamo in alto nelle pagine. Lo stato dei controlli è sulla pagina <a href="/stato/">Stato degli aggiornamenti</a>.</p>
+<p>I calendari ufficiali mostrano com'è la situazione adesso. Noi teniamo nota anche di quello che cambia: uno sciopero che compare, viene revocato, slitta o cambia orari finisce nella pagina delle <a href="/novita/">novità</a>, con il giorno in cui è successo.</p>
 <h2>Cosa vogliono dire le etichette</h2>
 <ul>
 <li><strong>${e(STATI.confermato.testo)}</strong>: ${e(STATI.confermato.spiegazione)}</li>
@@ -969,7 +993,15 @@ export function paginaComeFunziona(ctx) {
 <li>Se per un giorno non c'è nessuno sciopero, ti diciamo se ne possono ancora arrivare: per legge uno sciopero dei trasporti va annunciato almeno 10 giorni prima, e in alcuni periodi dell'anno (per treni e aerei, per esempio dal 18 dicembre al 7 gennaio) le regole del settore non permettono scioperi. Le fonti sono nella pagina <a href="/fonti/">Fonti</a>.</li>
 </ul>
 <p>«Garantito» vuol dire che il servizio deve esserci per legge o per le regole dell'azienda: non è una promessa sulle singole corse. Controlla sempre l'avviso dell'azienda.</p>
-<h2>Calendario sul telefono</h2>
+${ctx.storico ? `<h2>Lo storico</h2>
+<p>Molti scioperi annunciati poi non si fanno. Per dirti quanti, abbiamo contato quelli del calendario del Ministero dal ${ctx.storico.primoAnno} a oggi, uno per uno, con l'esito scritto dal Ministero. Trovi i numeri per anno, città e azienda nella pagina <a href="/storico/">Quanti scioperi si fanno davvero</a>, e quelli che ti riguardano in ogni città, regione e pagina di sciopero.</p>
+<ul>
+<li><strong>Fatto</strong>: il Ministero lo segna come effettuato. Non dice quante persone hanno scioperato né quanti mezzi sono passati lo stesso.</li>
+<li><strong>Ritirato</strong>: revocato, sospeso o rinviato. Il Ministero usa una parola sola per tutti e tre.</li>
+<li>Sotto i 20 scioperi non diamo percentuali, perché basterebbe uno sciopero in più per cambiarle.</li>
+</ul>
+<p>Sono conti sul passato, non previsioni: finché nessuno lo revoca, uno sciopero è confermato.</p>
+` : ''}<h2>Calendario sul telefono</h2>
 <p>Dalla pagina <a href="/calendario/">Calendario</a> puoi iscriverti agli scioperi della tua città, della tua regione o di un settore. Il calendario si aggiorna da solo, anche con le revoche, ma con i tempi del tuo telefono: Google Calendar può metterci più di 12 ore. Per questo, il giorno prima di partire, controlla il sito.</p>
 <h2>Assistente</h2>
 <p>L'<a href="/assistente/">assistente</a> non usa intelligenza artificiale: riconosce date, città e settori e cerca negli stessi dati del sito. Funziona tutto sul tuo dispositivo e non manda la tua domanda a nessuno.</p>
@@ -995,7 +1027,9 @@ export function paginaFonti(ctx) {
 <p>Calendario degli scioperi del Ministero delle Infrastrutture e dei Trasporti, Osservatorio sui conflitti sindacali: <a href="${MIT_PAGINA}" rel="noopener">pagina del calendario</a>, letta ogni 30 minuti.</p>
 <p>Seconda fonte, usata quando il calendario del Ministero non risponde o quando uno sciopero ne sparisce: <a href="${CGSSE_PAGINA}" rel="noopener">calendario degli scioperi della Commissione di garanzia</a> per l'attuazione della legge sullo sciopero nei servizi pubblici essenziali, letto con le stesse regole. Da lì prendiamo gli scioperi dei trasporti che il Ministero non ha e le revoche; nella pagina di ogni sciopero c'è il link alla sua scheda sul sito della Commissione.</p>
 <p>Salvo diversa indicazione, i contenuti del sito del Ministero sono pubblicati con licenza Creative Commons Attribuzione 3.0 Italia (<a href="${MIT_NOTE_LEGALI}" rel="noopener">note legali del Ministero</a>). Il sito della Commissione non indica una licenza: per il Codice dell'amministrazione digitale (articolo 52, comma 2) i dati che le amministrazioni e le autorità indipendenti pubblicano senza una licenza espressa sono dati di tipo aperto. Citiamo sempre la fonte. Abbiamo rielaborato i dati: testo reso più leggibile, orari riconosciuti quando sono scritti in modo chiaro, stato dedotto quando nessuno lo scrive (per esempio «revocato» se uno sciopero sparisce dal calendario prima di iniziare e non torna entro un giorno). Non usiamo loghi o stemmi istituzionali.</p>
-<h2>Fasce garantite</h2>
+${ctx.storico ? `<h2>Scioperi passati</h2>
+<p>I numeri dello <a href="/storico/">storico</a> vengono dagli stessi due calendari. Quello del Ministero dice com'è finito ogni sciopero dal ${ctx.storico.primoAnno}. Quello della Commissione di garanzia dice in che giorno è arrivata la revoca, e lo usiamo dal ${ctx.storico.revocheDal.slice(0, 4)}. Li rileggiamo ogni giorno; i due file che ne ricaviamo si scaricano dalla pagina dello storico.</p>
+` : ''}<h2>Fasce garantite</h2>
 <p>Lette sui siti ufficiali delle aziende e della Commissione di garanzia. Le citazioni sono testuali.</p>
 <div class="tabella-scorre"><table class="tabella"><thead><tr><th scope="col">Azienda</th><th scope="col">Fasce</th><th scope="col">Fonte</th><th scope="col">Verificato il</th></tr></thead><tbody>${righe}</tbody></table></div>
 <h2>Preavviso e periodi senza scioperi</h2>

@@ -29,6 +29,10 @@ import { ultimaModificaZona, lastmodSitemap } from './lib/lastmod.mjs';
 import { mesiDelSito, scioperiDelMese, slugMese } from './lib/mesi.mjs';
 import { GUIDE, paginaGuida, paginaGuide } from './lib/guide.mjs';
 import { validaFranchigie } from '../src/js/viaggio.mjs';
+import { creaStorico } from './lib/storico.mjs';
+import { paginaStorico, fileStorico } from './lib/pagine-storico.mjs';
+import { paginaNovita, feedNovita, novitaDelContesto, FEED_NOVITA } from './lib/pagine-novita.mjs';
+import { ultimaNovita } from './lib/novita.mjs';
 
 export { validaArchivio };
 
@@ -74,6 +78,23 @@ export function titolareDaAmbiente(sito, ambiente = process.env) {
 export function chiaveIndexNow(chiave) {
   if (typeof chiave !== 'string' || !/^[a-zA-Z0-9-]{8,128}$/.test(chiave)) throw new Error('indexNow in config/sito.mjs non valida: da 8 a 128 lettere, cifre o trattini.');
   return chiave;
+}
+
+/**
+ * Gli scioperi passati (scripts/lib/storico.mjs). Sono un di più: se i file mancano o non sono validi il sito si costruisce
+ * lo stesso, senza quelle parti, perché chi deve partire ha bisogno prima di tutto del calendario.
+ */
+function leggiStorico(dataDir, oggi, log) {
+  const cartella = existsSync(join(dataDir, 'storico.csv')) ? dataDir : join(RADICE, 'data');
+  try {
+    return creaStorico({
+      storicoCsv: readFileSync(join(cartella, 'storico.csv'), 'utf8'), revocheCsv: readFileSync(join(cartella, 'revoche.csv'), 'utf8'),
+      aziende: leggiJson(join(RADICE, 'data', 'aziende_storico.json')).aziende, oggi,
+    });
+  } catch (e) {
+    log(`ATTENZIONE: sito costruito senza lo storico degli scioperi (${e.message}).`);
+    return null;
+  }
 }
 
 function hash(testo) { return createHash('sha256').update(testo).digest('hex').slice(0, 10); }
@@ -122,7 +143,10 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   const FORMATO_RISORSE = 'r1';
   const versione = hash([FORMATO_RISORSE, ...sorgenti].join('\n'));
 
-  const ctx = creaContesto({ archivio, stato, oggi, sito, aff, versione });
+  const storico = leggiStorico(dataDir, oggi, log);
+  // La testata e il piè di pagina, che ricevono solo l'oggetto del sito, mettono i link allo storico soltanto se c'è.
+  sito.storico = storico !== null;
+  const ctx = creaContesto({ archivio, stato, oggi, sito, aff, versione, storico });
   const { compatti, compattiPerId, settori } = ctx;
 
   rmSync(uscita, { recursive: true, force: true });
@@ -142,7 +166,11 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   const lastmodZona = (percorso) => ultimaModificaZona(compatti, modificati, oggi, fineOggi, opzioniZona.get(percorso)) || stato.ultima_modifica_dati;
 
   // Pagine
-  scriviPagina('/', P.paginaHome(ctx), { lastmod: lastmodZona('/') });
+  const lastmodNovita = ultimaNovita(novitaDelContesto(ctx)) || stato.ultima_modifica_dati;
+  scriviPagina('/', P.paginaHome(ctx), { lastmod: [lastmodZona('/'), lastmodNovita].filter(Boolean).sort().pop() });
+  // Che cosa è cambiato negli ultimi 30 giorni, anche come feed.
+  scriviPagina('/novita/', paginaNovita(ctx), { lastmod: lastmodNovita });
+  scrivi(join(uscita, FEED_NOVITA), feedNovita(ctx));
   for (const s of archivio.scioperi) {
     const c = compattiPerId.get(s.id);
     const vecchio = s.giorno_a < oggi;
@@ -161,6 +189,11 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   // Le guide: testi con le regole ufficiali e le parti che vengono dai dati (scripts/lib/guide.mjs).
   scriviPagina('/guide/', paginaGuide(ctx));
   for (const g of GUIDE) scriviPagina(`/guide/${g.slug}/`, paginaGuida(ctx, g));
+  // Quanti scioperi si fanno davvero, con i dati da scaricare.
+  if (storico) {
+    scriviPagina('/storico/', paginaStorico(ctx), { lastmod: istanteRoma(storico.al, 12).toISOString() });
+    for (const [percorso, testo] of Object.entries(fileStorico(storico))) scrivi(join(uscita, percorso), testo);
+  }
   scriviPagina('/citta/', P.paginaElencoCitta(ctx));
   scriviPagina('/settore/', P.paginaElencoSettori(ctx));
   scriviPagina('/calendario/', P.paginaCalendario(ctx));

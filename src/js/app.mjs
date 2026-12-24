@@ -609,3 +609,4 @@ avviaViaggioSePresente();
 if (document.querySelector('#elenchi, #viaggio, #adesso')) tieniInPari();
 const sezioneRimborsi = document.getElementById('richiesta');
 if (sezioneRimborsi) import('./ui-rimborsi.mjs').then((m) => m.avviaRimborsi(sezioneRimborsi)).catch(() => {});
+if (document.querySelector('[data-colonne], #si-fara')) import('./ui-storico.mjs').catch(() => {});

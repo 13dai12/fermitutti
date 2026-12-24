@@ -74,6 +74,8 @@ export function leggibile(testo) {
   t = t.replace(/\bSOCC?(?:\.\s*|\s+)/g, '').replace(/\bPERS\.\s*/g, 'PERSONALE ').replace(/\bAPT\b/g, 'AEROPORTO').replace(/\bOO\.\s?SS\.?/g, 'SINDACATI');
   // Accento finale scritto con l'apostrofo (MODALITA' -> MODALITÀ, PERCHE' -> PERCHÉ); l'elisione (DELL'AEROPORTO) resta.
   t = t.replace(/CHE['’](?=$|[\s,.;:)])/g, 'CHÉ').replace(/([AEIOU])['’](?=$|[\s,.;:)])/g, (_, v) => ACCENTI[v]);
+  // «( CONSORZIO IMPERO )» -> «(CONSORZIO IMPERO)»
+  t = t.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
   const parole = t.split(' ');
   const out = parole.map((p, i) => parolaLeggibile(p, i === 0));
   const frase = out.join(' ');

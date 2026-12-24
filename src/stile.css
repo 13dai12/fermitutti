@@ -40,6 +40,8 @@
   --normale-barra: #dfe1e4;
   --neutro: #50545c;
   --neutro-sfondo: #eceef0;
+  --graf-fatti: #b3261e;
+  --graf-ritirati: #8a8f97;
   --raggio: 10px;
   --max: 50rem;
 }
@@ -69,6 +71,8 @@
     --normale-barra: #3a3d43;
     --neutro: #c3c6ce;
     --neutro-sfondo: #2a2c31;
+    --graf-fatti: #d7695c;
+    --graf-ritirati: #626872;
   }
 }
 :root[data-tema="scuro"] {
@@ -96,6 +100,8 @@
   --normale-barra: #3a3d43;
   --neutro: #c3c6ce;
   --neutro-sfondo: #2a2c31;
+  --graf-fatti: #d7695c;
+  --graf-ritirati: #626872;
 }
 
 * { box-sizing: border-box; }
@@ -550,6 +556,11 @@ details.altri[open] { color: var(--testo); }
 .fonte-fasce { margin: .2rem 0 .4rem; }
 .fonte-fasce summary { min-height: 40px; padding: .35rem 0; font-size: .9rem; }
 .fonte { font-size: .88rem; color: var(--testo-2); }
+.fasce-citta { list-style: none; margin: .6rem 0 1rem; padding: 0; border-top: 1px solid var(--binario); }
+.fasce-citta li { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); gap: .6rem; padding: .55rem 0; border-bottom: 1px solid var(--binario); }
+.fasce-citta a { font-weight: 700; overflow-wrap: anywhere; }
+.fasce-citta small { display: block; color: var(--testo-2); font-size: .88rem; }
+.fascia-breve { white-space: nowrap; }
 .fonte-breve { display: block; margin-top: .15rem; font-size: .88rem; color: var(--testo-2); }
 blockquote.citazione { margin: .3rem 0; padding: .3rem .9rem; border-left: 4px solid var(--binario); color: var(--testo); font-style: italic; overflow-wrap: anywhere; }
 .affiliato-eti { font-size: .86rem; color: var(--testo-2); font-weight: 700; }
@@ -643,6 +654,103 @@ textarea.codice { width: 100%; min-height: 6rem; border: 2px solid var(--binario
   .tabella-pila th { font-size: 1.02rem; color: var(--testo); }
 }
 .tabella-scorre .tabella { min-width: 36rem; font-size: .92rem; }
+
+/* ---------- Lo storico: «Si farà davvero?», i numeri delle zone e la pagina /storico/ (scripts/lib/storico-sezioni.mjs) ----------
+   Rosso = fatti, grigio = ritirati prima: tinte controllate anche per chi non distingue i colori, e sempre con i numeri accanto. */
+.g-fatti { fill: var(--graf-fatti); }
+.g-ritirati { fill: var(--graf-ritirati); }
+.g-sfondo { fill: var(--pagina); }
+/* Cento cartelli del logo: accesi gli scioperi fatti, spenti i ritirati. Venti per riga, larghi quanto la colonna. */
+.cento-fig { margin: 1.1rem 0 1.4rem; }
+.cento { display: block; width: 100%; height: auto; }
+.cento-fig figcaption { display: flex; flex-wrap: wrap; gap: .2rem 1.6rem; margin-top: .6rem; }
+.ce-voce { display: inline-flex; align-items: baseline; gap: .4rem; }
+.ce-voce strong { font-size: 1.5rem; line-height: 1.1; letter-spacing: -.02em; }
+.ce-voce::before { content: ""; align-self: center; width: 1rem; height: 1rem; border-radius: 22%; background: linear-gradient(var(--pagina), var(--pagina)) center / 56% 18% no-repeat, var(--graf-fatti); }
+.ce-ritirati::before { background: linear-gradient(var(--pagina), var(--pagina)) center / 56% 18% no-repeat, var(--graf-ritirati); }
+/* La linea verso il giorno dello sciopero: a ogni fermata quanti si sono fatti su 100. L'ultima è il cartello del logo. */
+.rovescia { --segno: 1.15rem; position: relative; display: grid; list-style: none; margin: 1.1rem 0 1.2rem; padding: 0; }
+.rovescia-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rovescia-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rovescia-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.rovescia-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.rv { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.rv-num { min-height: 2rem; font-size: 1.4rem; font-weight: 700; line-height: 1.4; letter-spacing: -.02em; }
+.rv-segno { position: relative; z-index: 1; width: var(--segno); height: var(--segno); border-radius: 50%; border: 4px solid var(--binario-forte); background: var(--pagina); }
+/* Il binario passa dietro i segni, da metà della prima fermata a metà dell'ultima. */
+.rv:not(:last-child)::before { content: ""; position: absolute; top: calc(2rem + var(--segno) / 2 - 3px); left: 50%; width: 100%; height: 6px; background: var(--binario); }
+.rv-arrivo .rv-segno { border: 0; border-radius: 22%; background: linear-gradient(var(--sul-colore), var(--sul-colore)) center / 56% 18% no-repeat, var(--rosso); transform: scale(1.35); }
+.rv.qui .rv-segno { border-color: var(--testo); outline: 3px solid var(--testo); outline-offset: 2px; }
+.rv-testo { margin-top: .5rem; padding: 0 .15rem; font-size: .8rem; line-height: 1.25; color: var(--testo-2); }
+.rv-testo strong { display: block; font-size: .95rem; color: var(--testo); }
+.rovescia-7 .rv-num { font-size: 1.15rem; }
+.rovescia-7 .rv-testo { font-size: .72rem; }
+.fara-precedenti { list-style: none; margin: 0 0 1rem; padding: 0; border-top: 1px solid var(--binario); }
+.fara-precedenti li { padding: .6rem 0; border-bottom: 1px solid var(--binario); }
+.fara h3, .storico h3 { margin: 1.5rem 0 .5rem; }
+.storico-fatti { margin: .2rem 0 1rem; padding-left: 1.1rem; }
+.storico-fatti li { margin: .25rem 0; }
+/* Colonne: al massimo 24 punti di larghezza, appoggiate sulla stessa riga; toccandone una si leggono i suoi numeri sotto. */
+.graf { margin: 1rem 0 1.2rem; }
+.graf-legenda { display: flex; gap: .3rem 1.2rem; list-style: none; margin: 0 0 .5rem; padding: 0; font-size: .88rem; color: var(--testo-2); }
+.graf-legenda li { display: inline-flex; align-items: center; gap: .4rem; }
+.graf-legenda li::before { content: ""; width: .8rem; height: .8rem; border-radius: 3px; background: var(--graf-fatti); }
+.graf-legenda .g-ritirati::before { background: var(--graf-ritirati); }
+.colonne { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); list-style: none; margin: 0; padding: 0; }
+.colonne li { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 1px; border-radius: 6px 6px 0 0; }
+.col-num { min-height: 1.3rem; font-size: .82rem; font-weight: 700; line-height: 1.3rem; font-variant-numeric: tabular-nums; }
+.col { display: block; width: 100%; height: 8.5rem; border-bottom: 1px solid var(--binario-forte); }
+.col svg { overflow: hidden; }
+.col { padding: 0 max(2px, calc((100% - 24px) / 2)); }
+.col-nome { padding-top: .3rem; font-size: .78rem; color: var(--testo-2); font-variant-numeric: tabular-nums; }
+.colonne .scelta { background: var(--pannello); }
+.colonne .scelta .col-nome { color: var(--testo); font-weight: 700; }
+.js .colonne li { cursor: pointer; }
+.graf-lettura { margin-top: .5rem; min-height: 1.5em; font-size: .95rem; font-weight: 700; }
+.graf-tabella { margin: 0 0 1rem; }
+/* Tabelle di numeri: il nome con la barra sotto, poi le cifre in colonna. Allineate al margine della pagina. */
+.tabella-quote th:first-child, .tabella-numeri th:first-child { padding-left: 0; }
+.tabella-quote td:last-child, .tabella-quote th:last-child, .tabella-numeri td:last-child, .tabella-numeri th:last-child { padding-right: 0; }
+.tabella-quote th[scope="row"], .tabella-numeri th[scope="row"], .tabella-fiducia th[scope="row"] { width: auto; color: var(--testo); }
+.tabella-quote td, .tabella-quote thead th:not(:first-child), .tabella-numeri td, .tabella-numeri thead th:not(:first-child), .tabella-fiducia td, .tabella-fiducia thead th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.tabella-quote thead th, .tabella-numeri thead th, .tabella-fiducia thead th { vertical-align: bottom; font-size: .84rem; line-height: 1.2; }
+.tabella-quote { table-layout: fixed; }
+.tabella-quote thead th { font-size: .8rem; }
+.tabella-quote thead th:nth-child(2) { width: 4.9rem; }
+.tabella-quote thead th:nth-child(3) { width: 3rem; }
+.tabella-quote thead th:nth-child(4) { width: 3.5rem; }
+.tabella-quote th[scope="row"] { overflow-wrap: anywhere; }
+.tabella-quote .pochi { font-size: .84rem; color: var(--testo-2); }
+.barra-quota { display: block; width: 100%; height: 9px; margin: .4rem 0 .15rem; }
+.tabella-fiducia { table-layout: fixed; width: calc(100% + .8rem); margin-inline: -.4rem; }
+.tabella-fiducia thead th:first-child { width: 37%; }
+.tabella-fiducia td { font-size: 1.05rem; }
+@media (max-width: 39.99rem) { .tabella-fiducia .solo-largo { display: none; } }
+.tabella-fiducia .riga-chiave th, .tabella-fiducia .riga-chiave td { background: var(--pannello); font-weight: 700; color: var(--testo); }
+/* Gli scioperi passati: data, chi, com'è finita. */
+.elenco-esiti { list-style: none; margin: 0 0 1rem; padding: 0; border-top: 1px solid var(--binario); }
+/* Sul telefono la data e l'etichetta stanno sulla prima riga, chi sciopera sotto a tutta larghezza: con «Di nuovo in
+   programma» di fianco al titolo restavano due parole per riga. */
+.elenco-esiti li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .8rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--binario); }
+.es-data { font-size: .88rem; color: var(--testo-2); }
+.es-chi { grid-area: 2 / 1 / auto / -1; font-weight: 700; overflow-wrap: anywhere; }
+.es-chi small { display: block; font-size: .88rem; font-weight: 400; color: var(--testo-2); }
+.es-chi small strong { color: var(--testo); }
+/* Novità: si tocca tutta la riga, non solo il titolo. */
+.tocca li { position: relative; }
+.tocca .es-chi a::after { content: ""; position: absolute; inset: 0; }
+.giorno-novita h3 { margin: 1.5rem 0 .5rem; }
+@media (min-width: 40rem) {
+  .elenco-esiti li { grid-template-columns: 10rem minmax(0, 1fr) auto; align-items: start; }
+  .es-data { padding-top: .1rem; }
+  .es-chi { grid-area: 1 / 2; }
+  .rv-num { font-size: 1.7rem; min-height: 2.3rem; }
+  .rv:not(:last-child)::before { top: calc(2.3rem + var(--segno) / 2 - 3px); }
+  .rv-testo { font-size: .88rem; }
+  .tabella-quote thead th:nth-child(2), .tabella-quote thead th:nth-child(3), .tabella-quote thead th:nth-child(4) { width: 7rem; }
+  .rovescia-7 .rv-num { font-size: 1.5rem; }
+  .rovescia-7 .rv-testo { font-size: .85rem; }
+}
 
 /* Piè di pagina: grigio, tranquillo; la riga rossa del cartello lo apre. */
 .pie { margin-top: 3rem; padding: 1.6rem max(1rem, calc((100% - var(--max)) / 2 + 1rem)) 2.5rem; background: var(--pannello); color: var(--testo-2); font-size: .92rem; border-top: 6px solid var(--rosso); }

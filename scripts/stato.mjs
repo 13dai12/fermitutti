@@ -169,6 +169,20 @@ if (stato) {
   male(`Non trovo i dati del timer in ${join(BASE, 'repo')}.`, 'Rilancia l\'installazione: sh scripts/installa-aggiornamento-italia.sh');
 }
 
+// 4 bis. Lo storico degli scioperi passati si aggiorna una volta al giorno. Se si ferma il sito funziona lo stesso, quindi
+// nessuno se ne accorgerebbe: qui si controlla che ci sia l'ultimo sciopero finito da più di due settimane.
+try {
+  const dati = (f) => readFileSync(join(BASE, 'repo', 'data', f), 'utf8');
+  const ultimo = dati('storico.csv').trimEnd().split('\n').pop().slice(0, 10);
+  const dueSettimaneFa = giorno.format(new Date(ADESSO.getTime() - 14 * 86400000));
+  const atteso = JSON.parse(dati('scioperi.json')).scioperi.filter((s) => s.fonte !== 'cgsse' && s.fine < dueSettimaneFa).map((s) => s.inizio).sort().pop();
+  const inItaliano = (iso) => iso.split('-').reverse().join('/');
+  if (atteso && ultimo < atteso) {
+    male(`Lo storico degli scioperi passati è fermo al ${inItaliano(ultimo)}: manca quello del ${inItaliano(atteso)}.`,
+      'Il sito funziona lo stesso, con i numeri di quel giorno. Il motivo è nel registro: journalctl --user-unit fermitutti-aggiorna --since "2 days ago" | grep Storico');
+  } else bene(`Storico degli scioperi passati aggiornato: arriva al ${inItaliano(ultimo)}.`);
+} catch { /* una versione del sito senza storico: niente da dire */ }
+
 // 5. Cosa vedono i visitatori del sito
 try {
   const risposta = await fetch(`${sito.urlBase}/api/stato`, { signal: AbortSignal.timeout(10000), headers: { 'user-agent': 'FermiTutti-stato/1.0' } });
@@ -192,7 +206,7 @@ try {
 // 6. Il timer usa il codice attuale del progetto? Si confrontano i file, non i commit: i dati cambiano ogni giorno.
 const versione = (() => { try { return readFileSync(join(BASE, 'codice', 'VERSIONE'), 'utf8').trim(); } catch { return null; } })();
 if (versione && existsSync(join(PROGETTO, '.git'))) {
-  const confronto = spawnSync('git', ['-C', PROGETTO, 'diff', '--quiet', versione, 'HEAD', '--', '.', ':(exclude)data/scioperi.json', ':(exclude)data/stato.json'], { stdio: 'ignore' });
+  const confronto = spawnSync('git', ['-C', PROGETTO, 'diff', '--quiet', versione, 'HEAD', '--', '.', ':(exclude)data/scioperi.json', ':(exclude)data/stato.json', ':(exclude)data/storico.csv', ':(exclude)data/revoche.csv'], { stdio: 'ignore' });
   if (confronto.status === 0) bene(`Il timer usa il codice attuale del progetto (versione ${versione}).`);
   else if (confronto.status === 1) male(`Il timer usa ancora il codice della versione ${versione}, ma nel progetto il codice è cambiato.`, 'Dopo una modifica al codice, rilancia: sh scripts/installa-aggiornamento-italia.sh');
 }

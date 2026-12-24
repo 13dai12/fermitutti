@@ -7,7 +7,8 @@ import { dataLunga, dataMedia } from './date.mjs';
 import { STATI, statoMostrato, spiegazioneStato } from '../../src/js/schede.mjs';
 import { rappresentanti } from '../../src/js/elenchi.mjs';
 
-export function creaContesto({ archivio, stato = {}, oggi, sito, aff, versione }) {
+/** storico: gli scioperi passati (scripts/lib/storico.mjs), o null se non ci sono: le pagine restano senza quelle parti. */
+export function creaContesto({ archivio, stato = {}, oggi, sito, aff, versione, storico = null }) {
   const perSlug = new Map(archivio.scioperi.map((s) => [s.slug, s]));
   const compatti = archivio.scioperi.map((s) => compatto(s, perSlug));
   const compattiPerId = new Map(compatti.map((c) => [c.id, c]));
@@ -16,7 +17,7 @@ export function creaContesto({ archivio, stato = {}, oggi, sito, aff, versione }
   // prendono una parola che le distingue (Bing chiede titoli unici).
   const canonici = rappresentanti(compatti);
   const etichette = etichetteDistintive(archivio.scioperi, (s) => `${prefissoTitolo(statoMostrato(compattiPerId.get(s.id), oggi))}${titoloPagina(s)}`, canonici);
-  return { sito, versione, oggi, stato, aff, archivio, scioperi: archivio.scioperi, compatti, compattiPerId, perSlug, REGIONI, CITTA, settori: elencoSettori(), canonici, etichette };
+  return { sito, versione, oggi, stato, aff, archivio, scioperi: archivio.scioperi, compatti, compattiPerId, perSlug, REGIONI, CITTA, settori: elencoSettori(), canonici, etichette, storico };
 }
 
 /** «REVOCATO: » o «RINVIATO: » davanti al titolo della pagina di uno sciopero, secondo lo stato mostrato. */

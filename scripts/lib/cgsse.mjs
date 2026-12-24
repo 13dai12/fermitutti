@@ -250,8 +250,8 @@ function sindacatiDi(blocco, sospetti) {
 }
 
 /**
- * Dettaglio di uno sciopero: { data, proclamazione, stato, settore, azienda, sindacati, ambito, rilevanza, modalita, note, sospetti }.
- * stato è 'attivo', 'revocato' o null se la pagina non lo dice.
+ * Dettaglio di uno sciopero: { data, proclamazione, stato, revoca, settore, azienda, sindacati, ambito, rilevanza, modalita, note, sospetti }.
+ * stato è 'attivo', 'revocato' o null se la pagina non lo dice; revoca è il giorno della revoca (AAAA-MM-GG) o null.
  */
 export function analizzaDettaglio(html) {
   if (typeof html !== 'string') throw new ErroreCgsse('la risposta non è testo');
@@ -268,6 +268,7 @@ export function analizzaDettaglio(html) {
   };
   const statoBlocco = campoDettaglio(s, 'field-data-di-revoca') || '';
   const st = /data-stato="([a-z]{1,20})"/.exec(statoBlocco);
+  const revoca = /data-revoca="(\d{2}\/\d{2}\/\d{4})"/.exec(statoBlocco);
   const statoTesto = valore('field-data-di-revoca', 'stato') || '';
   const stato = st ? st[1] : (/^attivo$/i.test(statoTesto) ? 'attivo' : (/^revocato/i.test(statoTesto) ? 'revocato' : null));
   const proclamanti = sindacatiDi(campoDettaglio(s, 'field-sindacati-pro'), sospetti);
@@ -276,6 +277,7 @@ export function analizzaDettaglio(html) {
     data: leggiDate(valore('field-data-inizio', 'data')),
     proclamazione: daItaliana(String(valore('field-data-proclamazione', 'proclamazione') || '').slice(0, 10)),
     stato,
+    revoca: stato === 'revocato' && revoca ? daItaliana(revoca[1]) : null,
     settore: valore('field-settore', 'settore') || '',
     azienda: valore('field-azienda', 'azienda') || '',
     proclamanti,
@@ -517,6 +519,29 @@ function righeUniche(righe) {
     perNodo.set(r.nodo, r);
   }
   return [...perNodo.values()];
+}
+
+/** Scioperi generali per lo storico: tutti tranne quelli dei soli trasporti (390), che contano come trasporti. */
+const GENERALI_STORICO = SETTORI_GENERALI.filter((s) => s !== 390);
+/** Settori dello storico: quelli dei trasporti senza la sicurezza stradale (186), che nel file della prima raccolta non c'è. */
+const SETTORI_STORICO = [...SETTORI_TRASPORTI.filter((s) => s !== 186), 390];
+
+/**
+ * Gli scioperi dei trasporti e generali già passati, tra due giorni, per lo storico (scripts/aggiorna-storico.mjs).
+ * @returns {Promise<Array<{ nodo, data: { da, a }, settore, generale: boolean, revocato: boolean, pagina: string }>>} pagina: l'indirizzo
+ *   del dettaglio, l'unico posto con il giorno della revoca
+ */
+export async function leggiPeriodo({ dal, al, scarica, base = CGSSE_ELENCO }) {
+  const lettore = creaLettore({ scarica, base, avvisi: [] });
+  const trasporti = await lettore.leggi(dal, al, {}, SETTORI_STORICO);
+  const generali = [...await lettore.leggi(dal, al, {}, GENERALI_STORICO), ...await lettore.leggi(dal, al, { generale: true }, [])];
+  const revocati = [...await lettore.leggi(dal, al, { revocati: true }, [...SETTORI_STORICO, ...GENERALI_STORICO]), ...await lettore.leggi(dal, al, { generale: true, revocati: true }, [])];
+  const nodi = (righe) => new Set(righeUniche(righe).map((r) => r.nodo));
+  const nodiGenerali = nodi(generali), nodiRevocati = nodi(revocati);
+  return righeUniche([...trasporti, ...generali, ...revocati]).map((r) => ({
+    nodo: r.nodo, data: r.data, settore: r.settore || '', generale: nodiGenerali.has(r.nodo), revocato: nodiRevocati.has(r.nodo),
+    pagina: `${base.replace(/\/+$/, '')}/dettaglio-sciopero/${r.nodo}`,
+  }));
 }
 
 /**

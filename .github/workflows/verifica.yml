@@ -4,7 +4,7 @@ name: Verifica
 on:
   push:
     branches: [main]
-    paths-ignore: ['data/scioperi.json', 'data/stato.json']
+    paths-ignore: ['data/scioperi.json', 'data/stato.json', 'data/storico.csv', 'data/revoche.csv']
   pull_request:
   workflow_dispatch:
 

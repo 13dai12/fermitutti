@@ -39,13 +39,18 @@ const ATTRIBUTI = {
   'data-note': 'note', 'data-stato': 'stato', 'data-regione': 'regione', 'data-provincia': 'provincia',
 };
 
-/** Indirizzo di una pagina del calendario. L'ordine per data di ricezione (al minuto) tiene ferme le righe tra una pagina e l'altra. */
-export function urlCalendarioMit(base = MIT_CALENDARIO, pagina = 1) {
+/**
+ * Indirizzo di una pagina del calendario. L'ordine per data di ricezione (al minuto) tiene ferme le righe tra una pagina e l'altra.
+ * periodo: { dal, al } per gli scioperi passati (scripts/aggiorna-storico.mjs); il Ministero dà solo quelli che stanno per intero
+ * tra i due giorni.
+ */
+export function urlCalendarioMit(base = MIT_CALENDARIO, pagina = 1, periodo = null) {
   const u = new URL(base);
   u.searchParams.set('stato', 'all');
   u.searchParams.set('per_page', String(RIGHE_PER_PAGINA));
   u.searchParams.set('sort', 'dataRicezione');
   u.searchParams.set('direction', 'asc');
+  if (periodo) { u.searchParams.set('dataInizio', periodo.dal); u.searchParams.set('dataFine', periodo.al); }
   if (pagina > 1) u.searchParams.set('page', String(pagina));
   return u.href;
 }
@@ -106,12 +111,12 @@ export function analizzaPaginaMit(html) {
  * Se il numero di righe lette non è quello dichiarato (per esempio perché il Ministero ha aggiunto uno sciopero proprio in
  * quel momento) lancia un errore: chi chiama riprova, e un elenco incompleto non fa mai sembrare revocato uno sciopero.
  */
-export async function leggiCalendarioMit({ base = MIT_CALENDARIO, scarica }) {
+export async function leggiCalendarioMit({ base = MIT_CALENDARIO, scarica, periodo = null }) {
   const righe = [];
   let aggiornatoAl = null;
   for (let pagina = 1; ; pagina++) {
     if (pagina > MASSIMO_PAGINE) throw new ErroreMit('troppe-pagine', `il calendario del Ministero ha più di ${MASSIMO_PAGINE} pagine`);
-    const p = analizzaPaginaMit(await scarica(urlCalendarioMit(base, pagina)));
+    const p = analizzaPaginaMit(await scarica(urlCalendarioMit(base, pagina, periodo)));
     aggiornatoAl ??= p.aggiornatoAl;
     righe.push(...p.righe);
     if (p.altrePagine) continue;

@@ -7,8 +7,8 @@
 # Sicurezza:
 # - esegue solo la copia fissa del codice in $BASE/codice, che cambia soltanto rilanciando l'installazione:
 #   il codice che arriva da GitHub qui non viene mai eseguito;
-# - nella copia del repository in $BASE/repo modifica e invia soltanto data/scioperi.json e data/stato.json,
-#   più l'etichetta «stato» con l'ora dell'ultimo controllo;
+# - nella copia del repository in $BASE/repo modifica e invia soltanto data/scioperi.json e data/stato.json e, una volta al
+#   giorno, lo storico (data/storico.csv e data/revoche.csv), più l'etichetta «stato» con l'ora dell'ultimo controllo;
 # - prima di inviare costruisce il sito per prova, come farà Cloudflare.
 # Uso a mano, per esempio dopo aver controllato un calo improvviso sul sito del Ministero:
 #   ACCETTA_VARIAZIONE=1 sh ~/.local/share/fermitutti/aggiorna-italia.sh
@@ -82,8 +82,27 @@ if [ -z "$esito" ]; then
 fi
 pubblica=$(sed -n 's/^pubblica=//p' "$ESITO" | tail -n 1)
 motivo=$(sed -n 's/^motivo=//p' "$ESITO" | tail -n 1)
+# Lo storico degli scioperi passati cambia una volta al giorno, e solo quando c'è già qualcosa da pubblicare: da solo non fa
+# partire una pubblicazione. Se la fonte è guasta o la lettura non riesce restano i file di prima, e il resto va avanti.
+aggiorna_storico() {
+  if [ "$codice" -ne 0 ] || [ ! -e data/storico.csv ] || [ ! -e data/revoche.csv ] || [ ! -e "$CODICE/scripts/aggiorna-storico.mjs" ]; then return 0; fi
+  if [ "$(git log -1 --format=%cs -- data/storico.csv data/revoche.csv)" = "$(date +%F)" ]; then return 0; fi
+  if ! DATA_DIR="$REPO/data" node "$CODICE/scripts/aggiorna-storico.mjs"; then
+    git checkout --quiet HEAD -- data/storico.csv data/revoche.csv
+  fi
+}
+
+# Costruisce il sito in una cartella a parte, con il codice fisso e i dati nuovi.
+prova_costruzione() {
+  if [ -n "$PROVA" ]; then rm -rf "$PROVA"; fi
+  PROVA=$(mktemp -d)
+  # Il percorso di build.mjs passa da una variabile: se fosse il primo argomento, build.mjs si crederebbe il programma principale.
+  FERMITUTTI_BUILD="$CODICE/scripts/build.mjs" node --input-type=module -e "const { build } = await import(process.env.FERMITUTTI_BUILD); await build({ dataDir: process.argv[1], uscita: process.argv[2], log: () => {}, ambiente: {}, pubblicazione: false });" "$REPO/data" "$PROVA/public"
+}
+
 pubblica_dati() {
-  for file in data/scioperi.json data/stato.json; do
+  aggiorna_storico
+  for file in data/scioperi.json data/stato.json data/storico.csv data/revoche.csv; do
     if [ -e "$file" ]; then git add -- "$file"; fi
   done
   if git diff --cached --quiet; then
@@ -91,10 +110,14 @@ pubblica_dati() {
     return 0
   fi
 
-  # Prova di costruzione completa con il codice fisso e i dati nuovi: se fallisce non si invia niente.
-  PROVA=$(mktemp -d)
-  # Il percorso di build.mjs passa da una variabile: se fosse il primo argomento, build.mjs si crederebbe il programma principale.
-  FERMITUTTI_BUILD="$CODICE/scripts/build.mjs" node --input-type=module -e "const { build } = await import(process.env.FERMITUTTI_BUILD); await build({ dataDir: process.argv[1], uscita: process.argv[2], log: () => {}, ambiente: {}, pubblicazione: false });" "$REPO/data" "$PROVA/public"
+  # Prova di costruzione completa: se fallisce non si invia niente. Se però è cambiato lo storico si prova anche con quello di
+  # prima: gli scioperi in calendario non devono mai aspettare lui.
+  if ! prova_costruzione; then
+    if git diff --quiet HEAD -- data/storico.csv data/revoche.csv; then exit 1; fi
+    echo "Con lo storico nuovo il sito non si costruisce: rimetto quello di prima." >&2
+    git checkout --quiet HEAD -- data/storico.csv data/revoche.csv
+    prova_costruzione
+  fi
 
   git -c user.name='Fermi Tutti' -c user.email='sito@fermitutti.com' commit --quiet -m "Dati aggiornati: $motivo"
   # Se l'invio non riesce (rete caduta proprio adesso) non si perde niente: il prossimo giro riparte da GitHub e rifà tutto.

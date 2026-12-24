@@ -40,11 +40,13 @@ const VOCI_MENU = [
   ['/citta/', 'Città'],
   ['/settore/', 'Settori', 'solo-largo'],
   ['/calendario/', 'Calendario'],
+  ['/storico/', 'Storico', 'solo-largo', 'storico'],
   ['/assistente/', 'Chiedi'],
 ];
 
-function navigazione(percorso) {
-  return `<nav class="nav" aria-label="Sezioni del sito"><ul>${VOCI_MENU.map(([href, testo, classe]) => {
+/** Il menu. Una voce con il quarto campo c'è solo se il sito ha quella parte (sito.storico). */
+function navigazione(percorso, sito) {
+  return `<nav class="nav" aria-label="Sezioni del sito"><ul>${VOCI_MENU.filter(([, , , serve]) => !serve || sito[serve]).map(([href, testo, classe]) => {
     const attuale = href === '/' ? percorso === '/' : percorso.startsWith(href) || (href === '/citta/' && percorso.startsWith('/regione/'));
     return `<li${classe ? ` class="${classe}"` : ''}><a href="${href}"${attuale ? ' aria-current="page"' : ''}>${testo}</a></li>`;
   }).join('')}</ul></nav>`;
@@ -87,7 +89,7 @@ export function titoloBreve(candidati, max = MAX_TITOLO) {
 
 /**
  * Impaginazione comune a tutte le pagine.
- * @param {object} p - { sito, versione, titolo, titoloCompleto, titoliBrevi, descrizione, percorso, canonico, corpo, ogImmagine, ogAlt, ogTipo, jsonLd, noindex, tipoPagina, attributi }
+ * @param {object} p - { feed, sito, versione, titolo, titoloCompleto, titoliBrevi, descrizione, percorso, canonico, corpo, ogImmagine, ogAlt, ogTipo, jsonLd, noindex, tipoPagina, attributi }
  *   titoliBrevi: versioni più corte del titolo, in ordine, per quando il titolo non sta in MAX_TITOLO (vedi titoloBreve).
  */
 export function pagina(p) {
@@ -125,7 +127,7 @@ ${sito.adsense ? `<meta name="google-adsense-account" content="${e(sito.adsense)
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161719" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="/icona.svg" type="image/svg+xml">
+${p.feed ? `<link rel="alternate" type="application/atom+xml" title="${e(`${sito.nome}: novità sugli scioperi`)}" href="${e(p.feed)}">\n` : ''}<link rel="icon" href="/icona.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icona-180.png">
 <link rel="preload" href="/caratteri/atkinson-regolare.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${r}/stile.css">
@@ -136,7 +138,7 @@ ${jsonLd}</head>
 <header class="testata">
 <a class="marchio" href="/">${ICONA_SVG}<span>${e(sito.nome)}</span></a>
 <button type="button" class="tema-btn" id="tema-btn" aria-label="Cambia tema: chiaro o scuro"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18V3z" fill="currentColor"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-${navigazione(p.percorso)}
+${navigazione(p.percorso, sito)}
 </header>
 <div id="avviso-dati" class="avviso avviso-attenzione" role="status" hidden>
 <strong>Attenzione:</strong> <span id="avviso-dati-testo">i dati potrebbero non essere aggiornati.</span> <a href="/stato/">Stato degli aggiornamenti</a>
@@ -149,7 +151,8 @@ ${p.corpo}
 <ul class="pie-link">
 <li><a href="/settore/">Scioperi per settore</a></li>
 <li><a href="/scioperi/">Scioperi per mese</a></li>
-<li><a href="/guide/">Guide</a></li>
+<li><a href="/novita/">Novità: revoche e nuovi scioperi</a></li>
+${sito.storico ? '<li><a href="/storico/">Quanti scioperi si fanno davvero</a></li>\n' : ''}<li><a href="/guide/">Guide</a></li>
 <li><a href="/rimborsi/">Rimborsi</a></li>
 <li><a href="/come-funziona/">Come funziona</a></li>
 <li><a href="/fonti/">Fonti dei dati</a></li>

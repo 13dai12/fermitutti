@@ -106,6 +106,17 @@ for (const percorso of ['/ics/italia.ics', '/ics/citta-roma.ics']) {
   });
 }
 
+// Lo storico è un di più: se i suoi file sono rotti il sito si costruisce senza, e se ne accorge solo questo controllo.
+await controlla('Storico e novità', async () => {
+  const attese = { '/storico/': /href="\/dati\/[^"]+[.]csv"/, '/novita/': /<h1>Scioperi revocati/, '/novita.xml': /^<\?xml[^>]*>\s*<feed / };
+  const rotte = [];
+  for (const [p, atteso] of Object.entries(attese)) {
+    const r = await richiesta(`https://${dominio}${p}`);
+    if (r.status !== 200 || !atteso.test(await r.text())) rotte.push(`${p} (stato ${r.status})`);
+  }
+  if (!rotte.length) ok('Storico e novità online'); else ko('Storico e novità online', rotte.join(', '));
+});
+
 await controlla('security.txt', async () => {
   const r = await richiesta(`https://${dominio}/.well-known/security.txt`);
   const t = await r.text();

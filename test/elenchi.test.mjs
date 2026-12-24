@@ -10,7 +10,7 @@ import { creaAssistente } from '../src/js/assistente.mjs';
 import { orariMezzi, mezziDelGiorno } from '../src/js/orari.mjs';
 import { aggiungiGiorni } from '../src/js/date.mjs';
 import { htmlElenchi } from '../scripts/lib/pagine.mjs';
-import { fasceInBreve } from '../scripts/lib/fasce.mjs';
+import { fasceInBreve, htmlRigheCitta, htmlFasce, tplTutte } from '../scripts/lib/fasce.mjs';
 import { compattiDiProva, baseDiProva } from './aiuto.mjs';
 import { buildDiProva } from './costruisci.mjs';
 
@@ -140,4 +140,25 @@ test('scheda: le fasce lette nell\'avviso di uno sciopero non si promettono per 
   const amt = (giorno) => fasceInBreve({ inizio: giorno, giorno_da: giorno, giorno_a: giorno, settore_slug: 'bus-metro', zona_tipo: 'provincia', regione: 'Liguria', provincia: 'Genova', categoria: 'PERSONALE SOC. AMT DI GENOVA' });
   assert.equal(amt('2026-12-04'), 'Garantiti: bus e metro AMT 6-9 e 17:30-20:30');
   assert.equal(amt('2027-01-08'), null);
+});
+
+test('fasce garantite di tutta Italia: una riga per città, e un vecchio avviso non diventa una promessa', async () => {
+  const voce = (altro) => ({ id: 'x', tipo: 'tpl', citta: 'Genova', azienda: 'AMT (Genova)', fasce: [{ giorni: 'tutti', dalle: '06:00', alle: '09:00' }, { giorni: 'tutti', dalle: '17:30', alle: 'fine servizio' }], fasce_testo: 'testo', ...altro });
+  const riga = (v, giorno) => htmlRigheCitta([v], giorno).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  assert.match(htmlRigheCitta([voce({ origine: 'regola' })], '2027-02-02'), /<a href="\/citta\/genova\/">Genova<\/a><span><strong>.*6-9.*<\/strong><small>AMT<\/small>/);
+  assert.equal(riga(voce({ origine: 'regola' }), '2027-02-02'), 'Genova 6-9 e dalle 17:30 a fine servizio AMT');
+  const avviso = voce({ origine: 'avviso', avviso_del: '2026-12-04' });
+  assert.equal(riga(avviso, '2027-02-02'), "Genova l'ultima volta 6-9 e dalle 17:30 a fine servizio AMT");
+  assert.doesNotMatch(htmlRigheCitta([avviso], '2027-02-02'), /<strong>/);
+  assert.equal(riga(avviso, '2026-12-04'), 'Genova 6-9 e dalle 17:30 a fine servizio AMT', 'nel giorno del suo sciopero l\'avviso vale');
+  assert.equal(riga(voce({ fasce: [], fasce_testo: null }), null), 'Genova AMT, orari non trovati');
+  // Tutte le città con almeno un'azienda, una volta sola e in ordine alfabetico.
+  const citta = [...htmlRigheCitta(tplTutte()).matchAll(/<li><a href="\/citta\/[^"]+">([^<]+)<\/a>/g)].map((m) => m[1].replaceAll('&#39;', "'"));
+  assert.deepEqual(citta, [...new Set(tplTutte().map((v) => v.citta))].sort((a, b) => a.localeCompare(b, 'it')));
+  // I testi ufficiali di 52 aziende non si ripetono in ogni sciopero nazionale: stanno nella pagina della loro città.
+  const sezione = htmlFasce([{ titolo: 'Bus, tram e metro: città per città', voci: tplTutte(), aperto: false, righe: { giorno: '2027-02-02' } }]);
+  assert.doesNotMatch(sezione, /<blockquote/);
+  assert.match(sezione, /martedì 2 febbraio/);
+  const { uscita } = await buildDiProva();
+  assert.match(readFileSync(join(uscita, 'settore/bus-metro/index.html'), 'utf8'), /class="fasce-citta"/);
 });

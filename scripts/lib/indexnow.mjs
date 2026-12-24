@@ -10,6 +10,7 @@ import { costruisciElenchi, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTAGLIO } from
 import { rispostaDomani, prossimiScioperi } from '../../src/js/risposta.mjs';
 import { toccaZona, toccaSettore, attivoTra } from '../../src/js/filtri.mjs';
 import { aggiungiGiorni } from './date.mjs';
+import { novitaNuove } from './novita.mjs';
 
 /**
  * Impronta del commit pubblicato (variabile CF_PAGES_COMMIT_SHA di Cloudflare Pages), scritta dalla build in
@@ -75,7 +76,8 @@ export function pagineCambiate(prima, dopo) {
   const cPrima = compattiDi(prima.archivio);
   const cDopo = compattiDi(dopo.archivio);
   const zone = pagineDiZona().filter((p) => firmaZona(cPrima, prima.oggi, p) !== firmaZona(cDopo, dopo.oggi, p)).map((p) => p.percorso);
-  return [...zone, ...pagineMesiCambiate(cPrima, prima.oggi, cDopo, dopo.oggi), ...pagineScioperiCambiate(prima, dopo)];
+  const novita = novitaNuove(prima, dopo) ? ['/novita/', ...(zone.includes('/') ? [] : ['/'])] : [];
+  return [...zone, ...novita, ...pagineMesiCambiate(cPrima, prima.oggi, cDopo, dopo.oggi), ...pagineScioperiCambiate(prima, dopo)];
 }
 
 /**
@@ -93,13 +95,14 @@ export function pagineMesiCambiate(cPrima, oggiPrima, cDopo, oggiDopo) {
 /**
  * Che cosa fare dato l'elenco dei file cambiati tra due commit: 'codice' se è cambiato il codice o un file di dati che
  * entra in tutte le pagine (fasce, luoghi, settori...): allora si costruiscono le due versioni e si confrontano
- * (pagineConTestoCambiato). 'dati' se sono cambiati solo scioperi e stato, 'niente' se non cambia nulla delle pagine
+ * (pagineConTestoCambiato). 'dati' se sono cambiati solo scioperi, stato e storico (che ogni giorno sposta di poco i suoi
+ * numeri in tutte le città: non è un motivo per segnalarle), 'niente' se non cambia nulla delle pagine
  * (documenti, prove, workflow, dipendenze npm). Le dipendenze non entrano nell'HTML: servono alle immagini di anteprima
  * (resvg) e alle prove (puppeteer, ical.js). Aggiornarle non cambia nessuna pagina, quindi non si manda niente a
  * IndexNow (Bing chiede di segnalare solo i contenuti cambiati).
  */
 export function tipoDiCambio(file) {
-  const dati = ['data/scioperi.json', 'data/stato.json'];
+  const dati = ['data/scioperi.json', 'data/stato.json', 'data/storico.csv', 'data/revoche.csv'];
   // Il codice dell'avviso stesso non entra nelle pagine: cambiarlo non è un motivo per segnalarle.
   const soloAvviso = (f) => f === 'scripts/indexnow.mjs' || f === 'scripts/lib/indexnow.mjs';
   if (file.some((f) => (/^(scripts|src|config|functions)\//.test(f) && !soloAvviso(f)) || (f.startsWith('data/') && !dati.includes(f)))) return 'codice';

@@ -1,7 +1,7 @@
 // Fasce di garanzia ufficiali (data/fasce_garanzia.json): solo dati con fonte e data di verifica.
 import { readFileSync } from 'node:fs';
 import { e, urlSicuro } from './html.mjs';
-import { dataLunga, festivo } from './date.mjs';
+import { dataLunga, festivo, dataMedia } from './date.mjs';
 import { chiaveLuogo } from '../../src/js/filtri.mjs';
 import { cittaDaProvincia, CITTA } from './luoghi.mjs';
 
@@ -128,9 +128,9 @@ function oraBreve(o) {
   return m === '00' ? String(+h) : `${+h}:${m}`;
 }
 
-/** Fasce valide nel giorno indicato: festive di domenica e nei festivi, altrimenti feriali (il sabato è feriale). */
+/** Fasce valide nel giorno indicato: festive di domenica e nei festivi, altrimenti feriali (il sabato è feriale). Senza giorno, feriali. */
 function fasceDelGiorno(v, giorno) {
-  const tipo = festivo(giorno) ? 'festivi' : 'feriali';
+  const tipo = giorno && festivo(giorno) ? 'festivi' : 'feriali';
   const scelte = v.fasce.filter((f) => f.giorni === tipo || f.giorni === 'tutti');
   return scelte.length ? scelte : null;
 }
@@ -249,12 +249,39 @@ function htmlVoce(v, { breve = false, dettagli = null } = {}) {
 }
 
 /**
- * Sezione delle fasce garantite. gruppi: [{ titolo, voci, aperto, breve?: (voce) => boolean, dettagli?: (voce) => { url, testo } | null }]:
- * breve e dettagli scelgono, voce per voce, la forma breve con il link alla pagina che ha il testo intero (vedi htmlVoce).
+ * Bus, tram e metro di tutta Italia, una riga per città: gli orari di quel giorno e il link alla pagina della città, che ha
+ * il testo ufficiale e la fonte. Serve agli scioperi nazionali e alla pagina del settore, che prima ripetevano per intero i
+ * testi di 52 aziende: 4.700 parole uguali in ognuna. Gli orari letti nell'avviso di un altro sciopero non sono una promessa:
+ * stanno dopo «l'ultima volta» e non in grassetto. giorno: YYYY-MM-DD, o null per i giorni feriali.
+ */
+export function htmlRigheCitta(voci, giorno = null) {
+  const azienda = (v) => {
+    const nome = e(v.azienda.replace(/ \(.*\)$/, ''));
+    const fasce = v.fasce && v.fasce.length ? fasceDelGiorno(v, giorno) : null;
+    if (!fasce) return `<small>${nome}, ${v.fasce_testo ? 'orari nella pagina della città' : 'orari non trovati'}</small>`;
+    // «6-9» non si spezza a fine riga; «dalle 17:30 a fine servizio» sì, se no esce dallo schermo di un telefono.
+    const orari = fasce.map(intervalloBreve).map((t) => (/^[\d:]+-[\d:]+$/.test(t) ? `<span class="fascia-breve">${t}</span>` : e(t))).join(' e ');
+    return v.origine === 'avviso' && v.avviso_del !== giorno ? `<span>l'ultima volta ${orari}</span><small>${nome}</small>` : `<strong>${orari}</strong><small>${nome}</small>`;
+  };
+  const citta = [...Map.groupBy(voci, (v) => v.citta)].sort(([a], [b]) => a.localeCompare(b, 'it'));
+  return `<ul class="fasce-citta">${citta.map(([nome, l]) => {
+    const c = CITTA.find((x) => x.nome === nome);
+    return `<li>${c ? `<a href="/citta/${e(c.slug)}/">${e(nome)}</a>` : `<span>${e(nome)}</span>`}<span>${l.map(azienda).join('')}</span></li>`;
+  }).join('')}</ul>`;
+}
+
+/**
+ * Sezione delle fasce garantite. gruppi: [{ titolo, voci, aperto, breve?: (voce) => boolean, dettagli?: (voce) => { url, testo } | null,
+ * righe?: { giorno } }]: breve e dettagli scelgono, voce per voce, la forma breve con il link alla pagina che ha il testo
+ * intero (vedi htmlVoce); righe mette una riga per città (vedi htmlRigheCitta).
  */
 export function htmlFasce(gruppi, { titolo = 'Cosa resta garantito', intro = '' } = {}) {
   if (!gruppi.length) return '';
   const corpo = gruppi.map((g) => {
+    if (g.righe) {
+      const righe = `<p>Quando sono garantiti bus, tram e metro ${g.righe.giorno ? e(dataMedia(g.righe.giorno)) : 'nei giorni feriali'}. Tocca la città per il testo ufficiale. «L'ultima volta»: lì l'azienda decide gli orari sciopero per sciopero, quindi possono cambiare.</p>\n${htmlRigheCitta(g.voci, g.righe.giorno)}`;
+      return gruppi.length === 1 ? `<h3>${e(g.titolo)}</h3>${righe}` : `<details><summary>${e(g.titolo)}</summary>${righe}</details>`;
+    }
     const lista = `<ul class="elenco-fasce">${g.voci.map((v) => htmlVoce(v, { breve: Boolean(g.breve && g.breve(v)), dettagli: g.dettagli ? g.dettagli(v) : null })).join('')}</ul>`;
     if (g.aperto) return `<h3>${e(g.titolo)}</h3>${lista}`;
     return `<details><summary>${e(g.titolo)}</summary>${lista}</details>`;
