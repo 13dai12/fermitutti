@@ -78,9 +78,12 @@ export function rispostaDomani(scioperi, oggi, { zona = null, settori = null, do
   // L'aeroporto di casa si nomina sempre. Per tutta Italia no, se è già compreso in uno sciopero di tutti gli aerei: ma se è
   // stato revocato o rinviato lo si dice lo stesso (qui sotto, dalla lista intera).
   const daDire = zona ? lista : daNominare(lista);
-  // Quelli delle altre città si dicono tutti, anche se per il Ministero sono scioperi locali: per chi vola è lo stesso.
-  const altriAeroporti = zona ? daNominare(pertinenti(scioperi.filter((s) => inAltroAeroporto(s, zona)), null, settori), lista) : [];
+  const altriAeroporti = zona ? daNominare(tutti.filter((s) => inAltroAeroporto(s, zona)), lista) : [];
   const altrove = tutti.filter((s) => inAltroComune(s, zona));
+  // Merci, servizi in appalto, «esclusi i trasporti»: non fermano chi viaggia, ma nel calendario ufficiale ci sono. In quei
+  // giorni non si scrive che il calendario è vuoto: «non c'è sciopero per chi viaggia», come nell'elenco.
+  const lasciati = scioperi.filter((s) => attivo(s) && toccaZona(s, zona) && toccaSettore(s, settori) && !principaleDi(settori)(s));
+  const perChi = (prova) => (lasciati.some(prova) ? ' per chi viaggia' : '');
   const oggiPieni = nelGiorno(daDire, oggi, pieno);
   const oggiParziali = nelGiorno(daDire, oggi, parziale);
   const domaniPieni = nelGiorno(daDire, domani, pieno);
@@ -90,7 +93,7 @@ export function rispostaDomani(scioperi, oggi, { zona = null, settori = null, do
   let link = null;
   if (domaniPieni.length) frasi.push(`Sì. Domani, ${dataMedia(domani)}, c'è sciopero${qui}: ${elenco(domaniPieni)}.`);
   else if (domaniParziali.length) frasi.push(`In parte. Domani, ${dataMedia(domani)}, per alcuni settori ${inParte(domaniParziali, domani)}: guarda gli orari qui sotto.`);
-  else frasi.push(`No. Domani, ${dataMedia(domani)}, non c'è sciopero${qui} nel calendario ufficiale.`);
+  else frasi.push(`No. Domani, ${dataMedia(domani)}, non c'è sciopero${qui}${perChi((s) => attivoTra(s, domani))} nel calendario ufficiale.`);
   const domaniAltrove = nelGiorno(altrove, domani, (s, g) => attivoTra(s, g));
   if (domaniAltrove.length) frasi.push(`In provincia: ${elenco(domaniAltrove)}.`);
   // «Se voli: domani c'è sciopero all'aeroporto di Bologna.»
@@ -130,7 +133,7 @@ export function rispostaDomani(scioperi, oggi, { zona = null, settori = null, do
       frasi.push(`Il prossimo è ${dataMedia(dopo.inizio)}: ${minuscola(dopo.titolo)}${giaDal(dopo)}.`);
       link = { testo: `Vai allo sciopero di ${dataMedia(dopo.inizio)}`, url: `/sciopero/${dopo.slug}/` };
     } else {
-      frasi.push(`Per ora non c'è nessun altro sciopero${qui} in calendario.`);
+      frasi.push(`Per ora non c'è nessun altro sciopero${qui}${perChi((s) => s.a > domani)} in calendario.`);
     }
   }
   return {

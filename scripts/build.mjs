@@ -19,7 +19,7 @@ import { titoloScheda } from './lib/presenta.mjs';
 import { validaFasce, validaAziendeCitta, perAssistente, TUTTE as FASCE } from './lib/fasce.mjs';
 import { preparaAffiliati } from './lib/affiliati.mjs';
 import { evento, calendario } from './lib/ics.mjs';
-import { toccaZona, toccaSettore, perPasseggeri } from '../src/js/filtri.mjs';
+import { toccaZona, toccaSettore, perPasseggeri, soloDiNome, inAltroAeroporto } from '../src/js/filtri.mjs';
 import { validaArchivio } from './lib/valida-archivio.mjs';
 import { creaContesto, testiEvento, datiAnteprima } from './lib/contesto.mjs';
 import * as P from './lib/pagine.mjs';
@@ -288,20 +288,22 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   };
   const nelCalendario = archivio.scioperi; // anche revocati e conclusi recenti: i calendari devono ricevere la revoca
   const daCompatto = (s) => compattiPerId.get(s.id);
+  // Nel calendario di una città niente scioperi degli aeroporti di altre città: sono in quello degli aerei.
+  const diQui = (zona) => (s) => { const c = daCompatto(s); return toccaZona(c, zona) && !inAltroAeroporto(c, zona) && perPasseggeri(c); };
   scriviIcs('italia', 'Tutti gli scioperi in Italia', 'Scioperi dei trasporti in tutta Italia dal calendario ufficiale del Ministero.', nelCalendario);
   for (const c of CITTA) {
     const zona = { tipo: 'citta', provincia: c.provincia, regione: c.regione };
     scriviIcs(`citta-${c.slug}`, `Scioperi ${aCitta(c.nome)}`, `Scioperi locali, della regione ${c.regione} e nazionali che toccano ${c.nome} (senza il solo trasporto merci).`,
-      nelCalendario.filter((s) => toccaZona(daCompatto(s), zona) && perPasseggeri(daCompatto(s))));
+      nelCalendario.filter(diQui(zona)));
   }
   for (const r of REGIONI) {
     const zona = { tipo: 'regione', regione: r.nome };
     scriviIcs(`regione-${r.slug}`, `Scioperi in ${r.nome}`, `Scioperi locali, regionali e nazionali che toccano la regione ${r.nome} (senza il solo trasporto merci).`,
-      nelCalendario.filter((s) => toccaZona(daCompatto(s), zona) && perPasseggeri(daCompatto(s))));
+      nelCalendario.filter(diQui(zona)));
   }
   for (const st of settori) {
     scriviIcs(`settore-${st.slug}`, `Scioperi: ${st.nome.toLowerCase()}`, `Scioperi del settore ${st.nome.toLowerCase()} in tutta Italia, compresi gli scioperi generali che lo riguardano.`,
-      nelCalendario.filter((s) => toccaSettore(daCompatto(s), [st.slug])));
+      nelCalendario.filter((s) => toccaSettore(daCompatto(s), [st.slug]) && !soloDiNome(daCompatto(s))));
   }
   for (const s of archivio.scioperi) {
     scrivi(join(uscita, 'ics', 'sciopero', `${s.slug}.ics`), calendario({ nome: titoloScheda(s), descrizione: `Sciopero del ${dataLunga(s.inizio)}`, prodid, eventi: [eventiCache.get(s.id)] }));

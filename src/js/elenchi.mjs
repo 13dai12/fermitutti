@@ -1,6 +1,6 @@
 // Costruzione delle sezioni "Oggi", "Domani", "Prossimi giorni" e della linea dei prossimi giorni (condivisa tra build e browser).
 import { aggiungiGiorni, dataMedia, giornoSettimana } from './date.mjs';
-import { toccaZona, toccaSettore, toccaGiorno, neiGiorniDi, ordinaScioperi, perPasseggeri, attivo, attivoTra, giornoPieno, giornoParziale, inAltroAeroporto } from './filtri.mjs';
+import { toccaZona, toccaSettore, toccaGiorno, neiGiorniDi, ordinaScioperi, perPasseggeri, soloDiNome, attivo, attivoTra, giornoPieno, giornoParziale, inAltroAeroporto } from './filtri.mjs';
 
 /** Chiave di uno sciopero per chi viaggia: due scioperi con la stessa chiave si distinguono solo per i sindacati. */
 function firma(s) {
@@ -47,9 +47,10 @@ const raggruppati = (g) => ({ principali: raggruppa(g.principali), altri: raggru
 /**
  * Gli scioperi principali di una pagina: quelli che fermano chi viaggia. Nella pagina di un settore contano anche gli
  * scioperi di quel settore che di norma non fermano i passeggeri (merci, servizi in appalto): sono quelli che cerca chi la apre.
+ * Non quelli che del settore portano solo il nome (soloDiNome).
  */
 export function principaleDi(settori) {
-  return (s) => perPasseggeri(s) || Boolean(settori && settori.includes(s.settore));
+  return (s) => perPasseggeri(s) || Boolean(settori && settori.includes(s.settore) && !soloDiNome(s));
 }
 
 function dividi(lista, principale) {
@@ -143,15 +144,17 @@ function lineaGiorni(lista, oggi, zona, ancoraDi) {
 }
 
 const locale = (s) => s.zona !== 'nazionale';
+/** Gli scioperi di una zona. Quello di un aeroporto solo è di lì se è il suo aeroporto, comunque lo registri il Ministero. */
+const dellaZona = (zona) => (s) => (s.aeroporto ? !inAltroAeroporto(s, zona) : locale(s));
 
 /**
  * Un giorno oltre i primi `dettaglio` nella pagina di una città o di una regione. Gli scioperi della zona, compresi quelli del
- * suo aeroporto, restano schede intere; i nazionali, uguali in più di cento pagine, stanno in una riga sola insieme a quelli cominciati prima e ancora in
- * corso (righeNazionali in schede.mjs); quelli nazionali che di norma non toccano chi viaggia restano nelle pagine dei mesi.
- * null se non resta niente da mostrare.
+ * suo aeroporto, restano schede intere; i nazionali e quelli degli aeroporti di altre città, uguali in più di cento pagine, stanno
+ * in righe brevi insieme a quelli cominciati prima e ancora in corso (righeNazionali in schede.mjs); quelli nazionali che di
+ * norma non toccano chi viaggia restano nelle pagine dei mesi. null se non resta niente da mostrare.
  */
 function giornoLontano(g, continuano, zona) {
-  const diQui = (s) => locale(s) || Boolean(s.aeroporto && !inAltroAeroporto(s, zona));
+  const diQui = dellaZona(zona);
   const principali = g.principali.filter(diQui), altri = g.altri.filter(diQui);
   const brevi = [...g.principali, ...continuano].filter((s) => !diQui(s));
   if (!brevi.length && !principali.length && !altri.length) return null;
@@ -215,7 +218,7 @@ export function costruisciElenchi(scioperi, oggi, { zona = null, settori = null,
     const stato = statoGiorno(perChiViaggia, g.giorno, zona);
     const oltre = limite != null && g.giorno > limite;
     if (!oltre || !zona) return { ...separaBrevi({ giorno: g.giorno, ...raggruppati(g) }, oltre), stato, continuano };
-    tralasciati += g.altri.filter((s) => !locale(s)).length;
+    tralasciati += g.altri.filter((s) => !dellaZona(zona)(s)).length;
     return giornoLontano({ giorno: g.giorno, stato, ...raggruppati(g) }, continuano, zona);
   }).filter(Boolean);
   const conStato = (g) => ({ ...g, stato: statoGiorno(perChiViaggia, g.giorno, zona), continuano: [] });

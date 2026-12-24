@@ -32,7 +32,7 @@ test('ogni pagina della sitemap si raggiunge dalla home con link normali (<a hre
 /** Le righe «Anche in questo giorno» sono scioperi già mostrati più su: non sono le righe brevi degli scioperi lontani. */
 const senzaContinuano = (html) => html.replace(/<div class="continuano">.*?<\/div>/gs, '');
 
-test('righe brevi: solo scioperi nazionali oltre i giorni di dettaglio; i locali, e quelli dell\'aeroporto di casa, restano schede intere', async () => {
+test('righe brevi: solo scioperi nazionali, o dell\'aeroporto di un\'altra città, oltre i giorni di dettaglio; i locali e l\'aeroporto di casa restano schede intere', async () => {
   const { uscita } = await buildDiProva();
   const perSlug = new Map(archivioDiProva().scioperi.map((s) => [s.slug, s]));
   const limite = aggiungiGiorni(OGGI, GIORNI_DETTAGLIO);
@@ -47,7 +47,7 @@ test('righe brevi: solo scioperi nazionali oltre i giorni di dettaglio; i locali
     for (const [, slug] of prossimi.matchAll(/<li class="breve [^"]*" data-id="[^"]*"><a href="\/sciopero\/([^/]+)\/">/g)) {
       const s = perSlug.get(slug);
       brevi++;
-      assert.equal(s.zona_tipo, 'nazionale', `${p}: ${slug} in riga breve ma non è nazionale`);
+      assert.ok(!diCasa(s, p) && (s.zona_tipo === 'nazionale' || aeroportoDi(s.categoria, s.settore_slug)), `${p}: ${slug} in riga breve ma è di qui`);
       assert.ok((s.giorno_da || s.inizio) > limite || (s.inizio_precedente || '') > limite, `${p}: ${slug} in riga breve ma è entro ${GIORNI_DETTAGLIO} giorni`);
     }
     for (const [, slug] of prossimi.matchAll(/<li class="scheda [^"]*" data-id="[^"]*">\s*<p class="scheda-etichette">.*?<a href="\/sciopero\/([^/]+)\/">/gs)) {

@@ -5,7 +5,7 @@ import { infoSettore } from './normalizza.mjs';
 import { cittaDaProvincia } from './luoghi.mjs';
 import { fasceInBreve } from './fasce.mjs';
 import { finestreSciopero } from './finestre.mjs';
-import { aeroportoDi, alAeroporto, fermaTuttiGliAerei, nomeAeroporto } from './aeroporti.mjs';
+import { aeroportoDi, alAeroporto, fermaTuttiGliAerei, nomeAeroporto, soloMerci } from './aeroporti.mjs';
 import { chiaveLuogo } from '../../src/js/filtri.mjs';
 import { aCitta } from '../../src/js/risposta.mjs';
 
@@ -369,6 +369,8 @@ export function compatto(s, perSlug) {
     ...(trattaDi(s) ? { tratta: true } : {}),
     // Lo sciopero di un aeroporto solo vale lì, anche se il Ministero lo segna di tutta Italia (inAltroAeroporto in filtri.mjs).
     ...(aeroporto ? { aeroporto: { nomi: aeroporto.nomi, province: aeroporto.province, regione: aeroporto.regione } } : {}),
+    // Chi negli aeroporti lavora solo con le merci non ferma chi vola: come il settore merci (perPasseggeri in filtri.mjs).
+    ...(soloMerci(s.categoria, s.settore_slug) ? { solo_merci: true } : {}),
     // Quello di tutti gli aerei d'Italia comprende già quello di un aeroporto nelle stesse ore (daNominare in filtri.mjs).
     ...(s.settore_slug === 'aerei' && s.zona_tipo === 'nazionale' && !aeroporto && !s.esclude_trasporti && fermaTuttiGliAerei(s.categoria) ? { tutti_gli_aerei: true } : {}),
   };

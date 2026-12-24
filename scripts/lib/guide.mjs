@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { e, urlSicuro, pagina } from './html.mjs';
 import { aggiungiGiorni, dataBreve, dataMedia, dataLunga, pasqua } from './date.mjs';
-import { attivo, toccaSettore, neiGiorniDi, ordinaScioperi } from '../../src/js/filtri.mjs';
+import { attivo, toccaSettore, soloDiNome, neiGiorniDi, ordinaScioperi } from '../../src/js/filtri.mjs';
 import { raggruppa } from '../../src/js/elenchi.mjs';
 import { voceBreveModello, gruppiBrevi } from '../../src/js/schede.mjs';
 import { LINK_LEGGE_146, LINK_REGOLE_TRENI, LINK_TRENI_GARANTITI, LINK_ITALO } from '../../src/js/viaggio.mjs';
@@ -45,7 +45,7 @@ function jsonLdBriciole(ctx, briciole, percorso) {
  */
 export function htmlProssimiDelSettore(ctx, settori, { giorni = 60, maxGiorni = 8, vuoto }) {
   const fine = aggiungiGiorni(ctx.oggi, giorni);
-  const lista = ordinaScioperi(ctx.compatti.filter((s) => attivo(s) && toccaSettore(s, settori) && !s.esclude_trasporti).map((s) => neiGiorniDi(s, settori)).filter((s) => s.a >= ctx.oggi && s.da <= fine));
+  const lista = ordinaScioperi(ctx.compatti.filter((s) => attivo(s) && toccaSettore(s, settori) && !soloDiNome(s)).map((s) => neiGiorniDi(s, settori)).filter((s) => s.a >= ctx.oggi && s.da <= fine));
   const perGiorno = new Map();
   for (const s of lista) {
     const g = s.inizio > ctx.oggi ? s.inizio : ctx.oggi;

@@ -89,6 +89,20 @@ export function fermaTuttiGliAerei(categoria) {
   return TUTTA_ENAV.test(t) || (TUTTO_IL_SETTORE.test(t) && !UNA_PARTE.test(t) && !aeroportiNominati(t, 'aerei').length);
 }
 
+/** Chi negli aeroporti lavora con le merci: parole e società scritte così nei testi veri, da un elenco chiuso. */
+const LAVORO_MERCI = /\b(?:CARICO E SCARICO|SCARICO E CARICO|MAGAZZINO) MERCI\b|\bSOC\.? (?:POSTE AIR|SAVE) CARGO\b/;
+/** Accanto alle merci c'è anche altro: allora lo sciopero può toccare chi vola. */
+const NON_SOLO_MERCI = /\b(?:BAGAGLI|PASSEGGERI|VIAGGIATORI|COMPAGNI[AE]|SOCC|ESCLUS[IEAO]|RAMPA|SCALO|VOLO)\b/;
+
+/**
+ * Lo sciopero aereo è solo di chi lavora con le merci («ADDETTO ALLO SCARICO E CARICO MERCI SOC. GDA HANDLING»)? Di norma non
+ * ferma i passeggeri: si mostra come quelli del settore merci. Nel dubbio, no: resta uno sciopero degli aerei.
+ */
+export function soloMerci(categoria, settore) {
+  const t = String(categoria ?? '').toUpperCase().replace(/\s+/g, ' ').trim();
+  return settore === 'aerei' && LAVORO_MERCI.test(t) && !NON_SOLO_MERCI.test(t);
+}
+
 /** «Napoli», «Milano Linate e Malpensa», «Bari e Brindisi». */
 function unisciNomi([a, b]) {
   if (!b) return a.nome;

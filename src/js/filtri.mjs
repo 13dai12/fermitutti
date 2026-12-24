@@ -37,13 +37,15 @@ export function stessaRegione(a, b) {
 }
 
 /**
- * Vero se lo sciopero riguarda la zona.
+ * Vero se lo sciopero riguarda la zona, o se nella zona si mostra con il suo nome (quello di un aeroporto solo).
  * zona: null (tutta Italia) | { tipo: 'citta', provincia, regione } | { tipo: 'regione', regione }
  */
 export function toccaZona(s, zona) {
   if (!zona || s.zona === 'nazionale') return true;
-  // L'aeroporto di una città può stare fuori dalla zona ufficiale: Malpensa è in provincia di Varese, Ronchi (Trieste) di Gorizia.
-  if (s.aeroporto && !inAltroAeroporto(s, zona)) return true;
+  // Un aeroporto solo si mostra ovunque, comunque lo registri il Ministero («Italia», «Sicilia», «Locale»): un volo tocca due
+  // città, e la risposta, la linea dei giorni e l'elenco di una pagina devono parlare degli stessi scioperi. Se è di casa o di
+  // un'altra città lo dice inAltroAeroporto. Chi lavora solo con le merci interessa solo dove sta.
+  if (s.aeroporto && (!s.solo_merci || !inAltroAeroporto(s, zona))) return true;
   if (zona.tipo === 'regione' || s.zona === 'regione') return stessaRegione(s.regione, zona.regione);
   return stessaProvincia(s.provincia, zona.provincia);
 }
@@ -116,14 +118,22 @@ export function ordinaScioperi(lista) {
 }
 
 /**
- * Uno sciopero conta per chi viaggia? No le merci, i servizi in appalto, gli scioperi che escludono i trasporti, quelli
- * che nel testo ufficiale escludono tutti i mezzi dei passeggeri («ESCLUSO SERVIZIO TRASPORTO PASSEGGERI») e quelli di un
- * servizio su un solo tratto di autostrada (s.tratta), che non fermano chi viaggia nel resto d'Italia.
+ * Uno sciopero conta per chi viaggia? No le merci (anche negli aeroporti: s.solo_merci), i servizi in appalto, gli scioperi
+ * che escludono i trasporti, quelli che nel testo ufficiale escludono tutti i mezzi dei passeggeri («ESCLUSO SERVIZIO TRASPORTO
+ * PASSEGGERI») e quelli di un servizio su un solo tratto di autostrada (s.tratta), che non fermano chi viaggia nel resto d'Italia.
  */
 export function perPasseggeri(s) {
-  if (s.settore === 'merci' || s.settore === 'servizi-ferroviari' || s.esclude_trasporti || s.tratta) return false;
+  if (s.settore === 'merci' || s.solo_merci || s.settore === 'servizi-ferroviari' || s.esclude_trasporti || s.tratta) return false;
   const esclusi = s.esclusi || [];
   return !['treni', 'bus-metro', 'aerei', 'traghetti'].every((x) => esclusi.includes(x));
+}
+
+/**
+ * Del suo settore porta solo il nome: il testo ufficiale lo tiene fuori («ESCLUSO … GLI SCALI AEROPORTUALI») o parla solo di chi in
+ * aeroporto carica le merci. Nemmeno nella pagina degli aerei fa dire «c'è sciopero degli aerei»: chi la apre vuole sapere se si vola.
+ */
+export function soloDiNome(s) {
+  return Boolean(s.solo_merci) || (s.esclusi || []).includes(s.settore);
 }
 
 /** Uno sciopero attivo (non revocato, non tolto). */

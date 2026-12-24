@@ -324,11 +324,10 @@ export function creaAssistente({ scioperi, base }) {
     // Attivi solo nei loro giorni veri: uno sciopero spostato a un'altra data non conta più nel giorno di prima.
     const nelPeriodo = (s) => attivoTra(s, periodo.dal, periodo.al);
     const attivi = trovati.filter(nelPeriodo);
-    // Lo sciopero di un aeroporto di un'altra città non è uno sciopero «a Palermo»: si dice a parte, anche se per il Ministero è
-    // uno sciopero locale di quella città.
+    // Lo sciopero di un aeroporto di un'altra città non è uno sciopero «a Palermo»: si dice a parte.
     const altroAeroporto = (s) => zone.length > 0 && zone.every((z) => inAltroAeroporto(s, z));
     const perViaggiatori = attivi.filter((s) => perPasseggeri(s) && !altroAeroporto(s));
-    const altriAeroporti = ordinaScioperi(scioperi.filter((s) => altroAeroporto(s) && toccaSettore(s, c.settori) && nelPeriodo(s)));
+    const altriAeroporti = attivi.filter((s) => perPasseggeri(s) && altroAeroporto(s));
     const altri = attivi.filter((s) => !perPasseggeri(s));
     const annullati = trovati.filter((s) => !nelPeriodo(s));
     const dove = testoLuoghi(zone);
@@ -339,7 +338,8 @@ export function creaAssistente({ scioperi, base }) {
     else link.push({ testo: 'Scioperi di oggi e domani', url: '/' });
     const MAX = 6;
     // Quelli finiti restano uno per uno: la pagina del loro mese può non esserci più.
-    const trovatiTutti = [...perViaggiatori, ...altriAeroporti, ...annullati, ...altri];
+    // I revocati prima degli altri aeroporti: la risposta dice «vedi sotto», e le righe sono poche.
+    const trovatiTutti = [...perViaggiatori, ...annullati, ...altriAeroporti, ...altri];
     const righe = insieme(trovatiTutti, (s) => (s.a < oggi ? s.id : [s.inizio, s.fine, s.titolo, statoMostrato(s, oggi)].join('|'))).slice(0, MAX);
     const elenco = righe.map((uguali) => voce(uguali, oggi));
     const extra = trovatiTutti.length - righe.flat().length;

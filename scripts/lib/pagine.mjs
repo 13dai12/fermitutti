@@ -507,8 +507,10 @@ export function paginaSciopero(ctx, s) {
     : (s.giorno_da < s.inizio ? `Per alcuni settori inizia già ${dataLunga(s.giorno_da)}: leggi gli orari.`
       : (s.giorno_a > s.fine ? `Per alcuni settori continua ${dataLunga(s.giorno_a)}: leggi gli orari.` : null));
   const gruppiFasce = fascePerSciopero(s).map((g) => gruppoSciopero(g, s));
-  const aereo = (s.settore_slug === 'aerei' && !s.esclude_trasporti) || ((s.settore_slug === 'generale' || s.settore_slug === 'piu-settori') && !s.esclude_trasporti && !(s.esclusi || []).includes('aerei') && (s.coinvolti == null || s.coinvolti.includes('aerei')));
-  const viaggio = ['treni', 'aerei', 'generale', 'piu-settori'].includes(s.settore_slug) && !s.esclude_trasporti && stato !== 'revocato' && stato !== 'concluso';
+  // Chi in aeroporto lavora solo con le merci non ferma chi vola: niente diritti, alternative e «Ora per ora», come per le merci.
+  const settorePerChiViaggia = c.solo_merci ? 'merci' : s.settore_slug;
+  const aereo = (settorePerChiViaggia === 'aerei' && !s.esclude_trasporti) || ((s.settore_slug === 'generale' || s.settore_slug === 'piu-settori') && !s.esclude_trasporti && !(s.esclusi || []).includes('aerei') && (s.coinvolti == null || s.coinvolti.includes('aerei')));
+  const viaggio = ['treni', 'aerei', 'generale', 'piu-settori'].includes(settorePerChiViaggia) && !s.esclude_trasporti && stato !== 'revocato' && stato !== 'concluso';
   const feedLuogo = zona ? { nome: `citta-${zona.slug}`, titolo: `Scioperi ${aCitta(zona.nome)}` } : (regione ? { nome: `regione-${regione.slug}`, titolo: `Scioperi in ${regione.nome}` } : { nome: `settore-${settore.slug}`, titolo: `Scioperi: ${settore.nome.toLowerCase()} (tutta Italia)` });
   const storia = (s.storia || []).filter((x) => x.tipo !== 'concluso');
   // Ora per ora e controllo del viaggio: solo per questo sciopero, nei suoi giorni (al massimo tre), nella sua zona.
@@ -519,7 +521,7 @@ export function paginaSciopero(ctx, s) {
   const posto = zona || cittaDaProvincia(aeroporto?.citta);
   const regioneSciopero = regione || (aeroporto ? regioneDaNome(aeroporto.regione) : null);
   const luogoSciopero = posto ? { tipo: 'citta', provincia: posto.provincia, regione: posto.regione, nome: posto.nome } : (regioneSciopero ? { tipo: 'regione', regione: regioneSciopero.nome, nome: regioneSciopero.nome } : null);
-  const mezziSciopero = [...new Set(Object.keys(c.finestre || {}).flatMap((x) => ({ treni: ['treno', 'treno-lunga'], 'bus-metro': zona ? ['bus-metro'] : [], aerei: ['aereo'], traghetti: ['nave'], taxi: ['taxi'] })[x] || []))];
+  const mezziSciopero = c.solo_merci ? [] : [...new Set(Object.keys(c.finestre || {}).flatMap((x) => ({ treni: ['treno', 'treno-lunga'], 'bus-metro': zona ? ['bus-metro'] : [], aerei: ['aereo'], traghetti: ['nave'], taxi: ['taxi'] })[x] || []))];
   const busAltrove = !zona && (c.finestre || {})['bus-metro'] ? (regione ? cittaDellaRegione(regione) : CITTA_PRINCIPALI.map((x) => ctx.CITTA.find((y) => y.slug === x)).filter(Boolean)).map((x) => ({ nome: x.nome, url: `/citta/${x.slug}/` })) : null;
   const orePerOra = passato ? '' : htmlOraPerOra(giornateDi([c], { giorni: giorniSciopero, maxGiorni: 3, luogo: luogoSciopero, mezzi: mezziSciopero, soloSpecifici: [] }), { busCitta: busAltrove });
   // Il mese dello sciopero, se ha una pagina (il mese scorso, quello in corso e i successivi).
@@ -565,7 +567,7 @@ ${adessoSciopero}
 ${htmlSiFara(ctx, s, stato)}
 ${htmlSchede([['ore', 'Ora per ora', orePerOra], ['viaggio', 'Posso partire?', controllo], ['garantite', 'Fasce garantite', htmlFasce(gruppiFasce)]])}
 ${aereo ? htmlDirittiVolo(s, ctx.aff) : ''}
-${['treni', 'aerei', 'generale', 'piu-settori'].includes(s.settore_slug) && !s.esclude_trasporti && stato !== 'revocato' && stato !== 'rimosso' ? htmlRimandoRimborsi() : ''}
+${['treni', 'aerei', 'generale', 'piu-settori'].includes(settorePerChiViaggia) && !s.esclude_trasporti && stato !== 'revocato' && stato !== 'rimosso' ? htmlRimandoRimborsi() : ''}
 ${viaggio ? htmlAlternative(s, ctx.aff) : ''}
 ${htmlIscrizioneBreve(ctx, feedLuogo.nome, `Tutti gli scioperi ${zona ? `di ${zona.nome}` : (regione ? `della regione ${regione.nome}` : `del settore ${settore.nome.toLowerCase()}`)} nel tuo calendario: compaiono da soli e si aggiornano se vengono revocati.`)}
 <section aria-labelledby="ufficiale-titolo">
@@ -937,7 +939,8 @@ export function paginaWidget(ctx, c) {
   const visti = new Set();
   const lista = [];
   for (const sez of elenchi.sezioni) for (const g of sez.giorni) for (const s of g.principali) {
-    if (visti.has(s.id)) continue;
+    // «Prossimi scioperi a Catanzaro»: quello dell'aeroporto di Napoli non lo è, e le righe sono poche.
+    if (visti.has(s.id) || inAltroAeroporto(s, zona)) continue;
     visti.add(s.id); lista.push(s);
   }
   // Più scioperi uguali nello stesso giorno (i sette dei controllori di volo del 15 gennaio) sono una riga sola.
@@ -964,7 +967,7 @@ export function paginaWidget(ctx, c) {
 </head>
 <body>
 <h1>Prossimi scioperi ${e(aCitta(c.nome))}</h1>
-${voci ? `<ul>${voci}</ul>` : `<p class="ok">Nessuno sciopero in calendario nei prossimi 30 giorni (fino a ${e(dataMedia(fine))}).</p>`}
+${voci ? `<ul>${voci}</ul>` : `<p class="ok">Nessuno sciopero ${e(aCitta(c.nome))} per chi viaggia nei prossimi 30 giorni (fino a ${e(dataMedia(fine))}).</p>`}
 <p class="pie">Dati ufficiali del Ministero dei Trasporti, controllati il ${e(aggiornato)}. <a href="${e(`${ctx.sito.urlBase}/citta/${c.slug}/`)}" target="_blank" rel="noopener">Dettagli e fasce garantite su ${e(ctx.sito.dominio)}</a></p>
 </body>
 </html>

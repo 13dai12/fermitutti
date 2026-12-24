@@ -119,7 +119,7 @@ test('nessuno sciopero: preavviso di 10 giorni, franchigie ufficiali, giorni anc
   assert.equal(vicino.stato, 'nessuno');
   assert.match(vicino.frasi[1], /almeno 10 giorni prima/);
   const natale = esito({ giorno: '2026-12-23', ora: '08:00', mezzo: 'treno', luogo: LOMBARDIA, dove: 'in Lombardia' });
-  assert.match(natale.frasi[1], /^E non ce ne saranno: dal 18 dicembre al 7 gennaio/);
+  assert.match(natale.frasi[1], /^E non dovrebbero essercene: dal 18 dicembre al 7 gennaio/);
   assert.ok(natale.fonti.some((f) => f.url.includes('cgsse.it')));
   const voloNatale = esito({ giorno: '2027-01-02', ora: '08:00', mezzo: 'aereo', luogo: ROMA, dove: 'a Roma' });
   assert.match(voloNatale.frasi[1], /dal 18 dicembre al 7 gennaio/);
@@ -129,6 +129,45 @@ test('nessuno sciopero: preavviso di 10 giorni, franchigie ufficiali, giorni anc
   const e = esitoViaggio({ scioperi: [revocato], fasce: FASCE, franchigie: FRANCHIGIE, oggi: '2026-12-02', giorno: '2026-12-10', ora: '08:00', mezzo: 'treno', luogo: LOMBARDIA, dove: 'in Lombardia' });
   assert.equal(e.stato, 'nessuno');
   assert.ok(e.frasi.some((f) => f.startsWith('Uno sciopero previsto per quel giorno risulta revocato')));
+});
+
+test('in franchigia uno sciopero c\'è stato lo stesso: la risposta non si contraddice', () => {
+  // Treni in Emilia-Romagna il 7 gennaio 2026 e aeroporti di Pisa e Firenze il 30 ottobre 2026: fatti tutti e due.
+  const treni = compattoDi({ inizio: '2026-01-07', settore: 'Ferroviario', rilevanza: 'Regionale', regione: 'Emilia-Romagna', categoria: 'PERSONALE SOCC. TRENITALIA TPER, TRENITALIA, RFI, FER E FS SECURITY REGIONE EMILIA ROMAGNA', modalita: '8 ORE: DALLE 09.01 ALLE 17.00' });
+  const toscana = compattoDi({ inizio: '2026-10-30', settore: 'Aereo', rilevanza: 'Regionale', regione: 'Toscana', categoria: 'PERSONALE SOCC. TOSCANA AEROPORTI, GH TOSCANA E CONSULTA OPERANTI PRESSO GLI AEROPORTI DI PISA E FIRENZE', modalita: '24 ORE: DALLE 00.00 ALLE 23.59' });
+  const REGOLE = /regole ufficiali|official rules/;
+  for (const [s, mezzo, luogo, dove] of [[treni, 'treno', null, 'in Italia'], [toscana, 'aereo', null, 'in Italia'], [toscana, 'aereo', ROMA, 'a Roma']]) {
+    const p = { scioperi: [s], giorno: s.inizio, ora: '12:00', mezzo, luogo, dove };
+    for (const lingua of ['it', 'en']) assert.doesNotMatch(esito({ ...p, oggi: s.inizio, lingua }).frasi.join(' '), REGOLE, `${mezzo} ${dove} ${lingua}`);
+    assert.match(esito({ ...p, oggi: s.inizio }).frasi.join(' '), /^C'è sciopero .* Ed è molto improbabile che se ne aggiungano: per legge/);
+  }
+  // Dove non ce n'è nessuno la regola si cita, ma senza promettere.
+  const lombardia = esito({ scioperi: [treni], giorno: '2026-01-07', ora: '12:00', mezzo: 'treno', luogo: LOMBARDIA, dove: 'in Lombardia', oggi: '2026-01-05' });
+  assert.match(lombardia.frasi.join(' '), /^Nessuno sciopero .* E non dovrebbero essercene: dal 18 dicembre al 7 gennaio le regole ufficiali del settore non permettono scioperi dei treni regionali\.$/);
+});
+
+test('uno sciopero generale di una zona si chiama con il suo nome; per aerei e navi conta solo se li nomina', () => {
+  const locale = (settore, categoria, modalita, regione, provincia = 'Tutte') => compattoDi({ inizio: '2027-01-20', settore, categoria, modalita, regione, provincia, rilevanza: provincia === 'Tutte' ? 'Regionale' : 'Provinciale' });
+  // Testi veri: Trento 30/5/2025, Taranto, Emilia-Romagna 11/4/2024, Bolzano. A Trento non c'è un aeroporto.
+  const trento = locale('Generale', 'SCIOPERO GENERALE CATEGORIE PUBBLICHE E PRIVATE PROVINCIA DI TRENTO', 'INTERA GIORNATA - ESCLUSI SETTORE FERROVIARIO E TPL', 'Trentino-Alto Adige', 'Trento');
+  const taranto = locale('Generale', 'SCIOPERO GENERALE SETTORI PUBBLICI E PRIVATI PROVINCIA DI TARANTO', 'INTERA GIORNATA: DALLE 00.01 ALLE 23.59', 'Puglia', 'Taranto');
+  const emilia = locale('Generale', 'SCIOPERO GENERALE SETTORI PUBBLICI E PRIVATI REGIONE EMILIA ROMAGNA', '8 ORE - AEREO: DALLE 10.01 ALLE 18.00; FERROVIARIO: DALLE 9.01 ALLE 17.00', 'Emilia-Romagna');
+  const bolzano = locale('Plurisettoriale', 'PERSONALE SOCC. TRASPORTO PUBBLICO PROVINCIA DI BOLZANO', '4 ORE: DALLE 15.00 ALLE 19.00', 'Trentino-Alto Adige', 'Bolzano');
+  const liguria = locale('Ferroviario', 'PERSONALE GRUPPO FS', '8 ORE: DALLE 9.00 ALLE 17.00', 'Liguria');
+  const chiedi = (scioperi, mezzo, luogo = null, altro = {}) => esito({ scioperi, giorno: '2027-01-20', ora: '12:00', mezzo, luogo, dove: luogo ? 'a Roma' : 'in Italia', oggi: '2027-01-12', ...altro });
+  for (const luogo of [null, ROMA]) for (const mezzo of ['aereo', 'nave']) assert.deepEqual([chiedi([trento, taranto, bolzano], mezzo, luogo).stato, chiedi([trento, taranto, bolzano], mezzo, luogo).giornata.altrove], ['nessuno', []], mezzo);
+  assert.match(chiedi([trento, emilia], 'aereo', ROMA).frasi[0], /^C'è sciopero degli aerei in Emilia-Romagna, dalle 10:01 alle 18:00: se parti da lì o ci arrivi, controlla il tuo volo\.$/);
+  assert.match(chiedi([taranto], 'treno').frasi[0], /^C'è uno sciopero generale a Taranto, .*: se parti da lì o ci arrivi, scegli quella zona in «Dove»\.$/);
+  assert.match(chiedi([bolzano], 'treno').frasi[0], /^C'è uno sciopero di più settori dei trasporti a Bolzano, dalle 15:00 alle 19:00: /);
+  // Insieme a uno dei treni: prima quello che nomina il mezzo, poi l'altro, ognuno con le sue ore e il suo link.
+  const insieme = chiedi([taranto, liguria], 'treno');
+  assert.match(insieme.frasi[0], /^C'è sciopero dei treni regionali in Liguria, dalle 9:00 alle 17:00: /);
+  assert.match(insieme.frasi[1], /^C'è anche uno sciopero generale a Taranto, /);
+  assert.match(insieme.frasi[2], /^Nel resto d'Italia nessuno sciopero dei treni regionali /);
+  assert.equal(insieme.scioperi.length, 2);
+  const nazionale = compattoDi({ inizio: '2027-01-20', settore: 'Ferroviario', categoria: 'PERSONALE GRUPPO FS', modalita: '8 ORE: DALLE 9.00 ALLE 17.00' });
+  assert.ok(chiedi([nazionale, taranto], 'treno').frasi.some((f) => f.startsWith("C'è anche uno sciopero generale a Taranto, ")));
+  assert.match(chiedi([taranto], 'treno', null, { lingua: 'en' }).frasi[0], /^There is a general strike in Puglia, .*: if you travel from or to there, choose that area in the form\.$/);
 });
 
 test('franchigie: periodi a cavallo dell\'anno e intorno alla Pasqua, dati controllati', () => {

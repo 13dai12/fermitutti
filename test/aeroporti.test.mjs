@@ -2,9 +2,9 @@
 // città non dice «c'è sciopero». I testi sono quelli veri del Ministero (2014-2026).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { AEROPORTI, aeroportiNominati, aeroportoDi, fermaTuttiGliAerei } from '../scripts/lib/aeroporti.mjs';
+import { AEROPORTI, aeroportiNominati, aeroportoDi, fermaTuttiGliAerei, soloMerci } from '../scripts/lib/aeroporti.mjs';
 import { REGIONI, regioneDaNome } from '../scripts/lib/luoghi.mjs';
 import { compatto, titoliPagina, titoloScheda, luogoTesto } from '../scripts/lib/presenta.mjs';
 import { normalizza } from '../scripts/lib/normalizza.mjs';
@@ -15,13 +15,17 @@ import { rispostaDomani, prossimiScioperi } from '../src/js/risposta.mjs';
 import { costruisciElenchi, statoGiorno, STATI_GIORNO } from '../src/js/elenchi.mjs';
 import { mezziDelGiorno } from '../src/js/orari.mjs';
 import { giornata, esitoViaggio } from '../src/js/viaggio.mjs';
-import { aeroportiInParole, daNominare, inAltroAeroporto, toccaZona } from '../src/js/filtri.mjs';
+import { aeroportiInParole, daNominare, inAltroAeroporto, perPasseggeri, toccaZona } from '../src/js/filtri.mjs';
+import { schedaModello } from '../src/js/schede.mjs';
+import { firmaZona, pagineDiZona } from '../scripts/lib/indexnow.mjs';
+import { ultimaModificaZona } from '../scripts/lib/lastmod.mjs';
 import { creaAssistente } from '../src/js/assistente.mjs';
 import configSito from '../config/sito.mjs';
 import { creaContesto } from '../scripts/lib/contesto.mjs';
-import { paginaSciopero } from '../scripts/lib/pagine.mjs';
-import { archivioDiProva, baseDiProva } from './aiuto.mjs';
+import { paginaSciopero, paginaWidget } from '../scripts/lib/pagine.mjs';
+import { archivioDiProva, baseDiProva, cartellaDiProva } from './aiuto.mjs';
 import { buildDiProva } from './costruisci.mjs';
+import { build } from '../scripts/build.mjs';
 
 const nomi = (categoria, settore = 'aerei') => aeroportiNominati(categoria, settore).map((a) => a.nome);
 const testoDi = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
@@ -97,16 +101,16 @@ test('l\'aeroporto di una città può stare in un altro comune o in un\'altra pr
   // Orio al Serio è un comune: prima la pagina di Bergamo diceva «non c'è sciopero a Bergamo. In provincia: …».
   const orio = locale('PERSONALE SOC. AGS HANDLING AEROPORTO DI ORIO AL SERIO (BG)', 'Lombardia', 'Bergamo');
   assert.equal(dice(orio, citta('Bergamo', 'Lombardia')), "Sì. Domani, venerdì 15 gennaio, c'è sciopero a Bergamo: aerei all'aeroporto di Bergamo Orio al Serio.");
-  // Malpensa per il Ministero è in provincia di Varese: si vede a Varese e a Milano, non a Brescia.
+  // Malpensa per il Ministero è in provincia di Varese: è di casa a Varese e a Milano; a Brescia si vede, ma con il suo nome.
   const malpensa = locale('PERSONALE SOC. AUTOGRILL PRESSO AEROPORTO MILANO MALPENSA TERMINAL 1', 'Lombardia', 'Varese');
-  assert.deepEqual([MILANO, VARESE, citta('Brescia', 'Lombardia')].map((z) => [toccaZona(malpensa, z), /^Sì/.test(dice(malpensa, z))]), [[true, true], [true, true], [false, false]]);
+  assert.deepEqual([MILANO, VARESE, citta('Brescia', 'Lombardia')].map((z) => [toccaZona(malpensa, z), /^Sì/.test(dice(malpensa, z))]), [[true, true], [true, true], [true, false]]);
   const ronchi = locale('PERSONALE SOC. ENAV DEL C.A. DI RONCHI DEI LEGIONARI (GO)', 'Friuli-Venezia Giulia', 'Gorizia');
   assert.equal(statoGiorno([ronchi].filter((s) => toccaZona(s, citta('Trieste', 'Friuli-Venezia Giulia'))), '2027-01-15', citta('Trieste', 'Friuli-Venezia Giulia')), 'sciopero');
-  // La regione ufficiale non è quella dell'aeroporto nominato: si vede nella città e nella regione dell'aeroporto.
+  // La regione ufficiale non è quella dell'aeroporto nominato: è di casa nella città e nella regione dell'aeroporto.
   const VENETO = { tipo: 'regione', regione: 'Veneto', nome: 'Veneto' }, LOMBARDIA = { tipo: 'regione', regione: 'Lombardia', nome: 'Lombardia' };
   for (const [rilevanza, provincia] of [['Regionale', 'Tutte'], ['Locale', 'Milano']]) {
     const verona = sciopero('PERSONALE SOC. X AEROPORTO DI VERONA VILLAFRANCA', { rilevanza, regione: 'Lombardia', provincia });
-    assert.deepEqual([citta('Verona', 'Veneto'), VENETO, citta('Venezia', 'Veneto'), citta('Napoli', 'Campania')].map((z) => toccaZona(verona, z)), [true, true, false, false], rilevanza);
+    assert.deepEqual([citta('Verona', 'Veneto'), VENETO, citta('Venezia', 'Veneto'), citta('Napoli', 'Campania')].map((z) => inAltroAeroporto(verona, z)), [false, false, true, true], rilevanza);
     assert.deepEqual([VENETO, LOMBARDIA].map((z) => statoGiorno([verona], '2027-01-15', z)), ['sciopero', 'aeroporto'], rilevanza);
   }
   // I bus di un altro comune restano «in provincia».
@@ -320,6 +324,12 @@ test('«Posso partire?»: per un volo si dicono gli scioperi degli aerei di tutt
   const bus = locale('PERSONALE SOC. ANM DI NAPOLI', 'Campania', 'Napoli', { settore: 'Trasporto pubblico locale' });
   assert.deepEqual(chiedi([bus], PALERMO, { mezzo: 'bus-metro' }).giornata.altrove, []);
   assert.equal(chiedi([bus], PALERMO, { mezzo: 'bus-metro' }).stato, 'nessuno');
+  const liguria = locale('PERSONALE GRUPPO FS', 'Liguria', 'Tutte', { settore: 'Ferroviario' });
+  assert.deepEqual([chiedi([liguria], PALERMO, { mezzo: 'treno' }).stato, chiedi([liguria], null, { mezzo: 'treno' }).etichetta], ['nessuno', 'Sciopero solo in Liguria']);
+  // Due scioperi nello stesso aeroporto sono un posto solo; uno sciopero di due aeroporti sono due posti.
+  const pulizie = sciopero('APPALTO PULIZIE PRESSO AEROPORTO DI NAPOLI', { modalita: '4 ORE: DALLE 13.00 ALLE 17.00' });
+  assert.deepEqual([chiedi([napoli, pulizie], null).etichetta, chiedi([napoli, pulizie], null).breve], ["Sciopero solo all'aeroporto di Napoli", ''], 'con ore diverse non se ne scrive nessuna');
+  assert.equal(chiedi([sciopero('PERSONALE SOC. ADR SECURITY AEROPORTI DI ROMA (FIUMICINO E CIAMPINO)')], null).etichetta, 'Sciopero solo in alcuni aeroporti');
 });
 
 test('pagina del mese: gli aeroporti si dicono a parte e non fanno un giorno «in tutta Italia»', () => {
@@ -343,6 +353,149 @@ test('ogni stato di un giorno ha il suo segno nel foglio di stile, sulla linea e
   // «Nessuno sciopero» è il cerchio grigio di base.
   const stati = Object.keys(STATI_GIORNO).filter((x) => x !== 'nessuno');
   for (const segno of stati.flatMap((x) => [`.l-${x} `, `.g-${x} `])) assert.ok(stile.includes(segno), segno);
+});
+
+test('un aeroporto solo si dice allo stesso modo, comunque lo registri il Ministero: risposta, linea, elenco e avvisi ai motori', () => {
+  const [G, IERI, PRIMA] = ['2027-01-15', '2027-01-14', '2027-01-02'];
+  // Il testo vero è del 15 gennaio e del 19 febbraio 2027, segnato «Sicilia»; altri sono segnati «Italia» o «Locale».
+  const modi = [{}, { rilevanza: 'Regionale', regione: 'Sicilia' }, { rilevanza: 'Locale', regione: 'Sicilia', provincia: 'Palermo' }];
+  const viste = modi.map((dati) => {
+    const s = { ...sciopero('PERSONALE SERVIZI DI VIGILANZA E SICUREZZA SOC. SECURPOL PRESSO AEROPORTO FALCONE-BORSELLINO DI PALRMO', dati), id: 'x', slug: 's-x' };
+    const elenchi = (oggi, zona) => costruisciElenchi([s], oggi, { zona, giorniAvanti: 60, dettaglio: 7 });
+    const giorno = (e) => e.sezioni.flatMap((x) => x.giorni).find((g) => g.giorno === G) || null;
+    const quanti = (g) => g && [g.stato, g.principali.length, g.brevi.length];
+    const pagina = pagineDiZona().find((p) => p.percorso === '/citta/milano/');
+    return {
+      risposta: rispostaDomani([s], IERI, { zona: MILANO, dove: 'a Milano' }).testo,
+      linea: elenchi(IERI, MILANO).linea.fermate[1].stato,
+      vicino: quanti(giorno(elenchi(IERI, MILANO))),
+      lontano: quanti(giorno(elenchi(PRIMA, MILANO))),
+      casa: quanti(giorno(elenchi(PRIMA, PALERMO))),
+      motori: firmaZona([s], PRIMA, pagina) !== firmaZona([], PRIMA, pagina),
+      modificata: ultimaModificaZona([s], new Map([['x', '2027-01-01T10:00:00.000Z']]), PRIMA, new Date('2027-01-02T12:00:00Z'), pagina),
+    };
+  });
+  assert.match(viste[0].risposta, /^No\. .*non c'è sciopero a Milano nel calendario ufficiale\. Se voli: domani c'è sciopero all'aeroporto di Palermo\./);
+  assert.deepEqual({ ...viste[0], risposta: '' }, {
+    risposta: '', linea: 'aeroporto', vicino: ['aeroporto', 1, 0], lontano: ['aeroporto', 0, 1], casa: ['sciopero', 1, 0], motori: true, modificata: '2027-01-01T10:00:00.000Z',
+  });
+  for (const v of viste.slice(1)) assert.deepEqual(v, viste[0]);
+});
+
+test('chi in aeroporto lavora solo con le merci non ferma chi vola: si mostra come il settore merci', () => {
+  // Testi veri, 2014-2026. Con i bagagli, altre società o una compagnia accanto resta uno sciopero degli aerei.
+  const merci = ['PERSONALE ADDETTO ALLO SCARICO E CARICO MERCI SOC. GDA HANDLING AEROPORTO DI BRESCIA MONTICHIARI', 'PERSONALE SOC. ALHA ADDETTO AL MAGAZZINO MERCI AEROPORTO DI MALPENSA',
+    'PERSONALE SOC. SAVE CARGO C/O AEROPORTO DI VENEZIA TESSERA', 'FERMO CARICO E SCARICO MERCI SOC. SAVE CARGO DI VENEZIA', 'PERSONALE NAVIGANTE TECNICO DELLA SOC. POSTE AIR CARGO'];
+  const altri = ['PERSONALE SOC. GDA HANDLING AEROPORTO DI BRESCIA MONTICHIARI', 'PERSONALE DI TERRA DELLA COMPAGNIA EMIRATES E DELLA SOC. CARGO PLUS',
+    "PERSONALE APPALTI DELLA SOC. CFT LOGISTICA COOPERATIVA FACCHINAGGIO OPERANTE NELL'APPALTO BHS, CARICO E SCARICO BAGAGLI, PULIZIE AEROMOBILI E CARGO AEROPORTO DI PISA",
+    'PERSONALE SOC. SAVE CARGO E ADDETTI DI SCALO AEROPORTO DI VENEZIA', 'PERSONALE SOC. ENAV'];
+  assert.deepEqual([merci.filter((t) => soloMerci(t, 'aerei')), altri.filter((t) => soloMerci(t, 'aerei')), soloMerci(merci[0], 'treni')], [merci, [], false]);
+  const locale = (categoria) => sciopero(categoria, { rilevanza: 'Locale', regione: 'Lombardia', provincia: 'Brescia' });
+  const gda = locale(merci[0]), BRESCIA = citta('Brescia', 'Lombardia');
+  assert.deepEqual([gda, locale(altri[0])].map(perPasseggeri), [false, true]);
+  // A Brescia e nella pagina degli aerei resta nell'elenco, tra quelli che di norma non fermano chi viaggia; nelle altre città non serve.
+  const giorno = (zona, settori = null) => costruisciElenchi([gda], '2027-01-14', { zona, settori, giorniAvanti: 60, dettaglio: 7 }).sezioni[1].giorni[0];
+  assert.deepEqual([giorno(BRESCIA), giorno(PALERMO), giorno(null, ['aerei'])].map((g) => [g.stato, g.principali.length, g.altri.length]), [['nessuno', 0, 1], ['nessuno', 0, 0], ['nessuno', 0, 1]]);
+  // Segnato «Italia»: a Milano, l'aeroporto di casa, si vede; altrove si rimanda alle pagine dei mesi. L'assistente non dice «se voli».
+  const alha = sciopero(merci[1]);
+  const lontano = (zona) => costruisciElenchi([alha], '2027-01-02', { zona, giorniAvanti: 60, dettaglio: 7 }).sezioni.find((x) => x.id === 'prossimi');
+  assert.deepEqual([MILANO, PALERMO].map(lontano).map((x) => [x.giorni.flatMap((g) => g.altri).length, x.tralasciati]), [[1, 0], [0, 1]]);
+  const chiesto = creaAssistente({ scioperi: [alha], base: baseDiProva() }).rispondi("c'è sciopero degli aerei a Palermo il 15 gennaio?", { oggi: '2027-01-10' });
+  assert.equal(chiesto.elenco.length, 1);
+  assert.doesNotMatch(chiesto.aggiunte.join(' '), /Se voli/);
+  assert.ok(schedaModello(gda, '2027-01-14').etichette.some((x) => x.testo === 'Merci: di norma non ferma i passeggeri'));
+  for (const zona of [BRESCIA, PALERMO]) assert.doesNotMatch(rispostaDomani([gda], '2027-01-14', { zona, dove: `a ${zona.nome}` }).testo, /^Sì|Se voli/);
+  for (const luogo of [BRESCIA, PALERMO, null]) {
+    const r = esitoViaggio({ scioperi: [gda], fasce: FASCE, giorno: '2027-01-15', ora: '12:00', mezzo: 'aereo', luogo, dove: luogo ? `a ${luogo.nome}` : 'in Italia', oggi: '2027-01-10' });
+    assert.deepEqual([r.stato, r.giornata.altrove.length, r.scioperi.length], ['nessuno', 0, 0]);
+    // Nel calendario ufficiale lo sciopero c'è: dove riguarda non si scrive che non ce n'è nessuno.
+    assert.match(r.frasi[0], luogo === PALERMO ? /^Nessuno sciopero degli aerei a Palermo per / : /^Per chi viaggia, nessuno sciopero degli aerei (?:a Brescia|in Italia) per venerdì 15 gennaio nel calendario ufficiale\.$/);
+  }
+  // Nella sua pagina niente «Ora per ora», diritti dei passeggeri o alternative al volo.
+  const s = { ...normalizza({ id: '9998', inizio: '2026-11-20', fine: '2026-11-20', settore: 'Aereo', rilevanza: 'Locale', regione: 'Lombardia', provincia: 'Brescia', sindacati: 'USB', categoria: merci[0], modalita: '24 ORE: DALLE 00.00 ALLE 23.59', note: '', proclamazione: '2026-11-01', ricezione: '2026-11-01' }), stato: 'confermato', slug: 'gda', storia: [], visto_prima: '2026-11-01T10:00:00.000Z' };
+  const pagina = (categoria) => {
+    const archivio = archivioDiProva();
+    const x = { ...s, categoria };
+    archivio.scioperi = [...archivio.scioperi, x];
+    return paginaSciopero(creaContesto({ archivio, stato: {}, oggi: '2026-11-11', sito: configSito, aff: { airhelp: null, flixbus: null, noleggio: null, pubblicita: false, adsense: null }, versione: 'prova' }), x);
+  };
+  const [solo, tutti] = [pagina(merci[0]), pagina(altri[0])];
+  for (const pezzo of ['<figure class="giornata"', 'id="adesso', 'diritti']) assert.deepEqual([solo.includes(pezzo), tutti.includes(pezzo)], [false, true], pezzo);
+});
+
+// Riga vera della Commissione di garanzia: sta nel settore «Aereo», ma chi lavora negli aeroporti non sciopera.
+const VIGILANZA = { inizio: '2026-12-31', fine: '2027-01-01', rilevanza: 'Regionale', regione: 'Lombardia', modalita: 'dalle ore 15.00 del 31/12/2026 alle ore 15.00 del 1/01/2027', note: 'ESCLUSO I LAVORATORI OPERANTI PRESSO GLI SCALI AEROPORTUALI E PRESSO LE STRUTTURE SANITARIE' };
+
+test('pagina di un settore: chi di quel settore porta solo il nome non fa dire «c\'è sciopero degli aerei»', async () => {
+  const vigilanza = sciopero('ISTITUTI DI VIGILANZA PRIVATA E SERVIZI SICUREZZA', VIGILANZA), enav = sciopero('PERSONALE SOC. ENAV');
+  const merci = sciopero('PERSONALE ADDETTO ALLO SCARICO E CARICO MERCI SOC. GDA HANDLING AEROPORTO DI BRESCIA MONTICHIARI', { inizio: '2026-12-31', fine: '2026-12-31', rilevanza: 'Locale', regione: 'Lombardia', provincia: 'Brescia' });
+  const AEREI = { settori: ['aerei'], dove: 'degli aerei' }, IERI = '2026-12-30';
+  for (const s of [vigilanza, merci]) {
+    const r = rispostaDomani([s, enav], IERI, AEREI);
+    assert.deepEqual([r.domani, r.testo], [false, "No. Domani, giovedì 31 dicembre, non c'è sciopero degli aerei per chi viaggia nel calendario ufficiale. Il prossimo è venerdì 15 gennaio: aerei in tutta Italia."]);
+    // Resta nell'elenco del suo giorno, tra quelli che di norma non fermano chi viaggia.
+    const { sezioni, linea } = costruisciElenchi([s, enav], IERI, { settori: ['aerei'], giorniAvanti: 400, dettaglio: 60 });
+    const g = sezioni[1].giorni[0];
+    assert.deepEqual([g.stato, g.principali.length, g.altri.length, linea.fermate[1].stato], ['nessuno', 0, 1, 'nessuno']);
+    assert.deepEqual(prossimiScioperi([s, enav], IERI, AEREI).map((x) => x.giorno), ['2027-01-15']);
+  }
+  // Le pagine delle merci, dei servizi in appalto e degli scioperi generali parlano proprio di quelli: lì contano come prima.
+  for (const [settore, slug, categoria] of [['Trasporto merci', 'merci', 'PERSONALE SOC. CFT'], ['Appalti ferroviari', 'servizi-ferroviari', 'PERSONALE SOC. DUSSMANN'],
+    ['Generale', 'generale', 'SCIOPERO GENERALE CATEGORIE PUBBLICHE E PRIVATE ESCLUSO SETTORE TRASPORTI'], ['Circolazione e sicurezza stradale', 'autostrade', 'PERSONALE AUTOSTRADE PER L\'ITALIA']]) {
+    const s = sciopero(categoria, { inizio: '2026-12-31', fine: '2026-12-31', settore });
+    assert.equal(rispostaDomani([s], IERI, { settori: [slug] }).domani, true, slug);
+  }
+  // Il sito del 30 dicembre: titolo della pagina, guida e calendario per il telefono.
+  const radice = cartellaDiProva('vigilanza'), uscita = join(radice, 'public');
+  const archivio = archivioDiProva();
+  const riga = { id: 'c384009', slug: 'vigilanza-lombardia', ...normalizza({ id: 'c384009', settore: 'Aereo', provincia: 'Tutte', fonte: 'cgsse', sindacati: 'Cisal Sinalv', categoria: 'ISTITUTI DI VIGILANZA PRIVATA E SERVIZI SICUREZZA', proclamazione: '2026-12-17', ricezione: null, ...VIGILANZA }), stato: 'confermato', storia: [], visto_prima: '2026-12-17T10:00:00.000Z', modificato_il: '2026-12-17T10:00:00.000Z', sequence: 0 };
+  writeFileSync(join(radice, 'scioperi.json'), JSON.stringify({ ...archivio, scioperi: [...archivio.scioperi, riga] }));
+  await build({ dataDir: radice, uscita, oggi: IERI, immagini: false, log: () => {}, ambiente: {} });
+  const leggi = (p) => readFileSync(join(uscita, p), 'utf8');
+  const pagina = leggi('settore/aerei/index.html');
+  assert.doesNotMatch(/<title>([^<]*)/.exec(pagina)[1], /domani \(/);
+  assert.match(testoDi(pagina), /Domani, giovedì 31 dicembre, non c'è sciopero degli aerei per chi viaggia nel calendario ufficiale\./);
+  assert.match(pagina, /href="\/sciopero\/vigilanza-lombardia\/"/);
+  assert.doesNotMatch(leggi('guide/sciopero-aerei/index.html'), /vigilanza-lombardia/);
+  assert.deepEqual(['italia', 'settore-aerei', 'regione-lombardia'].map((x) => leggi(`ics/${x}.ics`).includes('vigilanza-lombardia')), [true, false, false]);
+});
+
+test('uno sciopero che non tocca chi viaggia non fa scrivere che il calendario ufficiale è vuoto', () => {
+  // Righe vere: merci a Firenze il 28 dicembre 2026, vigilanza in Lombardia (esclusi gli aeroporti) il 31.
+  const merci = sciopero('PERSONALE SOC. CFT', { inizio: '2026-12-28', fine: '2026-12-28', settore: 'Trasporto merci', rilevanza: 'Locale', regione: 'Toscana', provincia: 'Firenze' });
+  const vigilanza = sciopero('ISTITUTI DI VIGILANZA PRIVATA E SERVIZI SICUREZZA', VIGILANZA);
+  const dice = (oggi, zona, dove) => rispostaDomani([merci, vigilanza], oggi, { zona, dove }).testo;
+  assert.match(dice('2026-12-27', null, ''), /^No\. Domani, lunedì 28 dicembre, non c'è sciopero per chi viaggia nel calendario ufficiale\. Per ora non c'è nessun altro sciopero per chi viaggia in calendario\.$/);
+  assert.match(dice('2026-12-27', citta('Firenze', 'Toscana'), 'a Firenze'), /non c'è sciopero a Firenze per chi viaggia nel calendario ufficiale\. Per ora non c'è nessun altro sciopero a Firenze in calendario\.$/);
+  assert.match(dice('2026-12-30', MILANO, 'a Milano'), /^No\. Domani, giovedì 31 dicembre, non c'è sciopero a Milano per chi viaggia nel calendario ufficiale\./);
+  // Dove quel giorno non c'è proprio niente la frase resta quella di sempre.
+  assert.match(dice('2026-12-27', PALERMO, 'a Palermo'), /non c'è sciopero a Palermo nel calendario ufficiale\./);
+  assert.match(dice('2026-12-25', null, ''), /^No\. Domani, sabato 26 dicembre, non c'è sciopero nel calendario ufficiale\./);
+  const volo = (luogo, dove, lingua = 'it') => esitoViaggio({ scioperi: [merci, vigilanza], fasce: FASCE, giorno: '2026-12-31', ora: '12:00', mezzo: 'aereo', luogo, dove, oggi: '2026-12-24', lingua });
+  assert.match(volo(null, 'in Italia').frasi[0], /^Per chi viaggia, nessuno sciopero degli aerei in Italia per giovedì 31 dicembre nel calendario ufficiale\.$/);
+  assert.match(volo(MILANO, 'a Milano').frasi[0], /^Per chi viaggia, nessuno sciopero degli aerei a Milano /);
+  assert.match(volo(PALERMO, 'a Palermo').frasi[0], /^Nessuno sciopero degli aerei a Palermo /);
+  assert.match(volo(null, 'in Italy', 'en').frasi[0], /^For travellers, no air strike in Italy /);
+});
+
+test('widget di una città: gli aeroporti di altre città non sono scioperi di lì e non tolgono posto agli altri', () => {
+  const ctx = (oggi) => creaContesto({ archivio: archivioDiProva(), stato: {}, oggi, sito: configSito, aff: { airhelp: null, flixbus: null, noleggio: null, pubblicita: false, adsense: null }, versione: 'prova' });
+  const righe = (nome, regione, oggi = '2027-01-10') => [...paginaWidget(ctx(oggi), { slug: nome.toLowerCase(), nome, provincia: nome, regione }).matchAll(/rel="noopener">([^<]*)<\/a><br>/g)].map((m) => m[1].replace(/&#39;/g, "'"));
+  assert.ok(righe('Napoli', 'Campania').includes("Aerei all'aeroporto di Napoli"));
+  const palermo = righe('Palermo', 'Sicilia');
+  assert.ok(palermo.includes('Aerei in tutta Italia'));
+  assert.deepEqual(palermo.filter((x) => /aeroport/.test(x)), []);
+  // Trenta giorni senza niente per la città: non si dice che il calendario è vuoto.
+  assert.match(paginaWidget(ctx('2028-08-01'), { slug: 'palermo', nome: 'Palermo', provincia: 'Palermo', regione: 'Sicilia' }), /Nessuno sciopero a Palermo per chi viaggia nei prossimi 30 giorni \(fino a giovedì 31 agosto\)/);
+});
+
+test('assistente: gli aeroporti di altre città non nascondono uno sciopero revocato che la risposta dice di guardare', () => {
+  const altri = ['NAPOLI', 'BARI', 'GENOVA', 'PISA', 'TORINO', 'CATANIA', 'OLBIA'].map((x) => sciopero(`PERSONALE SOC. ENAV APT ${x}`));
+  const revocato = { ...sciopero('PERSONALE SOC. X', { settore: 'Ferroviario', rilevanza: 'Regionale', regione: 'Sicilia' }), stato: 'revocato' };
+  const r = creaAssistente({ scioperi: [...altri, revocato], base: baseDiProva() }).rispondi("c'è sciopero a Palermo il 15 gennaio?", { oggi: '2027-01-10' });
+  assert.match(r.aggiunte.join(' '), /è stato revocato o rinviato \(vedi sotto\)/);
+  assert.ok(r.elenco.some((x) => x.stato === 'revocato'), r.elenco.map((x) => x.titolo).join('; '));
+  assert.match(r.aggiunte.join(' '), /Se voli: c'è sciopero in diversi aeroporti\..*Ce ne sono altri 2: li trovi nella pagina collegata\./);
 });
 
 test('assistente: «posso volare da Palermo?» non conta lo sciopero di Napoli, ma lo dice e lo elenca', () => {
@@ -404,4 +557,7 @@ test('build: la pagina dello sciopero parla del suo aeroporto, e quella degli ae
   assert.match(aerei, /è successo a \d+ scioperi aerei nazionali su 100/);
   assert.match(testoDi(leggi('citta/milano')), /Agli aeroporti Aeroporto di Milano Linate : \d+ scioperi annunciati.*Aeroporto di Milano Malpensa : \d+ scioperi/);
   assert.doesNotMatch(testoDi(leggi('citta/aosta')), /All'aeroporto/);
+  // Nel calendario per il telefono l'aeroporto di Napoli sta a Napoli, in Campania e in quello degli aerei, non a Palermo.
+  const conNapoli = (nome) => readFileSync(join(uscita, 'ics', `${nome}.ics`), 'utf8').includes('2027-01-15-aerei-nazionale-enav-napoli');
+  assert.deepEqual(['citta-napoli', 'regione-campania', 'settore-aerei', 'italia', 'citta-palermo', 'regione-sicilia'].map(conNapoli), [true, true, true, true, false, false]);
 });

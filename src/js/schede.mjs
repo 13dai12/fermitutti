@@ -81,7 +81,7 @@ export function schedaModello(s, oggi, { giorno = null } = {}) {
   const note = [];
   let link = null;
   if (s.esclude_trasporti) etichette.push({ testo: 'Non riguarda i trasporti', classe: 'pill-info' });
-  else if (s.settore === 'merci') etichette.push({ testo: 'Merci: di norma non ferma i passeggeri', classe: 'pill-info' });
+  else if (s.settore === 'merci' || s.solo_merci) etichette.push({ testo: 'Merci: di norma non ferma i passeggeri', classe: 'pill-info' });
   else if (s.settore === 'servizi-ferroviari') etichette.push({ testo: 'Servizi in appalto: i treni di solito circolano', classe: 'pill-info' });
   if (stato === 'differito' && s.inizio_precedente && giorno === s.inizio_precedente && s.inizio !== s.inizio_precedente) {
     note.push(`Rinviato a ${dataMedia(s.inizio)}.`);
