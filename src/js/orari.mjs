@@ -89,7 +89,7 @@ export function mezziDelGiorno(scioperi, giorno) {
   for (const s of scioperi) {
     const toccati = finestreDelGiorno(s, giorno);
     for (const [k] of toccati) mezzi.add(k);
-    if (!toccati.length) altri.add(s.titolo.replace(/ in tutta Italia$/, '').toLowerCase());
+    if (!toccati.length) altri.add(s.aeroporto ? NOMI.it.aerei : s.titolo.replace(/ in tutta Italia$/, '').toLowerCase());
   }
   return [...['treni', 'aerei', 'traghetti', 'taxi', 'ncc', 'bus-metro'].filter((k) => mezzi.has(k)).map((k) => NOMI.it[k]), ...altri].join(', ');
 }

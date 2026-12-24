@@ -5,6 +5,7 @@ import { infoSettore } from './normalizza.mjs';
 import { cittaDaProvincia } from './luoghi.mjs';
 import { fasceInBreve } from './fasce.mjs';
 import { finestreSciopero } from './finestre.mjs';
+import { aeroportoDi, alAeroporto, nomeAeroporto } from './aeroporti.mjs';
 import { chiaveLuogo } from '../../src/js/filtri.mjs';
 
 const settori = JSON.parse(readFileSync(new URL('../../data/settori.json', import.meta.url), 'utf8'));
@@ -129,8 +130,13 @@ export function aziendaDi(s) {
   return accorciaEtichetta(leggibile(nome), 45) || null;
 }
 
-/** "a Napoli", "a Civitavecchia (Roma)", "in Lombardia", "in tutta Italia". */
+/** L'aeroporto a cui si limita uno sciopero aereo, se il testo ufficiale lo nomina (scripts/lib/aeroporti.mjs). */
+export const aeroportoDello = (s) => (s.esclude_trasporti ? null : aeroportoDi(s.categoria, s.settore_slug));
+
+/** "a Napoli", "a Civitavecchia (Roma)", "in Lombardia", "in tutta Italia", "all'aeroporto di Bologna". */
 export function doveTesto(s) {
+  const aeroporto = aeroportoDello(s);
+  if (aeroporto) return alAeroporto(aeroporto);
   if (s.zona_tipo === 'nazionale') return 'in tutta Italia';
   if (s.zona_tipo === 'regione') return `in ${s.zona_nome}`;
   const comune = comuneDi(s);
@@ -138,6 +144,8 @@ export function doveTesto(s) {
 }
 
 export function luogoTesto(s) {
+  const aeroporto = aeroportoDello(s);
+  if (aeroporto) return `${nomeAeroporto(aeroporto).replace(/^a/, 'A')}${s.zona_tipo === 'nazionale' ? '' : ` (${s.regione})`}`;
   if (s.zona_tipo === 'nazionale') return 'Tutta Italia';
   if (s.zona_tipo === 'regione') return s.zona_nome;
   const comune = comuneDi(s);
@@ -207,10 +215,12 @@ export function quandoBreve(s, anno = true) {
 export function titoliPagina(s, etichetta = null) {
   const fine = etichetta ? ` (${etichetta})` : '';
   const testa = testaTitolo(s);
-  const dove = s.zona_tipo === 'nazionale' && !trattaDi(s) ? '' : ` ${doveTitolo(s)}`;
+  const aeroporto = aeroportoDello(s);
+  const dove = s.zona_tipo === 'nazionale' && !trattaDi(s) && !aeroporto ? '' : ` ${doveTitolo(s)}`;
   // Uno sciopero di un comune della provincia: nelle versioni corte resta il comune («a Casale Monferrato»), senza la città.
+  // Quello di due aeroporti: «a Linate e Malpensa».
   const comune = comuneDi(s);
-  const doveCorto = comune ? ` a ${comune}` : dove;
+  const doveCorto = aeroporto ? ` a ${aeroporto.nome.replace(/^(?:Milano|Roma) /, '')}` : (comune ? ` a ${comune}` : dove);
   return [...new Set([
     `${titoloPagina(s)}${fine}`,
     `${testa} ${doveTitolo(s)}, ${quandoBreve(s)}${fine}`,
@@ -319,6 +329,7 @@ export function sindacatiBrevi(t) {
 /** Oggetto compatto per il browser (dati/scioperi.json) e per le schede. */
 export function compatto(s, perSlug) {
   const nuovo = s.differito_a ? perSlug.get(s.differito_a) : null;
+  const aeroporto = aeroportoDello(s);
   return {
     id: s.id,
     slug: s.slug,
@@ -355,5 +366,7 @@ export function compatto(s, perSlug) {
     ...(s.fonte === 'cgsse' ? { fonte: 'cgsse' } : {}),
     ...(s.revoca_esplicita ? { revoca_esplicita: s.revoca_esplicita } : {}),
     ...(trattaDi(s) ? { tratta: true } : {}),
+    // Lo sciopero di un aeroporto solo vale lì, anche se il Ministero lo segna di tutta Italia (inAltroAeroporto in filtri.mjs).
+    ...(aeroporto ? { aeroporto: { nomi: aeroporto.nomi, province: aeroporto.province, regione: aeroporto.regione } } : {}),
   };
 }

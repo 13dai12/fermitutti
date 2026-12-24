@@ -1,6 +1,6 @@
 // Costruzione delle sezioni "Oggi", "Domani", "Prossimi giorni" e della linea dei prossimi giorni (condivisa tra build e browser).
 import { aggiungiGiorni, dataMedia, giornoSettimana } from './date.mjs';
-import { toccaZona, toccaSettore, toccaGiorno, neiGiorniDi, ordinaScioperi, perPasseggeri, attivo, attivoTra, giornoPieno, giornoParziale } from './filtri.mjs';
+import { toccaZona, toccaSettore, toccaGiorno, neiGiorniDi, ordinaScioperi, perPasseggeri, attivo, attivoTra, giornoPieno, giornoParziale, inAltroAeroporto } from './filtri.mjs';
 
 /** Chiave di uno sciopero per chi viaggia: due scioperi con la stessa chiave si distinguono solo per i sindacati. */
 function firma(s) {
@@ -81,17 +81,20 @@ export const GIORNI_PIU_AVANTI = 4;
  * Come va un giorno per chi viaggia, con le stesse regole della risposta in alto (src/js/risposta.mjs):
  * 'sciopero' se è un giorno ufficiale di uno sciopero; 'parte' se lo toccano solo l'anticipo o la coda di uno sciopero
  * (per alcuni settori, per esempio i treni dalle 21 della sera prima); 'nessuno' se no. Senza una zona (tutta Italia, i
- * settori) contano come 'sciopero' e 'parte' solo gli scioperi nazionali: un giorno con soli scioperi locali è 'locale'.
+ * settori) contano come 'sciopero' e 'parte' solo gli scioperi nazionali: un giorno con soli scioperi locali è 'locale'. Lo
+ * sciopero di un aeroporto solo conta nella sua zona; nelle altre il giorno è 'aeroporto'.
  * @param {Array} lista - gli scioperi principali della pagina (zona e settore già filtrati)
  */
 export function statoGiorno(lista, giorno, zona = null) {
   const pieni = lista.filter((s) => giornoPieno(s, giorno));
   const parziali = lista.filter((s) => giornoParziale(s, giorno));
-  const conta = zona ? (s) => !inAltroComune(s, zona) : (s) => s.zona === 'nazionale';
+  const conta = (s) => !inAltroAeroporto(s, zona) && (zona ? !inAltroComune(s, zona) : s.zona === 'nazionale');
   if (pieni.some(conta)) return 'sciopero';
   if (parziali.some(conta)) return 'parte';
-  if (pieni.length || parziali.length) return zona ? 'provincia' : 'locale';
-  return 'nessuno';
+  const altri = [...pieni, ...parziali];
+  if (!altri.length) return 'nessuno';
+  if (!zona) return 'locale';
+  return altri.some((s) => inAltroComune(s, zona)) ? 'provincia' : 'aeroporto';
 }
 
 /**
@@ -108,6 +111,7 @@ export const STATI_GIORNO = {
   parte: 'in parte, solo per alcuni settori',
   locale: 'solo scioperi locali',
   provincia: 'solo in altri comuni della provincia',
+  aeroporto: 'solo in altri aeroporti',
   nessuno: 'nessuno sciopero',
 };
 const ABBREVIAZIONI = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
@@ -140,16 +144,17 @@ function lineaGiorni(lista, oggi, zona, ancoraDi) {
 const locale = (s) => s.zona !== 'nazionale';
 
 /**
- * Un giorno oltre i primi `dettaglio` nella pagina di una città o di una regione. Gli scioperi della zona restano schede
- * intere; i nazionali, uguali in più di cento pagine, stanno in una riga sola insieme a quelli cominciati prima e ancora in
+ * Un giorno oltre i primi `dettaglio` nella pagina di una città o di una regione. Gli scioperi della zona, compresi quelli del
+ * suo aeroporto, restano schede intere; i nazionali, uguali in più di cento pagine, stanno in una riga sola insieme a quelli cominciati prima e ancora in
  * corso (righeNazionali in schede.mjs); quelli nazionali che di norma non toccano chi viaggia restano nelle pagine dei mesi.
  * null se non resta niente da mostrare.
  */
-function giornoLontano(g, continuano) {
-  const principali = g.principali.filter(locale), altri = g.altri.filter(locale);
-  const brevi = [...g.principali, ...continuano].filter((s) => !locale(s));
+function giornoLontano(g, continuano, zona) {
+  const diQui = (s) => locale(s) || Boolean(s.aeroporto && !inAltroAeroporto(s, zona));
+  const principali = g.principali.filter(diQui), altri = g.altri.filter(diQui);
+  const brevi = [...g.principali, ...continuano].filter((s) => !diQui(s));
   if (!brevi.length && !principali.length && !altri.length) return null;
-  return { ...g, principali, altri, brevi, altriBrevi: [], continuano: continuano.filter(locale), riassunto: true };
+  return { ...g, principali, altri, brevi, altriBrevi: [], continuano: continuano.filter(diQui), riassunto: true };
 }
 
 /** Nelle pagine dei settori, oltre `dettaglio` giorni gli scioperi nazionali diventano righe brevi con il link alla loro pagina. */
@@ -210,7 +215,7 @@ export function costruisciElenchi(scioperi, oggi, { zona = null, settori = null,
     const oltre = limite != null && g.giorno > limite;
     if (!oltre || !zona) return { ...separaBrevi({ giorno: g.giorno, ...raggruppati(g) }, oltre), stato, continuano };
     tralasciati += g.altri.filter((s) => !locale(s)).length;
-    return giornoLontano({ giorno: g.giorno, stato, ...raggruppati(g) }, continuano);
+    return giornoLontano({ giorno: g.giorno, stato, ...raggruppati(g) }, continuano, zona);
   }).filter(Boolean);
   const conStato = (g) => ({ ...g, stato: statoGiorno(perChiViaggia, g.giorno, zona), continuano: [] });
   const sezioni = [

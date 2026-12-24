@@ -423,7 +423,10 @@ test('sotto i 20 casi niente percentuali: si dicono i numeri', async () => {
     const file = join(uscita, 'citta', citta, 'index.html');
     if (!existsSync(file)) continue;
     const sezione = /<section[^>]*storico[\s\S]*?<\/section>/.exec(readFileSync(file, 'utf8'))?.[0] ?? '';
-    assert.doesNotMatch(testoDi(sezione).replace(/Gli ultimi scioperi[\s\S]*/, ''), /\d+ su 100/, citta);
+    // Le righe degli aeroporti hanno i loro casi, contati a parte: vale la stessa regola, una per una.
+    const aeroporti = [...sezione.matchAll(/<li><strong>Aeroporto di [\s\S]*?<\/li>/g)].map((m) => m[0]);
+    for (const r of aeroporti) assert.equal(/\d+ su 100/.test(r), +/: (\d+) scioperi/.exec(testoDi(r))[1] >= MINIMO_QUOTA, testoDi(r));
+    assert.doesNotMatch(testoDi(aeroporti.reduce((t, r) => t.replace(r, ''), sezione)).replace(/Gli ultimi scioperi[\s\S]*/, ''), /\d+ su 100/, citta);
   }
 });
 

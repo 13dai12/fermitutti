@@ -151,3 +151,27 @@ export function giornoPieno(s, giorno) {
 export function giornoParziale(s, giorno) {
   return attivoTra(s, giorno) && !(s.inizio <= giorno && giorno <= s.fine);
 }
+
+/**
+ * Lo sciopero di un aeroporto solo (s.aeroporto, letto nel testo ufficiale) vale lì. Nelle altre zone, e per tutta Italia, si
+ * mostra con il suo nome, perché un volo può partire da qui e arrivare là, ma non fa dire «c'è sciopero a Palermo».
+ */
+export function inAltroAeroporto(s, zona) {
+  if (!s.aeroporto) return false;
+  if (!zona) return true;
+  if (zona.tipo === 'regione') return !stessaRegione(s.aeroporto.regione, zona.regione);
+  return !s.aeroporto.province.some((p) => stessaProvincia(p, zona.provincia));
+}
+
+/** Tra questi c'è uno sciopero degli aerei di tutta Italia? */
+export const tuttiGliAerei = (lista) => lista.some((s) => s.settore === 'aerei' && s.zona === 'nazionale' && !s.aeroporto);
+
+/** Accanto a uno sciopero degli aerei di tutta Italia, quello di un aeroporto solo non si nomina: c'è già dentro. */
+export const senzaCompresi = (lista) => (tuttiGliAerei(lista) ? lista.filter((s) => !s.aeroporto) : lista);
+
+/** Dove, per uno o più scioperi di aeroporti: «all'aeroporto di Napoli», «agli aeroporti di Napoli, Bari e Milano Linate». */
+export function aeroportiInParole(lista) {
+  if (lista.every((s) => s.titolo === lista[0].titolo)) return lista[0].titolo.replace(/^Aerei /, '');
+  const nomi = [...new Set(lista.flatMap((s) => s.aeroporto.nomi))];
+  return nomi.length > 3 ? 'in diversi aeroporti' : `agli aeroporti di ${nomi.slice(0, -1).join(', ')} e ${nomi[nomi.length - 1]}`;
+}

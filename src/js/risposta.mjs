@@ -8,7 +8,7 @@
 // senza dire quale settore anticipa, quindi quei giorni non si presentano mai come giorni di sciopero pieni: la risposta
 // dice «in parte» e rimanda agli orari, e i titoli non li nominano.
 import { aggiungiGiorni, dataMedia, dataBreve } from './date.mjs';
-import { toccaZona, toccaSettore, neiGiorniDi, ordinaScioperi, attivo, attivoTra, giornoPieno as pieno, giornoParziale as parziale } from './filtri.mjs';
+import { toccaZona, toccaSettore, neiGiorniDi, ordinaScioperi, attivo, attivoTra, giornoPieno as pieno, giornoParziale as parziale, inAltroAeroporto, tuttiGliAerei, senzaCompresi, aeroportiInParole } from './filtri.mjs';
 import { raggruppa, principaleDi, inAltroComune } from './elenchi.mjs';
 
 const minuscola = (t) => (t ? t[0].toLowerCase() + t.slice(1) : '');
@@ -34,7 +34,12 @@ function elencoTesti(testi, max = 3) {
   return `${primi} (più ${resto === 1 ? 'un altro' : `altri ${resto}`})`;
 }
 
-const elenco = (lista) => elencoTesti(lista.map((s) => minuscola(s.titolo)));
+/** I titoli di più scioperi; quelli di singoli aeroporti sono una voce sola: «aerei agli aeroporti di Napoli e Bari». */
+function elenco(lista) {
+  const utili = senzaCompresi(lista);
+  const aeroporti = utili.filter((s) => s.aeroporto);
+  return elencoTesti(utili.map((s) => (s.aeroporto ? `aerei ${aeroportiInParole(aeroporti)}` : minuscola(s.titolo))));
+}
 
 /** "comincia già lo sciopero del 4 dicembre (sciopero generale in tutta Italia)" oppure "continua lo sciopero del 3 dicembre (…)". */
 function inParte(lista, giorno) {
@@ -69,7 +74,9 @@ export function rispostaDomani(scioperi, oggi, { zona = null, settori = null, do
   const domani = aggiungiGiorni(oggi, 1);
   // Nella pagina di una città gli scioperi di altri comuni della provincia non fanno dire «sciopero a Roma»: si citano a parte.
   const tutti = pertinenti(scioperi, zona, settori);
-  const lista = tutti.filter((s) => !inAltroComune(s, zona));
+  // Lo stesso per lo sciopero di un aeroporto di un'altra città.
+  const altriAeroporti = zona ? tutti.filter((s) => inAltroAeroporto(s, zona)) : [];
+  const lista = tutti.filter((s) => !inAltroComune(s, zona) && !altriAeroporti.includes(s));
   const altrove = tutti.filter((s) => inAltroComune(s, zona));
   const oggiPieni = nelGiorno(lista, oggi, pieno);
   const oggiParziali = nelGiorno(lista, oggi, parziale);
@@ -83,6 +90,9 @@ export function rispostaDomani(scioperi, oggi, { zona = null, settori = null, do
   else frasi.push(`No. Domani, ${dataMedia(domani)}, non c'è sciopero${qui} nel calendario ufficiale.`);
   const domaniAltrove = nelGiorno(altrove, domani, (s, g) => attivoTra(s, g));
   if (domaniAltrove.length) frasi.push(`In provincia: ${elenco(domaniAltrove)}.`);
+  // «Se voli: domani c'è sciopero all'aeroporto di Bologna.» Con uno sciopero di tutti gli aerei non serve dirlo.
+  const domaniAeroporti = tuttiGliAerei(domaniPieni) ? [] : nelGiorno(altriAeroporti, domani, (s, g) => attivoTra(s, g));
+  if (domaniAeroporti.length) frasi.push(`Se voli: domani c'è sciopero ${aeroportiInParole(domaniAeroporti)}.`);
   // Subito dopo la frase su domani, perché parlano di domani.
   if (!domaniPieni.length) {
     // Chi cerca «sciopero domani» spesso ha sentito parlare di uno sciopero poi revocato o spostato: lo si dice.
@@ -104,10 +114,11 @@ export function rispostaDomani(scioperi, oggi, { zona = null, settori = null, do
   }
   if (!domaniPieni.length && !domaniParziali.length) {
     // A parità di giorno, prima gli scioperi più grandi: nazionali, poi regionali, poi locali (in home il prossimo
-    // sciopero di tutta Italia non è quello dei bus di un piccolo comune, se lo stesso giorno c'è uno sciopero nazionale).
-    const ampiezza = { nazionale: 0, regione: 1 };
+    // sciopero di tutta Italia non è quello dei bus di un piccolo comune, o di un aeroporto solo, se lo stesso giorno c'è uno
+    // sciopero nazionale).
+    const ampiezza = (s) => (s.aeroporto ? 2 : ({ nazionale: 0, regione: 1 })[s.zona] ?? 2);
     const dopo = ordinaScioperi(lista.filter((s) => attivo(s) && s.da > domani))
-      .sort((a, b) => a.da.localeCompare(b.da) || (ampiezza[a.zona] ?? 2) - (ampiezza[b.zona] ?? 2))[0];
+      .sort((a, b) => a.da.localeCompare(b.da) || ampiezza(a) - ampiezza(b))[0];
     if (dopo) {
       frasi.push(`Il prossimo è ${dataMedia(dopo.inizio)}: ${minuscola(dopo.titolo)}${giaDal(dopo)}.`);
       link = { testo: `Vai allo sciopero di ${dataMedia(dopo.inizio)}`, url: `/sciopero/${dopo.slug}/` };
@@ -142,7 +153,7 @@ export function prossimiScioperi(scioperi, oggi, { zona = null, settori = null, 
     const relativo = g === oggi ? 'Oggi, ' : (g === domani ? 'Domani, ' : '');
     const visti = new Set();
     const voci = [];
-    for (const s of perGiorno.get(g)) {
+    for (const s of senzaCompresi(perGiorno.get(g))) {
       const testo = minuscola(s.titolo);
       const dopo = s.inizio > oggi ? giaDal(s) : '';
       if (visti.has(testo + dopo)) continue;

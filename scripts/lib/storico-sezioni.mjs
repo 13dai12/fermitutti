@@ -9,11 +9,12 @@
 import { e } from './html.mjs';
 import { num, colonne, barraQuota, centoCartelli } from './grafici.mjs';
 import {
-  conta, contoAllaRovescia, revochePrimaDi, perAnno, perGiorno, perDurata, perAzienda, conAnticipo, aziendeDi, MINIMO_QUOTA, MINIMO_CURVA, ANTICIPI_CORTI,
+  conta, contoAllaRovescia, revochePrimaDi, perAnno, perGiorno, perDurata, perAzienda, conAnticipo, aziendeDi, quota, MINIMO_QUOTA, MINIMO_CURVA, ANTICIPI_CORTI,
 } from './storico.mjs';
 import { leggibile } from './presenta.mjs';
 import { infoSettore } from './normalizza.mjs';
 import { cittaDaProvincia } from './luoghi.mjs';
+import { AEROPORTI, aeroportiNominati, aeroportoDi } from './aeroporti.mjs';
 import { aggiungiGiorni, differenzaGiorni, dataBreve, dataMedia, NOMI_GIORNI, NOMI_MESI } from './date.mjs';
 import { aCitta } from '../../src/js/risposta.mjs';
 
@@ -85,12 +86,18 @@ function rigaPrecedenti(titolo, righe, primoAnno, { link = null, ultimo = false 
   return `<li><strong>${e(titolo)}</strong>: ${num(k.annunciati)} scioperi annunciati dal ${primoAnno}; ${e(fraseEsiti(k))}${k.ritirati && k.fatti ? coda : ''}.${u ? ` L'ultimo, il ${e(conAnno(u.inizio))}, ${u.esito === 'fatto' ? 'si è fatto' : 'è stato ritirato'}.` : ''}${link ? ` <a href="${link.url}">${e(link.testo)}</a>` : ''}</li>`;
 }
 
+/** Gli scioperi in cui il testo ufficiale nomina un aeroporto, locali o segnati di tutta Italia. */
+const dellAeroporto = (st, nome) => st.conEsito.filter((r) => r.aeroporti.includes(nome));
+const TUTTI_GLI_AEROPORTI = { url: '/settore/aerei/#aeroporti', testo: 'Tutti gli aeroporti' };
+
 /** I precedenti di chi sciopera (l'azienda, se il testo ufficiale la nomina) e del posto. Al massimo tre righe. */
 function precedenti(ctx, s) {
   const st = ctx.storico;
   const voci = [];
   const settore = infoSettore(s.settore);
-  for (const nome of aziendeDi({ categoria: s.categoria, settore: s.settore_slug, regione: s.regione }, st.aziende).slice(0, 2)) {
+  const aeroporti = aeroportiNominati(s.categoria, s.settore_slug);
+  const pochi = aeroporti.length > 0 && aeroporti.length <= 2;
+  for (const nome of aziendeDi({ categoria: s.categoria, settore: s.settore_slug, regione: s.regione }, st.aziende).slice(0, pochi ? 1 : 2)) {
     const tutte = st.conEsito.filter((r) => r.aziende.includes(nome));
     // Un'azienda nazionale in uno sciopero locale: prima i precedenti della stessa regione, se bastano.
     const qui = s.zona_tipo === 'nazionale' ? [] : tutte.filter((r) => r.regione === s.regione);
@@ -98,7 +105,8 @@ function precedenti(ctx, s) {
     voci.push(rigaPrecedenti(usaQui ? `${nome} in ${s.regione}` : nome, usaQui ? qui : tutte, st.primoAnno, { ultimo: true }));
   }
   const citta = s.zona_tipo === 'provincia' ? cittaDaProvincia(s.provincia) : null;
-  if (citta) voci.push(rigaPrecedenti(`Scioperi locali ${aCitta(citta.nome)}`, st.conEsito.filter((r) => r.citta === citta.slug), st.primoAnno, { link: { url: `/citta/${citta.slug}/#storico`, testo: 'Tutti i numeri' } }));
+  if (pochi) aeroporti.forEach((a, i) => voci.push(rigaPrecedenti(`Aeroporto di ${a.nome}`, dellAeroporto(st, a.nome), st.primoAnno, { ultimo: true, link: i === aeroporti.length - 1 ? TUTTI_GLI_AEROPORTI : null })));
+  else if (citta) voci.push(rigaPrecedenti(`Scioperi locali ${aCitta(citta.nome)}`, st.conEsito.filter((r) => r.citta === citta.slug), st.primoAnno, { link: { url: `/citta/${citta.slug}/#storico`, testo: 'Tutti i numeri' } }));
   else if (s.zona_tipo === 'nazionale') voci.push(rigaPrecedenti(s.settore_slug === 'generale' ? 'Scioperi generali nazionali' : `Scioperi nazionali ${settore.di}`, st.conEsito.filter((r) => r.zona === 'nazionale' && r.settore === s.settore_slug), st.primoAnno, { link: { url: `/settore/${settore.slug}/#storico`, testo: 'Tutti i numeri' } }));
   else {
     const slug = (ctx.REGIONI.find((r) => r.nome === s.regione) || {}).slug;
@@ -181,9 +189,8 @@ export function graficoAnni(ctx, righe, nome) {
  * Tabella con una barra per riga. voci: [{ nome, url (facoltativo), annunciati, fatti, ritirati, quotaRitirati }]. L'ultima
  * colonna è vuota dove i casi sono troppo pochi per dire «su 100».
  */
-export function tabellaQuote(voci, { prima, cerca = false }) {
-  const massimo = Math.max(...voci.map((v) => v.annunciati), 1);
-  const riga = (v) => `<tr${cerca ? ` data-nome="${e(v.nome)}"` : ''}><th scope="row">${v.url ? `<a href="${e(v.url)}">${e(v.nome)}</a>` : e(v.nome)}${barraQuota(v.fatti, v.ritirati, massimo)}</th><td>${num(v.annunciati)}</td><td>${num(v.fatti)}</td><td>${v.annunciati >= MINIMO_QUOTA ? v.quotaRitirati : '<span class="pochi">pochi</span>'}</td></tr>`;
+export function tabellaQuote(voci, { prima, cerca = false, massimo = Math.max(...voci.map((v) => v.annunciati), 1) }) {
+  const riga = (v) => `<tr${cerca ? ` data-nome="${e(v.nome)}"` : ''}><th scope="row"><span class="tq-nome">${v.url ? `<a href="${e(v.url)}">${e(v.nome)}</a>` : e(v.nome)}</span>${barraQuota(v.fatti, v.ritirati, massimo)}</th><td>${num(v.annunciati)}</td><td>${num(v.fatti)}</td><td>${v.annunciati >= MINIMO_QUOTA ? v.quotaRitirati : '<span class="pochi">pochi</span>'}</td></tr>`;
   return `<table class="tabella tabella-quote"${cerca ? ' id="tabella-aziende"' : ''}>
 <thead><tr><th scope="col">${e(prima)}</th><th scope="col">Annunciati</th><th scope="col">Fatti</th><th scope="col">Ritirati su 100</th></tr></thead>
 <tbody>${voci.map(riga).join('')}</tbody>
@@ -270,9 +277,17 @@ ${elencoPassati(righe, ultimi)}
 
 const SPIEGAZIONE = 'Una riga per ogni proclamazione nel calendario del Ministero. «Ritirati»: revocati, sospesi o rinviati prima del giorno. «Fatti» non dice quanti hanno aderito.';
 
+/** Gli aeroporti di una città: gli scioperi che li nominano, anche quelli segnati di tutta Italia (che nella parte sopra non ci sono). */
+function aeroportiDellaCitta(st, c) {
+  const righe = AEROPORTI.filter((a) => a.province[0] === c.provincia).map((a) => rigaPrecedenti(`Aeroporto di ${a.nome}`, dellAeroporto(st, a.nome), st.primoAnno, { ultimo: true })).filter(Boolean);
+  if (!righe.length) return '';
+  return `<h3>${righe.length === 1 ? "All'aeroporto" : 'Agli aeroporti'}</h3>\n<ul class="fara-precedenti">${righe.join('')}</ul>\n<p class="nota">Sono gli scioperi in cui il testo del Ministero nomina l'aeroporto, anche quando li segna di tutta Italia. <a href="${TUTTI_GLI_AEROPORTI.url}">${TUTTI_GLI_AEROPORTI.testo}</a></p>`;
+}
+
 export function htmlStoricoCitta(ctx, c) {
   if (!ctx.storico) return '';
   return sezioneZona(ctx, ctx.storico.conEsito.filter((r) => r.citta === c.slug), {
+    dopo: aeroportiDellaCitta(ctx.storico, c),
     titolo: `Gli scioperi ${aCitta(c.nome)} dal ${ctx.storico.primoAnno}`, quali: ['sciopero locale', 'scioperi locali'], dove: aCitta(c.nome),
     vuoto: `Dal ${ctx.storico.primoAnno} il Ministero non ha registrato nessuno sciopero locale dei trasporti ${aCitta(c.nome)}: quelli che toccano la città sono regionali o nazionali.`,
     spiegazione: `Contiamo gli scioperi della sola provincia di ${e(c.nome)}: quelli di tutta la regione sono nella <a href="/regione/${e(regioneDi(ctx, c).slug)}/#storico">pagina ${e(c.regione)}</a>. ${SPIEGAZIONE}`,
@@ -306,6 +321,20 @@ function perAmpiezza(righe) {
   return voci.length > 1 ? ` Cambia con l'ampiezza: ${voci.map((v) => `${v.quotaRitirati} tra quelli ${v.nome}`).join(', ')}.` : '';
 }
 
+const AEROPORTI_IN_VISTA = 8;
+/** Nella pagina degli aerei: aeroporto per aeroporto, e quanti scioperi «di tutta Italia» in realtà ne riguardano uno solo. */
+function aeroportoPerAeroporto(st, righe) {
+  const voci = perAzienda(righe, { minimo: 5, campo: 'aeroporti' }).map((v) => { const c = cittaDaProvincia(AEROPORTI.find((a) => a.nome === v.nome).province[0]); return { ...v, url: c ? `/citta/${c.slug}/#storico` : null }; });
+  if (voci.length < 2) return '';
+  // Uno solo in più si mostra insieme agli altri.
+  const altri = voci.length > AEROPORTI_IN_VISTA + 1 ? voci.slice(AEROPORTI_IN_VISTA) : [];
+  const nazionali = righe.filter((r) => r.zona === 'nazionale');
+  const solo = nazionali.filter((r) => aeroportoDi(r.categoria, r.settore));
+  return `<h3 id="aeroporti">Aeroporto per aeroporto</h3>
+<p>Il calendario del Ministero segna «Italia» anche quando lo sciopero riguarda solo uno o due aeroporti: è successo a <strong>${quota(solo.length, nazionali.length)} scioperi aerei nazionali su 100</strong> (${num(solo.length)} su ${num(nazionali.length)}). Noi scriviamo quali. Qui sotto contiamo gli scioperi in cui il testo ufficiale nomina l'aeroporto; quelli di tutti gli aerei non ci sono.</p>
+${tabellaQuote(altri.length ? voci.slice(0, AEROPORTI_IN_VISTA) : voci, { prima: 'Aeroporto' })}${altri.length ? `\n<details class="graf-tabella"><summary>Altri ${altri.length} aeroporti</summary>\n${tabellaQuote(altri, { prima: 'Aeroporto', massimo: voci[0].annunciati })}\n</details>` : ''}`;
+}
+
 export function htmlStoricoSettore(ctx, settore) {
   if (!ctx.storico) return '';
   const st = ctx.storico;
@@ -316,7 +345,7 @@ export function htmlStoricoSettore(ctx, settore) {
 ${lineaTappe(c.tappe)}` : '';
   return sezioneZona(ctx, righe, {
     titolo: `${settore.titolo} dal ${st.primoAnno}`, quali: ['sciopero', 'scioperi'], dove: settore.di,
-    altro: e(perAmpiezza(righe)), dopo: linea, aziende: 12,
+    altro: e(perAmpiezza(righe)), dopo: `${settore.slug === 'aerei' ? `${aeroportoPerAeroporto(st, righe)}\n` : ''}${linea}`, aziende: 12,
     vuoto: `Dal ${st.primoAnno} il Ministero non ha registrato nessuno sciopero ${settore.di}.`,
     spiegazione: SPIEGAZIONE,
   });

@@ -11,6 +11,7 @@ import { infoSettore, zonaDi } from './normalizza.mjs';
 import { settoreDaCgsse } from './cgsse.mjs';
 import { cittaDaProvincia, regioneDaNome } from './luoghi.mjs';
 import { isoValida, differenzaGiorni, giornoSettimana } from './date.mjs';
+import { aeroportiNominati } from './aeroporti.mjs';
 
 export const COLONNE_STORICO = ['inizio', 'fine', 'esito', 'settore', 'rilevanza', 'regione', 'provincia', 'sindacati', 'categoria', 'modalita', 'proclamazione'];
 export const COLONNE_REVOCHE = ['codice', 'inizio', 'settore', 'generale', 'esito', 'revoca'];
@@ -164,7 +165,7 @@ export function creaStorico({ storicoCsv, revocheCsv, aziende, oggi = '9999-12-3
     return {
       ...r, nomeSettore: r.settore, settore, zona: zona.tipo, regione: zona.regione, provincia: zona.provincia, anno: +r.inizio.slice(0, 4),
       citta: zona.provincia ? cittaDaProvincia(zona.provincia)?.slug ?? null : null, ore: oreDi(r.modalita),
-      aziende: aziendeDi({ categoria: r.categoria, settore, regione: zona.regione }, elenco), originali: { regione: r.regione, provincia: r.provincia },
+      aziende: aziendeDi({ categoria: r.categoria, settore, regione: zona.regione }, elenco), aeroporti: aeroportiNominati(r.categoria, settore).map((a) => a.nome), originali: { regione: r.regione, provincia: r.provincia },
     };
   });
   const revoche = validaRevoche(leggiCsv(revocheCsv), { minimo: minimi.revoche }).filter((r) => r.inizio < oggi)
@@ -221,10 +222,10 @@ export function perDurata(righe) {
   return gruppi.map(([nome, vale]) => { const n = fatti.filter((r) => vale(r.ore)).length; return { nome, fatti: n, quota: quota(n, fatti.length) }; });
 }
 
-/** Le aziende nominate più spesso, dalla più citata: solo quelle con almeno `minimo` scioperi. */
-export function perAzienda(righe, { minimo = 3, massimo = Infinity } = {}) {
+/** Le aziende (o gli aeroporti) nominate più spesso, dalla più citata: solo quelle con almeno `minimo` scioperi. */
+export function perAzienda(righe, { minimo = 3, massimo = Infinity, campo = 'aziende' } = {}) {
   const gruppi = new Map();
-  for (const r of righe) for (const a of r.aziende) { if (!gruppi.has(a)) gruppi.set(a, []); gruppi.get(a).push(r); }
+  for (const r of righe) for (const a of r[campo]) { if (!gruppi.has(a)) gruppi.set(a, []); gruppi.get(a).push(r); }
   return [...gruppi].map(([nome, l]) => ({ nome, ...conta(l) })).filter((x) => x.annunciati >= minimo)
     .sort((a, b) => b.annunciati - a.annunciati || a.nome.localeCompare(b.nome, 'it')).slice(0, massimo);
 }

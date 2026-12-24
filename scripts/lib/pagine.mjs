@@ -4,7 +4,7 @@ import { dataLunga, dataMedia, dataBreve, dataOraRoma, aggiungiGiorni } from './
 import { schedaModello, voceBreveModello, gruppiBrevi, righeDelGiorno, righeContinuano, urlDelGiorno, insieme, testoAltri, STATI, statoMostrato, testoProclamazioni, spiegazioneStato } from '../../src/js/schede.mjs';
 import { costruisciElenchi, raggruppa, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTAGLIO, STATI_GIORNO, ancoraGiorno } from '../../src/js/elenchi.mjs';
 import { rispostaDomani, prossimiScioperi, testoProssimi, domandaPerLuogo, aCitta } from '../../src/js/risposta.mjs';
-import { titoloPagina, titoliPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto } from './presenta.mjs';
+import { titoloPagina, titoliPagina, luogoTesto, leggibile, orarioTesto, elencoSettoriTesto, aeroportoDello } from './presenta.mjs';
 import { prefissoTitolo } from './contesto.mjs';
 import { infoSettore, analizzaOrario } from './normalizza.mjs';
 import { CITTA, cittaDaProvincia, cittaDellaRegione, regioneDaNome } from './luoghi.mjs';
@@ -509,7 +509,10 @@ export function paginaSciopero(ctx, s) {
   const passato = (s.giorno_a || s.fine) < ctx.oggi;
   const giorniSciopero = [];
   for (let g = c.da; g <= c.a && giorniSciopero.length < 3; g = aggiungiGiorni(g, 1)) giorniSciopero.push(g);
-  const luogoSciopero = zona ? { tipo: 'citta', provincia: zona.provincia, regione: zona.regione, nome: zona.nome } : (regione ? { tipo: 'regione', regione: regione.nome, nome: regione.nome } : null);
+  // Quello di un aeroporto solo vale per la sua città, anche se il Ministero lo segna di tutta Italia.
+  const posto = zona || cittaDaProvincia(aeroportoDello(s)?.citta);
+  const regioneSciopero = regione || (c.aeroporto ? regioneDaNome(c.aeroporto.regione) : null);
+  const luogoSciopero = posto ? { tipo: 'citta', provincia: posto.provincia, regione: posto.regione, nome: posto.nome } : (regioneSciopero ? { tipo: 'regione', regione: regioneSciopero.nome, nome: regioneSciopero.nome } : null);
   const mezziSciopero = [...new Set(Object.keys(c.finestre || {}).flatMap((x) => ({ treni: ['treno', 'treno-lunga'], 'bus-metro': zona ? ['bus-metro'] : [], aerei: ['aereo'], traghetti: ['nave'], taxi: ['taxi'] })[x] || []))];
   const busAltrove = !zona && (c.finestre || {})['bus-metro'] ? (regione ? cittaDellaRegione(regione) : CITTA_PRINCIPALI.map((x) => ctx.CITTA.find((y) => y.slug === x)).filter(Boolean)).map((x) => ({ nome: x.nome, url: `/citta/${x.slug}/` })) : null;
   const orePerOra = passato ? '' : htmlOraPerOra(giornateDi([c], { giorni: giorniSciopero, maxGiorni: 3, luogo: luogoSciopero, mezzi: mezziSciopero, soloSpecifici: [] }), { busCitta: busAltrove });
@@ -519,7 +522,7 @@ export function paginaSciopero(ctx, s) {
   const linkMese = [mesi.passato, ...mesi.indicizzati].includes(meseSciopero) ? `<p class="link-sotto-testo"><a href="/scioperi/${e(slugMese(meseSciopero))}/">Tutti gli scioperi di ${e(nomeMese(meseSciopero))}</a></p>` : '';
   // «Adesso» nella pagina dello sciopero: solo questo sciopero, nei suoi giorni e nella sua zona.
   const adessoSciopero = passato || !mezziSciopero.length ? '' : htmlAdesso(ctx, { luogo: luogoSciopero, mezzi: mezziSciopero, scioperi: [c], id: c.id, conTab: false });
-  const controllo = passato ? '' : htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, giorno: c.inizio >= ctx.oggi ? c.inizio : null, mezzo: mezziSciopero[0] || 'tutti', luogo: zona ? `c:${zona.slug}` : (regione ? `r:${regione.slug}` : '') });
+  const controllo = passato ? '' : htmlControlloViaggio({ citta: ctx.CITTA, regioni: ctx.REGIONI, oggi: ctx.oggi, giorno: c.inizio >= ctx.oggi ? c.inizio : null, mezzo: mezziSciopero[0] || 'tutti', luogo: posto ? `c:${posto.slug}` : (regioneSciopero ? `r:${regioneSciopero.slug}` : '') });
   const dettagli = (daCommissione(s) ? [
     ['Settore', settore.nome], ['Rilevanza', s.rilevanza], ['Ambito geografico', luogoTesto(s)],
     ['Modalità', s.modalita], ['Azienda', s.categoria], ['Sindacati', s.sindacati], ['Note', s.note],
@@ -541,6 +544,7 @@ ${avvisoStato.join('\n')}
 <ul class="fatti">
 ${fatti.map(([eti, val, cl, html]) => `<li${html ? ' class="largo"' : ''}><span class="eti">${e(eti)}</span>${html ? `<div class="val">${html}</div>` : `<span class="val ${cl}">${e(val)}</span>`}</li>`).join('\n')}
 ${anticipo ? `<li class="largo"><span class="eti">Attenzione</span><span class="val">${e(anticipo)}</span></li>` : ''}
+${c.aeroporto && s.zona_tipo === 'nazionale' ? `<li class="largo"><span class="eti">Zona ufficiale</span><span class="val">Italia per ${daCommissione(s) ? 'la Commissione di garanzia' : 'il Ministero'}, ma il testo nomina solo ${c.aeroporto.nomi.length === 1 ? "l'" : 'gli '}${e(luogoTesto(s).replace(/^A/, 'a'))}.</span></li>` : ''}
 ${coinvolti ? `<li class="largo"><span class="eti">Settori</span><span class="val">${e(coinvolti)}</span></li>` : ''}
 ${esclusi ? `<li class="largo"><span class="eti">Esclusi</span><span class="val">${e(esclusi)}</span></li>` : ''}
 ${oreCommissione ? `<li class="largo"><span class="eti">Orari secondo la Commissione di garanzia</span><span class="val">${e(oreCommissione)}</span></li>` : ''}

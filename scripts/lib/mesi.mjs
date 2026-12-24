@@ -57,10 +57,19 @@ export function giornoNelMese(s, mese) {
   return s.inizio < primoGiorno(mese) ? primoGiorno(mese) : s.inizio;
 }
 
+/** Uno sciopero locale: di una città, di una regione o di un aeroporto solo (che il Ministero può segnare di tutta Italia). */
+const locale = (s) => s.zona !== 'nazionale' || Boolean(s.aeroporto);
+
+/** Nomi senza ripetizioni e in ordine alfabetico: «Bari, Genova e Palermo». */
+function inOrdine(nomi) {
+  const unici = [...new Set(nomi)].sort((a, b) => a.localeCompare(b, 'it'));
+  return unici.length > 1 ? `${unici.slice(0, -1).join(', ')} e ${unici[unici.length - 1]}` : unici[0];
+}
+
 /** I giorni degli scioperi nazionali per chi viaggia: «venerdì 4 (sciopero generale), lunedì 14 (aerei) e …», o ''. */
 function giorniNazionali(passeggeri, mese) {
   const perGiorno = new Map();
-  for (const s of passeggeri.filter((x) => x.zona === 'nazionale')) {
+  for (const s of passeggeri.filter((x) => !locale(x))) {
     const g = giornoNelMese(s, mese);
     if (!perGiorno.has(g)) perGiorno.set(g, new Set());
     perGiorno.get(g).add(minuscola(s.titolo).replace(/ in tutta Italia$/, ''));
@@ -74,7 +83,7 @@ export function descrizioneMese(lista, mese) {
   const nome = nomeMese(mese);
   const passeggeri = lista.filter(attivo).filter(perPasseggeri);
   const giorni = giorniNazionali(passeggeri, mese);
-  const locali = passeggeri.filter((s) => s.zona !== 'nazionale').length;
+  const locali = passeggeri.filter(locale).length;
   const pezzi = [];
   if (giorni) pezzi.push(`in tutta Italia ${giorni}`);
   if (locali) pezzi.push(locali === 1 ? 'uno sciopero locale' : `${locali} scioperi locali`);
@@ -109,11 +118,11 @@ export function riassuntoMese(lista, mese, oggi, franchigieMese = []) {
     frasi.push(`A ${nome} il calendario ufficiale ha ${attivi.length === 1 ? 'uno sciopero' : `${attivi.length} scioperi`} dei trasporti${altri ? ` (${altri === 1 ? 'uno riguarda' : `${altri} riguardano`} solo le merci, i servizi in appalto o altri settori che di norma non fermano chi viaggia)` : ''}.`);
     const giorni = giorniNazionali(passeggeri, mese);
     if (giorni) frasi.push(`In tutta Italia: ${giorni}.`);
-    const locali = passeggeri.filter((s) => s.zona !== 'nazionale');
-    if (locali.length) {
-      const luoghi = [...new Set(locali.map((s) => s.titolo.replace(/^.*? (?:a|ad|in) /, '')))].sort((a, b) => a.localeCompare(b, 'it'));
-      frasi.push(`Scioperi locali o regionali: ${luoghi.length > 1 ? `${luoghi.slice(0, -1).join(', ')} e ${luoghi[luoghi.length - 1]}` : luoghi[0]}.`);
-    }
+    const locali = passeggeri.filter(locale);
+    const luoghi = locali.filter((s) => !s.aeroporto).map((s) => s.titolo.replace(/^.*? (?:a|ad|in) /, ''));
+    if (luoghi.length) frasi.push(`Scioperi locali o regionali: ${inOrdine(luoghi)}.`);
+    const aeroporti = locali.filter((s) => s.aeroporto).flatMap((s) => s.aeroporto.nomi);
+    if (aeroporti.length) frasi.push(`Scioperi di singoli aeroporti: ${inOrdine(aeroporti)}.`);
   }
   if (revocati.length) frasi.push(`${revocati.length === 1 ? 'Uno sciopero risulta revocato' : `${revocati.length} scioperi risultano revocati`}: li trovi qui sotto, segnati.`);
   // Franchigie ufficiali che cadono nel mese (treni e aerei): giorni in cui le regole del settore non permettono scioperi.

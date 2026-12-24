@@ -24,13 +24,16 @@ test('linea: oggi e i 7 giorni dopo, con le regole della risposta in alto', () =
   assert.equal(stati['2026-11-19'], 'parte', 'il 19 c\'è solo l\'anticipo dei treni dello sciopero del 20');
   assert.equal(stati['2026-11-20'], 'sciopero');
   assert.equal(stati['2026-11-21'], 'sciopero');
-  assert.equal(stati['2026-11-22'], 'sciopero');
+  assert.equal(stati['2026-11-22'], 'locale', 'il 22 solo gli aeroporti di Malpensa e Venezia, che il Ministero segna di tutta Italia');
   assert.equal(stati['2026-11-23'], 'nessuno');
   assert.equal(linea.fermate[0].sigla, 'oggi');
   assert.equal(linea.fermate[1].sigla, 'gio');
   assert.equal(linea.fermate[2].numero, 20);
   assert.match(linea.fermate[1].etichetta, /^domani, giovedì 19 novembre: in parte/);
-  assert.deepEqual(linea.legenda, ['sciopero', 'parte', 'nessuno']);
+  assert.deepEqual(linea.legenda, ['sciopero', 'parte', 'locale', 'nessuno']);
+  const diCitta = (zona) => statiDi(costruisciElenchi(compatti, '2026-11-18', { zona, giorniAvanti: 60, dettaglio: 7 }).linea)['2026-11-22'];
+  assert.equal(diCitta(MILANO), 'sciopero', 'Malpensa è di casa a Milano');
+  assert.equal(diCitta(NAPOLI), 'aeroporto', 'a Napoli si mostra, ma non è uno sciopero a Napoli');
 });
 
 test('linea: senza zona, i giorni con soli scioperi locali sono «locale»; in città lo stesso giorno è «sciopero»', () => {

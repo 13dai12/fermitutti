@@ -1,0 +1,218 @@
+// Gli scioperi di un aeroporto solo, che il Ministero segna «di tutta Italia»: il sito dice quale aeroporto è, e nelle altre
+// città non dice «c'è sciopero». I testi sono quelli veri del Ministero (2014-2026).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { AEROPORTI, aeroportiNominati, aeroportoDi } from '../scripts/lib/aeroporti.mjs';
+import { REGIONI, regioneDaNome } from '../scripts/lib/luoghi.mjs';
+import { compatto, titoliPagina, titoloScheda, luogoTesto } from '../scripts/lib/presenta.mjs';
+import { normalizza } from '../scripts/lib/normalizza.mjs';
+import { creaStorico, conta } from '../scripts/lib/storico.mjs';
+import { riassuntoMese, descrizioneMese, scioperiDelMese } from '../scripts/lib/mesi.mjs';
+import { TUTTE as FASCE } from '../scripts/lib/fasce.mjs';
+import { rispostaDomani, prossimiScioperi } from '../src/js/risposta.mjs';
+import { costruisciElenchi, statoGiorno, STATI_GIORNO } from '../src/js/elenchi.mjs';
+import { mezziDelGiorno } from '../src/js/orari.mjs';
+import { giornata, esitoViaggio } from '../src/js/viaggio.mjs';
+import { inAltroAeroporto } from '../src/js/filtri.mjs';
+import { creaAssistente } from '../src/js/assistente.mjs';
+import { baseDiProva } from './aiuto.mjs';
+import { buildDiProva } from './costruisci.mjs';
+
+const nomi = (categoria, settore = 'aerei') => aeroportiNominati(categoria, settore).map((a) => a.nome);
+const testoDi = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
+const citta = (nome, regione) => ({ tipo: 'citta', provincia: nome, regione, nome });
+const [NAPOLI, PALERMO, MILANO, VARESE] = [citta('Napoli', 'Campania'), citta('Palermo', 'Sicilia'), citta('Milano', 'Lombardia'), citta('Varese', 'Lombardia')];
+let numero = 0;
+const sciopero = (categoria, dati = {}) => {
+  const s = { ...normalizza({ id: String(++numero), inizio: '2027-01-15', fine: '2027-01-15', settore: 'Aereo', rilevanza: 'Interregionale', regione: 'Italia', provincia: 'Tutte', sindacati: 'UILT-UIL', categoria, modalita: '24 ORE', note: '', proclamazione: '2026-10-28', ricezione: '2026-10-28', ...dati }), stato: 'confermato' };
+  return compatto({ ...s, slug: `s-${s.id}` }, new Map());
+};
+
+test('si leggono solo gli aeroporti scritti nel testo ufficiale', () => {
+  const casi = {
+    'PERSONALE SOC. ENAV APT NAPOLI': ['Napoli'],
+    "PERSONALE SOC. LA LUCENTE IMPIEGATO PRESSO IL SITO DELL'AEROPORTO DI BOLOGNA": ['Bologna'],
+    'PERSONALE SOC. ENAV DEL C.A. DI VENEZIA TESSERA': ['Venezia'],
+    'PERSONALE SOC. GH CATANIA': ['Catania'],
+    'PERSONALE SOC. SICURITALIA IVRI AEROPORTO MARCO POLO DI VENEZIA': ['Venezia'],
+    'PERSONALE SOC. AIRPORT HANDLING DI MILANO LINATE E MALPENSA': ['Milano Linate', 'Milano Malpensa'],
+    'PERSONALE SOC. ADR SECURITY AEROPORTI DI ROMA (FIUMICINO E CIAMPINO)': ['Roma Fiumicino', 'Roma Ciampino'],
+    'PERSONALE SOCC. ADB, AVIATION S., GH, AVIAPARTNER, FAST FREIGHT,PULITORI E AFFINI, PULISERVICES,AVIS AEROPORTO DI BOLOGNA': ['Bologna'],
+    // Nessun aeroporto preciso: resta di tutta Italia.
+    'PERSONALE SOC. ENAV': [],
+    "PERSONALE SOC. ENAV, ALITALIA SAI, AEROPORTI DI ROMA": [],
+    "LAVORATORI COMPARTO AEREO, AEROPORTUALE E INDOTTO DEGLI AEROPORTI": [],
+    "PERSONALE AZIENDE CHE SVOLGONO ATTIVITA' DI HANDLERS IN TUTTI GLI AEROPORTI ITALIANI": [],
+    'PERSONALE DELLA SOC. AIR ITALY DELLA SEDE DI OLBIA': [],
+    // I centri di controllo d'area guidano gli aerei di un pezzo d'Italia, non quelli della loro città.
+    'PERSONALE SOC. ENAV ACC DI BRINDISI': [],
+    'PERSONALE SOC. ENAV ACC ROMA CIAMPINO': [],
+    'PERSONALE SOC. TECHNO SKY AREA DI MILANO ACC, LINATE C.A. E MONTE SETTEPANI CRT': [],
+  };
+  for (const [testo, attesi] of Object.entries(casi)) assert.deepEqual(nomi(testo), attesi, testo);
+  assert.deepEqual(nomi('PERSONALE SOC. ANM DI NAPOLI, FERMATA AEROPORTO DI NAPOLI', 'bus-metro'), [], 'solo il settore aereo');
+  assert.equal(new Set(AEROPORTI.map((a) => a.nome)).size, AEROPORTI.length);
+  for (const a of AEROPORTI) assert.ok(regioneDaNome(a.regione) && REGIONI.some((r) => r.nome === a.regione) && a.province.length && (a.sempre || a.dopo), a.nome);
+});
+
+test('uno sciopero vale per un aeroporto se il testo ne nomina uno, o due della stessa regione', () => {
+  assert.equal(aeroportoDi('PERSONALE SOC. SEA DI MILANO LINATE E MALPENSA', 'aerei').nome, 'Milano Linate e Malpensa');
+  assert.equal(aeroportoDi('PERSONALE SOC. ENAV AEROPORTI DI BARI E BRINDISI', 'aerei').nome, 'Bari e Brindisi');
+  assert.deepEqual(aeroportoDi('PERSONALE SOC. SEA DI MILANO LINATE E MALPENSA', 'aerei').province, ['Milano', 'Varese']);
+  // La città che servono, per «Posso partire?»: una sola, o nessuna se sono due.
+  const cittaDi = (testo) => aeroportoDi(testo, 'aerei').citta;
+  assert.equal(cittaDi('PERSONALE SOC. SEA DI MILANO LINATE E MALPENSA'), 'Milano');
+  assert.equal(cittaDi('PERSONALE SOC. ENAV APT TRIESTE'), 'Trieste');
+  assert.equal(cittaDi('PERSONALE SOC. ENAV AEROPORTI DI BARI E BRINDISI'), null);
+  assert.equal(cittaDi('PERSONALE SOC. TOSCANA AEROPORTI, AEROPORTI DI FIRENZE E PISA'), null);
+  // Le basi di una compagnia in tre aeroporti, o due in regioni diverse: vale la zona scritta dal Ministero.
+  assert.equal(aeroportoDi('PERSONALE NAVIGANTE DI CABINA SOC. ALITALIA SAI OPERANTE NELLE SEDI DI ROMA FIUMICINO, MILANO LINATE E MILANO MALPENSA', 'aerei'), null);
+  assert.equal(aeroportoDi('PERSONALE SOC. X AEROPORTI DI NAPOLI E BARI', 'aerei'), null);
+  // Un aeroporto nominato dentro uno sciopero più largo: non è lo sciopero di quell'aeroporto (i primi tre sono testi veri).
+  for (const testo of [
+    'PERSONALE SOC. OLICAR OPERANTE AEROPORTI DI BARI, BRINDISI, FOGGIA E GROTTAGLIE (TA)',
+    'PERSONALE ISTITUTO DI VIGILANZA PRIVATA NOTTURNA E DIURNA REG. CALABRIA COMPRESI ADDETTI SICUREZZA AEROPORTI DI VIBO VALENTIA, REGGIO CAL. E CROTONE',
+    "PERSONALE AZIENDE ASSOCIATE AD ASSAEROPORTI, AEROPORTI 2030, ASSOHANDLERS, FEDERCATERING E PERSONALE DI TERRA DEI VETTORI DELL'AEROPORTO DI FIUMICINO",
+    'PERSONALE SOC. X PRESSO GLI AEROPORTI DI MILANO, ROMA E ALTRI',
+    'PERSONALE SOC. X AEROPORTO DI NAPOLI E ALTRI',
+    'PERSONALE SOC. X DI TUTTI GLI AEROPORTI ITALIANI, COMPRESO NAPOLI',
+  ]) assert.equal(aeroportoDi(testo, 'aerei'), null, testo);
+});
+
+test('uno sciopero di un aeroporto si vede bene nella pagina della sua città e della sua regione', () => {
+  const napoli = sciopero('PERSONALE SOC. ENAV APT NAPOLI');
+  const CAMPANIA = { tipo: 'regione', regione: 'Campania' };
+  for (const [zona, dove] of [[NAPOLI, 'a Napoli'], [CAMPANIA, 'in Campania']]) {
+    const testo = rispostaDomani([napoli], '2027-01-14', { zona, dove }).testo;
+    assert.equal(testo, `Sì. Domani, venerdì 15 gennaio, c'è sciopero ${dove}: aerei all'aeroporto di Napoli.`);
+    // Scheda intera e giorno rosso anche due settimane prima, quando gli scioperi di tutta Italia sono una riga sola.
+    for (const oggi of ['2027-01-14', '2027-01-02']) {
+      const giorni = costruisciElenchi([napoli, sciopero('PERSONALE SOC. ENAV')], oggi, { zona, giorniAvanti: 60, dettaglio: 7 }).sezioni.flatMap((x) => x.giorni);
+      const g = giorni.find((x) => x.giorno === '2027-01-15');
+      assert.equal(g.stato, 'sciopero');
+      assert.ok(g.principali.some((s) => s.id === napoli.id), `${dove}, visto il ${oggi}: scheda intera`);
+    }
+  }
+  // Altrove, due settimane prima, è una riga con il suo nome.
+  const lontano = costruisciElenchi([napoli], '2027-01-02', { zona: PALERMO, giorniAvanti: 60, dettaglio: 7 }).sezioni.flatMap((x) => x.giorni).find((x) => x.giorno === '2027-01-15');
+  assert.deepEqual([lontano.stato, lontano.principali.length, lontano.brevi.map((s) => s.titolo)], ['aeroporto', 0, ["Aerei all'aeroporto di Napoli"]]);
+});
+
+test('titoli e luoghi dicono quale aeroporto, e i titoli corti stanno nel limite', () => {
+  const s = (categoria, dati = {}) => normalizza({ id: '1', inizio: '2027-01-15', fine: '2027-01-15', settore: 'Aereo', rilevanza: 'Nazionale', regione: 'Italia', provincia: 'Tutte', sindacati: 'USB', categoria, modalita: '24 ORE', note: '', ...dati });
+  const napoli = s('PERSONALE SOC. ENAV APT NAPOLI');
+  assert.equal(titoloScheda(napoli), "Aerei all'aeroporto di Napoli");
+  assert.equal(luogoTesto(napoli), 'Aeroporto di Napoli');
+  assert.equal(titoliPagina(napoli)[0], "Sciopero aerei all'aeroporto di Napoli, venerdì 15 gennaio 2027");
+  const roma = s('PERSONALE SOC. ADR SECURITY AEROPORTI DI ROMA (FIUMICINO E CIAMPINO)');
+  assert.equal(titoloScheda(roma), 'Aerei agli aeroporti di Roma Fiumicino e Ciampino');
+  assert.ok(titoliPagina(roma).some((t) => `REVOCATO: ${t}`.length <= 65 && /Fiumicino e Ciampino/.test(t)), titoliPagina(roma).join('\n'));
+  // Uno locale: Malpensa sta in provincia di Varese, ma «aerei a Varese» non lo cerca nessuno.
+  const malpensa = s('PERSONALE SOC. SEA AEROPORTO DI MALPENSA', { regione: 'Lombardia', provincia: 'Varese', rilevanza: 'Locale' });
+  assert.equal(titoloScheda(malpensa), "Aerei all'aeroporto di Milano Malpensa");
+  assert.equal(luogoTesto(malpensa), 'Aeroporto di Milano Malpensa (Lombardia)');
+  assert.equal(titoloScheda(s('PERSONALE SOC. ENAV')), 'Aerei in tutta Italia');
+});
+
+test('un aeroporto solo: è sciopero nella sua città; nelle altre si dice dov\'è, senza dire «c\'è sciopero a Palermo»', () => {
+  const napoli = sciopero('PERSONALE SOC. ENAV APT NAPOLI'), linate = sciopero('PERSONALE SOC. ENAV APT LINATE'), malpensa = sciopero('PERSONALE SOC. SEA AEROPORTO DI MILANO MALPENSA');
+  const G = '2027-01-15', IERI = '2027-01-14';
+  assert.deepEqual([NAPOLI, PALERMO, MILANO, null].map((z) => inAltroAeroporto(napoli, z)), [false, true, true, true]);
+  assert.deepEqual([MILANO, VARESE].map((z) => inAltroAeroporto(malpensa, z)), [false, false]);
+  assert.equal(inAltroAeroporto(linate, { tipo: 'regione', regione: 'Lombardia' }), false);
+  assert.deepEqual([NAPOLI, PALERMO, null].map((z) => statoGiorno([napoli], G, z)), ['sciopero', 'aeroporto', 'locale']);
+  const dice = (lista, zona, dove) => rispostaDomani(lista, IERI, { zona, dove });
+  const palermo = dice([napoli, linate], PALERMO, 'a Palermo');
+  assert.equal(palermo.domani, false);
+  assert.match(palermo.testo, /^No\. Domani, venerdì 15 gennaio, non c'è sciopero a Palermo nel calendario ufficiale\. Se voli: domani c'è sciopero agli aeroporti di Napoli e Milano Linate\./);
+  assert.match(dice([napoli], NAPOLI, 'a Napoli').testo, /^Sì\. .*c'è sciopero a Napoli: aerei all'aeroporto di Napoli\.$/);
+  assert.match(dice([napoli], null, '').testo, /^Sì\. .*: aerei all'aeroporto di Napoli\.$/, 'in home come gli altri scioperi locali');
+  assert.match(dice([napoli, linate], null, '').testo, /^Sì\. .*: aerei agli aeroporti di Napoli e Milano Linate\.$/, 'più aeroporti, una voce sola');
+  // Se si fermano gli aerei di tutta Italia, l'aeroporto è già compreso.
+  const enav = sciopero('PERSONALE SOC. ENAV');
+  const insieme = dice([napoli, enav], PALERMO, 'a Palermo').testo;
+  assert.match(insieme, /^Sì\. .*: aerei in tutta Italia\.$/);
+  assert.deepEqual(prossimiScioperi([napoli, enav], IERI, {})[0].voci.map((v) => v.testo), ['aerei in tutta Italia']);
+  // Il prossimo sciopero di tutta Italia non è quello di un aeroporto, se lo stesso giorno ce n'è uno nazionale.
+  const [a, b] = [sciopero('PERSONALE SOC. ENAV APT NAPOLI', { inizio: '2027-02-10', fine: '2027-02-10' }), sciopero('PERSONALE SOC. ENAV', { inizio: '2027-02-10', fine: '2027-02-10' })];
+  assert.match(rispostaDomani([a, b], IERI).testo, /Il prossimo è mercoledì 10 febbraio: aerei in tutta Italia/);
+  assert.equal(mezziDelGiorno([{ ...napoli, finestre: {} }], G), 'aerei');
+});
+
+test('«Posso partire?» e «Ora per ora»: un aeroporto di un\'altra città non colora la giornata, ma si dice', () => {
+  const napoli = sciopero('PERSONALE SOC. ENAV APT NAPOLI');
+  const enav4 = sciopero('PERSONALE SOC. ENAV', { modalita: '4 ORE: DALLE 13.00 ALLE 17.00' });
+  const chiedi = (scioperi, luogo, ora) => esitoViaggio({ scioperi, fasce: FASCE, giorno: '2027-01-15', ora, mezzo: 'aereo', luogo, dove: luogo ? `a ${luogo.nome}` : 'in Italia', oggi: '2027-01-10' });
+  const palermo = chiedi([napoli], PALERMO, '12:00');
+  assert.equal(palermo.stato, 'nessuno');
+  assert.match(palermo.frasi.join(' '), /Nessuno sciopero degli aerei a Palermo.*C'è però sciopero all'aeroporto di Napoli: se parti da lì o ci arrivi, controlla il tuo volo\./);
+  assert.deepEqual(palermo.scioperi.map((s) => s.titolo), ["Aerei all'aeroporto di Napoli"], 'con il link allo sciopero');
+  assert.equal(chiedi([napoli], NAPOLI, '12:00').stato, 'rischio');
+  // Uno sciopero di quattro ore in tutta Italia e uno di un giorno a Napoli: a Palermo la mattina si vola.
+  const mattina = chiedi([napoli, enav4], PALERMO, '11:00');
+  assert.equal(mattina.stato, 'regolare');
+  assert.match(mattina.frasi.join(' '), /C'è però sciopero all'aeroporto di Napoli/);
+  assert.equal(chiedi([napoli, enav4], NAPOLI, '11:00').stato, 'rischio');
+  const g = (luogo) => giornata({ scioperi: [napoli], fasce: FASCE, giorno: '2027-01-15', mezzo: 'aereo', luogo });
+  assert.equal(g(NAPOLI).dopo, "Solo all'aeroporto di Napoli.");
+  assert.deepEqual([g(PALERMO).scioperi.length, g(PALERMO).altrove.length, g(PALERMO).dopo], [0, 1, '']);
+});
+
+test('pagina del mese: gli aeroporti si dicono a parte e non fanno un giorno «in tutta Italia»', () => {
+  const lista = scioperiDelMese([
+    sciopero('PERSONALE SOC. ENAV'),
+    sciopero('PERSONALE SOC. ENAV APT NAPOLI', { inizio: '2027-01-20', fine: '2027-01-20' }),
+    sciopero('PERSONALE SOC. ADR SECURITY AEROPORTI DI ROMA (FIUMICINO E CIAMPINO)', { inizio: '2027-01-21', fine: '2027-01-21' }),
+    sciopero('PERSONALE SOC. ANM DI NAPOLI', { inizio: '2027-01-22', fine: '2027-01-22', settore: 'Trasporto pubblico locale', regione: 'Campania', provincia: 'Napoli', rilevanza: 'Locale' }),
+  ], '2027-01');
+  assert.deepEqual(riassuntoMese(lista, '2027-01', '2027-01-10').slice(0, 4), [
+    'A gennaio 2027 il calendario ufficiale ha 4 scioperi dei trasporti.',
+    'In tutta Italia: venerdì 15 (aerei).',
+    'Scioperi locali o regionali: Napoli.',
+    'Scioperi di singoli aeroporti: Napoli, Roma Ciampino e Roma Fiumicino.',
+  ]);
+  assert.match(descrizioneMese(lista, '2027-01'), /in tutta Italia venerdì 15 \(aerei\); 3 scioperi locali/);
+});
+
+test('ogni stato di un giorno ha il suo segno nel foglio di stile, sulla linea e accanto al giorno', () => {
+  const stile = readFileSync(new URL('../src/stile.css', import.meta.url), 'utf8');
+  // «Nessuno sciopero» è il cerchio grigio di base.
+  const stati = Object.keys(STATI_GIORNO).filter((x) => x !== 'nessuno');
+  for (const segno of stati.flatMap((x) => [`.l-${x} `, `.g-${x} `])) assert.ok(stile.includes(segno), segno);
+});
+
+test('assistente: «posso volare da Palermo?» non conta lo sciopero di Napoli, ma lo dice e lo elenca', () => {
+  const napoli = sciopero('PERSONALE SOC. ENAV APT NAPOLI'), enav = sciopero('PERSONALE SOC. ENAV');
+  const chiedi = (scioperi, domanda) => creaAssistente({ scioperi, base: baseDiProva() }).rispondi(domanda, { oggi: '2027-01-10' });
+  const palermo = chiedi([napoli], "c'è sciopero degli aerei a Palermo il 15 gennaio?");
+  assert.match(palermo.testo, /non risultano scioperi/);
+  assert.match(palermo.aggiunte.join(' '), /Se voli: c'è sciopero all'aeroporto di Napoli\./);
+  assert.deepEqual(palermo.elenco.map((x) => x.titolo), ["Aerei all'aeroporto di Napoli"]);
+  assert.match(chiedi([napoli], "c'è sciopero degli aerei a Napoli il 15 gennaio?").testo, /risulta 1 sciopero/);
+  assert.match(chiedi([napoli], "c'è sciopero degli aerei il 15 gennaio?").testo, /risulta 1 sciopero/, 'senza un luogo conta come gli altri');
+  assert.doesNotMatch(chiedi([napoli, enav], "c'è sciopero degli aerei a Palermo il 15 gennaio?").aggiunte.join(' '), /Se voli/, 'compreso in quello di tutti gli aerei');
+  // «Il prossimo» di Palermo non è quello di Napoli.
+  assert.doesNotMatch(chiedi([napoli], "c'è sciopero a Palermo domani?").aggiunte.join(' '), /prossimo in calendario/);
+});
+
+test('build: la pagina dello sciopero parla del suo aeroporto, e quella degli aerei li confronta', async () => {
+  const { uscita } = await buildDiProva();
+  const leggi = (p) => readFileSync(join(uscita, p, 'index.html'), 'utf8');
+  const napoli = leggi('sciopero/2027-01-15-aerei-nazionale-enav-napoli');
+  assert.match(napoli, /<h1>Sciopero aerei all&#39;aeroporto di Napoli, venerdì 15 gennaio 2027<\/h1>/);
+  assert.match(testoDi(napoli), /Zona ufficiale Italia per il Ministero, ma il testo nomina solo l'aeroporto di Napoli\./);
+  assert.match(testoDi(napoli), /Aeroporto di Napoli : \d+ scioperi annunciati dal 2014/);
+  assert.match(napoli, /<option value="c:napoli"[^>]* selected/, '«Posso partire?» parte dalla città dell\'aeroporto');
+  assert.match(testoDi(napoli), /Solo all'aeroporto di Napoli\./);
+  const nazionale = leggi('sciopero/2027-01-15-aerei-nazionale-enav');
+  assert.doesNotMatch(testoDi(nazionale), /il testo nomina solo/);
+  const st = creaStorico({ storicoCsv: readFileSync(new URL('../data/storico.csv', import.meta.url), 'utf8'), revocheCsv: readFileSync(new URL('../data/revoche.csv', import.meta.url), 'utf8'), aziende: JSON.parse(readFileSync(new URL('../data/aziende_storico.json', import.meta.url), 'utf8')).aziende, oggi: '2026-11-10' });
+  const aerei = testoDi(leggi('settore/aerei'));
+  const linate = conta(st.conEsito.filter((r) => r.aeroporti.includes('Milano Linate')));
+  assert.ok(linate.annunciati > 200 && aerei.includes(`Milano Linate ${linate.annunciati} ${linate.fatti} ${linate.quotaRitirati}`), 'i numeri della tabella vengono dallo storico');
+  assert.match(aerei, /è successo a \d+ scioperi aerei nazionali su 100/);
+  assert.match(testoDi(leggi('citta/milano')), /Agli aeroporti Aeroporto di Milano Linate : \d+ scioperi annunciati.*Aeroporto di Milano Malpensa : \d+ scioperi/);
+  assert.doesNotMatch(testoDi(leggi('citta/aosta')), /All'aeroporto/);
+});

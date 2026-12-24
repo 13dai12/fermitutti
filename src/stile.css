@@ -269,16 +269,16 @@ img, svg { max-width: 100%; }
 .fermata > a:focus-visible { outline-offset: 2px; }
 .l-sciopero > a::before, .l-sciopero > .l-voce::before { border-radius: 22%; background: linear-gradient(var(--sul-colore), var(--sul-colore)) center / 56% 18% no-repeat, var(--rosso); }
 .l-parte > a::before, .l-parte > .l-voce::before { border-radius: 22%; border: 3px solid var(--rosso); background: linear-gradient(var(--rosso), var(--rosso)) center / 50% 17% no-repeat, var(--pagina); }
-.l-locale > a::before, .l-locale > .l-voce::before, .l-provincia > a::before, .l-provincia > .l-voce::before { top: calc(var(--segno) / 2 - .6rem); width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 4px solid var(--pagina); background: var(--rosso); }
+.l-locale > a::before, .l-locale > .l-voce::before, .l-provincia > a::before, .l-provincia > .l-voce::before, .l-aeroporto > a::before, .l-aeroporto > .l-voce::before { top: calc(var(--segno) / 2 - .6rem); width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 4px solid var(--pagina); background: var(--rosso); }
 .l-nessuno > a::before, .l-nessuno > .l-voce::before { top: calc(var(--segno) / 2 - .55rem); width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 4px solid var(--binario-forte); background: var(--pagina); }
 .fermata:first-child > ::before { outline: 3px solid var(--testo); outline-offset: 3px; }
-.fermata.l-nessuno:first-child > ::before, .fermata.l-locale:first-child > ::before, .fermata.l-provincia:first-child > ::before { outline-offset: 1px; }
+.fermata.l-nessuno:first-child > ::before, .fermata.l-locale:first-child > ::before, .fermata.l-provincia:first-child > ::before, .fermata.l-aeroporto:first-child > ::before { outline-offset: 1px; }
 .linea-legenda { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; list-style: none; margin: .55rem 0 0; padding: 0; font-size: .8rem; color: var(--testo-2); }
 .linea-legenda li { display: inline-flex; align-items: center; gap: .4rem; }
 .linea-legenda li::before { content: ""; flex: none; width: .95rem; height: .95rem; }
 .linea-legenda .l-sciopero::before { border-radius: 22%; background: linear-gradient(var(--sul-colore), var(--sul-colore)) center / 56% 18% no-repeat, var(--rosso); }
 .linea-legenda .l-parte::before { border-radius: 22%; border: 2px solid var(--rosso); background: linear-gradient(var(--rosso), var(--rosso)) center / 50% 17% no-repeat, var(--pagina); }
-.linea-legenda .l-locale::before, .linea-legenda .l-provincia::before { width: .6rem; height: .6rem; margin: 0 .18rem; border-radius: 50%; background: var(--rosso); }
+.linea-legenda .l-locale::before, .linea-legenda .l-provincia::before, .linea-legenda .l-aeroporto::before { width: .6rem; height: .6rem; margin: 0 .18rem; border-radius: 50%; background: var(--rosso); }
 .linea-legenda .l-nessuno::before { width: .75rem; height: .75rem; margin: 0 .1rem; border-radius: 50%; border: 3px solid var(--binario-forte); }
 
 /* L'elenco dei giorni sulla linea verticale: ogni giorno è una fermata, con lo stesso segno della linea in alto. */
@@ -292,7 +292,7 @@ img, svg { max-width: 100%; }
 .giorno-titolo::before { --m: 1.15rem; left: calc(-2.5rem + .8rem + 3px - var(--m) / 2); top: calc(.6em - var(--m) / 2); width: var(--m); height: var(--m); border-radius: 50%; border: 4px solid var(--binario-forte); background: var(--pagina); }
 .giorno.g-sciopero > h2::before, .giorno-titolo.g-sciopero::before { border: 0; border-radius: 22%; background: linear-gradient(var(--sul-colore), var(--sul-colore)) center / 56% 18% no-repeat, var(--rosso); }
 .giorno.g-parte > h2::before, .giorno-titolo.g-parte::before { border: 3px solid var(--rosso); border-radius: 22%; background: linear-gradient(var(--rosso), var(--rosso)) center / 50% 17% no-repeat, var(--pagina); }
-.giorno.g-locale > h2::before, .giorno-titolo.g-locale::before, .giorno.g-provincia > h2::before, .giorno-titolo.g-provincia::before { border: 4px solid var(--pagina); background: var(--rosso); }
+.giorno.g-locale > h2::before, .giorno-titolo.g-locale::before, .giorno.g-provincia > h2::before, .giorno-titolo.g-provincia::before, .giorno.g-aeroporto > h2::before, .giorno-titolo.g-aeroporto::before { border: 4px solid var(--pagina); background: var(--rosso); }
 .giorno.g-periodo > h2::before { --m: 1.1rem; border: 0; background: var(--binario-forte); }
 .data-sezione { font-size: .95rem; font-weight: 400; color: var(--testo-2); letter-spacing: 0; }
 .giorno-titolo { margin: 1.5rem 0 .6rem; font-size: 1.05rem; }
@@ -724,7 +724,14 @@ textarea.codice { width: 100%; min-height: 6rem; border: 2px solid var(--binario
 .tabella-fiducia { table-layout: fixed; width: calc(100% + .8rem); margin-inline: -.4rem; }
 .tabella-fiducia thead th:first-child { width: 37%; }
 .tabella-fiducia td { font-size: 1.05rem; }
-@media (max-width: 39.99rem) { .tabella-fiducia .solo-largo { display: none; } }
+@media (max-width: 39.99rem) {
+  .tabella-fiducia .solo-largo { display: none; }
+  /* Telefono: il nome sta sulla riga sopra, largo quanto la tabella (le colonne dei numeri sono 11,4rem), e le cifre di fianco
+     alla sua barra. Dentro la sua colonna «Malpensa» si spezzava. */
+  .tq-nome { display: block; width: calc(100% + 11.4rem); }
+  .tabella-quote tbody td { vertical-align: bottom; }
+  .tabella-quote .barra-quota { margin: .3rem 0 .45rem; }
+}
 .tabella-fiducia .riga-chiave th, .tabella-fiducia .riga-chiave td { background: var(--pannello); font-weight: 700; color: var(--testo); }
 /* Gli scioperi passati: data, chi, com'è finita. */
 .elenco-esiti { list-style: none; margin: 0 0 1rem; padding: 0; border-top: 1px solid var(--binario); }
@@ -778,6 +785,14 @@ textarea.codice { width: 100%; min-height: 6rem; border: 2px solid var(--binario
   .nav ul { justify-content: space-between; }
   .nav a { padding: .5rem .5rem .7rem; font-size: .92rem; }
   .nav .solo-largo { display: none; }
+}
+/* I telefoni più stretti (320 px): il menu sta tutto nella riga, fino a «Chiedi». */
+@media (max-width: 21.5rem) {
+  .nav a { padding-left: .3rem; padding-right: .3rem; }
+  .nav a[aria-current="page"]::after { left: .3rem; right: .3rem; }
+  /* Quattro schede (/storico/): larghe quanto la parola, se no «Aziende» tocca i bordi della sua. */
+  .viste-barra:has(> :nth-child(4)) { grid-auto-columns: auto; }
+  .viste-barra:has(> :nth-child(4)) .vista-tab { padding-left: .15rem; padding-right: .15rem; }
 }
 @media (max-width: 26rem) {
   .btn { width: 100%; }

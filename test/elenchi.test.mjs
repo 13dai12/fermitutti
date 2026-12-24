@@ -52,7 +52,15 @@ test('città: oltre i 7 giorni gli scioperi nazionali di un giorno stanno in una
   assert.equal(riga.titolo, 'Sciopero generale in tutta Italia');
   assert.equal(riga.dettagli, '5 scioperi, fino a sabato 21 novembre');
   assert.equal(riga.url, '/scioperi/novembre-2026/#g-2026-11-20');
-  assert.equal(righe(giornoDi(elenchi, 'prossimi', '2026-11-22'))[0].titolo, 'Aerei in tutta Italia');
+  // Il 22 si fermano solo due aeroporti: Malpensa è di casa a Milano (scheda intera), Venezia no (una riga con il suo nome).
+  const g22 = giornoDi(elenchi, 'prossimi', '2026-11-22');
+  assert.deepEqual(g22.principali.map((s) => s.titolo), ["Aerei all'aeroporto di Milano Malpensa"]);
+  assert.deepEqual(righe(g22).map((r) => r.titolo), ["Aerei all'aeroporto di Venezia"]);
+  assert.equal(g22.stato, 'sciopero');
+  const palermo = costruisciElenchi(compatti, OGGI, { zona: { tipo: 'citta', provincia: 'Palermo', regione: 'Sicilia' }, giorniAvanti: 60, dettaglio: GIORNI_DETTAGLIO });
+  const riga22 = righe(giornoDi(palermo, 'prossimi', '2026-11-22'));
+  assert.deepEqual(riga22.map((r) => [r.titolo, r.dettagli]), [['Aerei agli aeroporti di Milano Malpensa e Venezia', '2 scioperi']]);
+  assert.equal(giornoDi(palermo, 'prossimi', '2026-11-22').stato, 'aeroporto');
   // Il 21 comincia solo uno sciopero delle merci, ma i treni sono ancora fermi: il giorno resta, senza le merci.
   const g21 = giornoDi(elenchi, 'prossimi', '2026-11-21');
   assert.match(righe(g21)[0].titolo, /^Treni/);
@@ -73,7 +81,7 @@ test('città: gli scioperi della zona restano schede intere; di quelli che non t
 });
 
 test('riga dei nazionali: revocati e rinviati restano a parte con la loro etichetta, e il link porta a un giorno che c\'è', () => {
-  const aerei = compatti.filter((s) => s.inizio === '2027-01-15');
+  const aerei = compatti.filter((s) => s.inizio === '2027-01-15' && !s.aeroporto);
   const conRevoca = righeNazionali([{ ...aerei[0], stato: 'revocato' }, ...aerei.slice(1, 3)], OGGI, '2027-01-15').map((r) => r.voce);
   assert.deepEqual(conRevoca.map((r) => [r.titolo, r.stato && r.stato.testo]), [['Aerei in tutta Italia', null], ['Aerei in tutta Italia', 'Revocato']]);
   assert.equal(conRevoca[0].dettagli, '2 scioperi');
@@ -115,7 +123,8 @@ test('pagine generate: ogni link a un giorno di un mese porta a un giorno che c\
 test('scioperi uguali nello stesso giorno: una riga sola nell\'assistente e nel widget, con quanti sono', async () => {
   const r = creaAssistente({ scioperi: compatti, base: baseDiProva() }).rispondi('posso volare il 15 gennaio?', { oggi: OGGI });
   assert.equal(r.ids.length, 6);
-  assert.deepEqual(r.elenco.map((x) => [x.titolo, x.dettaglio, x.url]), [['Aerei in tutta Italia', 'Venerdì 15 gennaio · 6 scioperi · Confermato', '/scioperi/gennaio-2027/#g-2027-01-15']]);
+  assert.deepEqual(r.elenco.map((x) => x.titolo), ['Aerei in tutta Italia', "Aerei all'aeroporto di Napoli", "Aerei all'aeroporto di Bari", "Aerei all'aeroporto di Milano Linate"]);
+  assert.deepEqual([r.elenco[0].dettaglio, r.elenco[0].url], ['Venerdì 15 gennaio · 3 scioperi · Confermato', '/scioperi/gennaio-2027/#g-2027-01-15']);
   assert.ok(!r.aggiunte.some((a) => /Ce ne sono altri/.test(a)), 'sono già tutti nella riga');
   const { uscita } = await buildDiProva();
   const widget = readFileSync(join(uscita, 'widget', 'milano', 'index.html'), 'utf8');

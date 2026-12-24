@@ -67,14 +67,14 @@ test('comune e azienda dal testo ufficiale, solo dove il Ministero li scrive cos
 });
 
 test('righe uguali dello stesso giorno: un gruppo apribile, dentro chi sciopera e l\'orario', () => {
-  const enav = ['ENAV', 'TECHNO SKY', 'ENAV APT NAPOLI', 'ENAV APT BARI'].map((chi) => compatto(sciopero({ inizio: '2027-01-15', settore: 'Aereo', modalita: '24 ORE', categoria: `PERSONALE SOC. ${chi}` }), new Map()));
+  const enav = ['ENAV', 'TECHNO SKY', 'ENAV ACC PADOVA', 'ENAV ACC ROMA'].map((chi) => compatto(sciopero({ inizio: '2027-01-15', settore: 'Aereo', modalita: '24 ORE', categoria: `PERSONALE SOC. ${chi}` }), new Map()));
   const treni = compatto(sciopero({ inizio: '2027-01-15', settore: 'Ferroviario', modalita: '8 ORE: DALLE 9.00 ALLE 17.00', categoria: 'PERSONALE SOC. RFI' }), new Map());
   const voci = gruppiBrevi([...enav, treni].map((s) => voceBreveModello(s, '2027-01-01')));
   assert.equal(voci.length, 2);
   assert.equal(voci[0].gruppo.titolo, 'Aerei in tutta Italia');
   assert.equal(voci[0].gruppo.voci.length, 4);
   assert.equal(voci[0].gruppo.sommario, '4 scioperi · tutto il giorno');
-  assert.deepEqual(voci[0].gruppo.voci.map((v) => v.titolo), ['Personale ENAV', 'Personale Techno Sky', 'Personale ENAV aeroporto Napoli', 'Personale ENAV aeroporto Bari']);
+  assert.deepEqual(voci[0].gruppo.voci.map((v) => v.titolo), ['Personale ENAV', 'Personale Techno Sky', 'Personale ENAV ACC Padova', 'Personale ENAV ACC Roma']);
   assert.ok(voci[0].gruppo.voci.every((v) => v.url.startsWith('/sciopero/')), 'ogni sciopero resta raggiungibile');
   assert.equal(voci[1].voce.titolo, 'Treni in tutta Italia');
   // Sotto la soglia niente gruppo.

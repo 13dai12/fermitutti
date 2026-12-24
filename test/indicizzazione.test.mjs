@@ -9,6 +9,7 @@ import { archivioDiProva } from './aiuto.mjs';
 import { aggiungiGiorni } from '../scripts/lib/date.mjs';
 import { GIORNI_DETTAGLIO, GIORNI_ZONA } from '../src/js/elenchi.mjs';
 import { BASE, letterale } from './dominio.mjs';
+import { aeroportoDi } from '../scripts/lib/aeroporti.mjs';
 
 const OGGI = '2026-11-11'; // il giorno della build di prova
 const file = (uscita, p) => (p.endsWith('/') ? join(uscita, p, 'index.html') : join(uscita, p));
@@ -31,11 +32,16 @@ test('ogni pagina della sitemap si raggiunge dalla home con link normali (<a hre
 /** Le righe «Anche in questo giorno» sono scioperi già mostrati più su: non sono le righe brevi degli scioperi lontani. */
 const senzaContinuano = (html) => html.replace(/<div class="continuano">.*?<\/div>/gs, '');
 
-test('righe brevi: solo scioperi nazionali oltre i giorni di dettaglio; i locali restano schede intere', async () => {
+test('righe brevi: solo scioperi nazionali oltre i giorni di dettaglio; i locali, e quelli dell\'aeroporto di casa, restano schede intere', async () => {
   const { uscita } = await buildDiProva();
   const perSlug = new Map(archivioDiProva().scioperi.map((s) => [s.slug, s]));
   const limite = aggiungiGiorni(OGGI, GIORNI_DETTAGLIO);
   let brevi = 0;
+  // Malpensa e Linate sono di casa a Milano e in Lombardia, Fiumicino a Roma e nel Lazio.
+  const diCasa = (s, p) => {
+    const a = aeroportoDi(s.categoria, s.settore_slug);
+    return Boolean(a) && (a.province.some((x) => p === `/citta/${x.toLowerCase()}/`) || p === `/regione/${a.regione.toLowerCase()}/`);
+  };
   for (const p of ['/citta/milano/', '/citta/roma/', '/citta/aosta/', '/regione/lombardia/', '/regione/lazio/']) {
     const prossimi = senzaContinuano(/<section id="prossimi".*?<\/section>/s.exec(readFileSync(file(uscita, p), 'utf8'))[0]);
     for (const [, slug] of prossimi.matchAll(/<li class="breve [^"]*" data-id="[^"]*"><a href="\/sciopero\/([^/]+)\/">/g)) {
@@ -47,7 +53,7 @@ test('righe brevi: solo scioperi nazionali oltre i giorni di dettaglio; i locali
     for (const [, slug] of prossimi.matchAll(/<li class="scheda [^"]*" data-id="[^"]*">\s*<p class="scheda-etichette">.*?<a href="\/sciopero\/([^/]+)\/">/gs)) {
       const s = perSlug.get(slug);
       const primo = s.giorno_da || s.inizio;
-      assert.ok(primo <= limite || s.zona_tipo !== 'nazionale', `${p}: ${slug} nazionale e lontano ma in scheda intera`);
+      assert.ok(primo <= limite || s.zona_tipo !== 'nazionale' || diCasa(s, p), `${p}: ${slug} nazionale e lontano ma in scheda intera`);
     }
   }
   assert.ok(brevi > 10, `righe brevi trovate: ${brevi}`);

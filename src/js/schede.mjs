@@ -1,7 +1,7 @@
 // Modello delle schede degli scioperi, condiviso tra la build (HTML statico) e il browser (DOM).
 // Riceve oggetti "compatti" (vedi scripts/lib/presenta.mjs) con i testi già pronti.
 import { differenzaGiorni, dataMedia, dataBreve, NOMI_GIORNI, giornoSettimana, slugMese } from './date.mjs';
-import { attivo, ultimoGiornoDa, finestreDelGiorno } from './filtri.mjs';
+import { attivo, ultimoGiornoDa, finestreDelGiorno, aeroportiInParole } from './filtri.mjs';
 import { ancoraGiorno } from './elenchi.mjs';
 import { orariMezzi, orariPerMezzo, mezziDelGiorno } from './orari.mjs';
 
@@ -187,22 +187,31 @@ export function insieme(voci, chiave) {
 /**
  * Gli scioperi nazionali di un giorno lontano nelle pagine di città e regioni, in una riga sola: «Traghetti, bus e metro in
  * tutta Italia · 3 scioperi, fino a sabato 21 novembre», con il link a quel giorno nella pagina del mese, dove ci sono
- * tutti. Se lo sciopero è uno, la riga è la sua (voceBreveModello). Revocati e rinviati restano righe a parte, con la loro
- * etichetta.
+ * tutti. Se lo sciopero è uno, la riga è la sua (voceBreveModello). Quelli di un aeroporto solo stanno in una riga loro: «in
+ * tutta Italia» non sarebbe vero. Revocati e rinviati restano righe a parte, con la loro etichetta.
  * @returns {Array<{ voce }>} come gruppiBrevi
  */
 export function righeNazionali(lista, oggi, giorno) {
-  const attivi = lista.filter(attivo);
   const righe = (l) => l.map((s) => ({ voce: voceBreveModello(s, oggi, { giorno, soloGiorno: true }) }));
-  if (attivi.length < 2) return righe(lista);
-  const cosa = attivi.some((s) => s.settore === 'generale') ? 'sciopero generale' : mezziDelGiorno(attivi, giorno);
-  const fine = attivi.map((s) => ultimoGiornoDa(s, giorno)).sort().pop();
-  return [{
-    voce: {
-      id: `nazionali-${giorno}`, classe: 'breve stato-confermato', url: urlDelGiorno(attivi, giorno),
-      titolo: `${cosa[0].toUpperCase()}${cosa.slice(1)} in tutta Italia`, dettagli: `${attivi.length} scioperi${fine > giorno ? `, fino a ${dataMedia(fine)}` : ''}`, orario: null, chi: '', stato: null,
-    },
-  }, ...righe(lista.filter((s) => !attivo(s)))];
+  const una = (l, id, titolo) => {
+    if (l.length < 2) return righe(l);
+    const fine = l.map((s) => ultimoGiornoDa(s, giorno)).sort().pop();
+    return [{
+      voce: {
+        id: `${id}-${giorno}`, classe: 'breve stato-confermato', url: urlDelGiorno(l, giorno),
+        titolo: titolo(l), dettagli: `${l.length} scioperi${fine > giorno ? `, fino a ${dataMedia(fine)}` : ''}`, orario: null, chi: '', stato: null,
+      },
+    }];
+  };
+  const attivi = lista.filter(attivo);
+  return [
+    ...una(attivi.filter((s) => !s.aeroporto), 'nazionali', (l) => {
+      const cosa = l.some((s) => s.settore === 'generale') ? 'sciopero generale' : mezziDelGiorno(l, giorno);
+      return `${cosa[0].toUpperCase()}${cosa.slice(1)} in tutta Italia`;
+    }),
+    ...una(attivi.filter((s) => s.aeroporto), 'aeroporti', (l) => `Aerei ${aeroportiInParole(l)}`),
+    ...righe(lista.filter((s) => !attivo(s))),
+  ];
 }
 
 /** Le righe brevi di un giorno: in una riga sola i nazionali dei giorni lontani (g.riassunto), se no con i gruppi. */

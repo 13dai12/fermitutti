@@ -2,7 +2,7 @@
 // Funziona nel browser e in Node (per i test). Non tocca il DOM: restituisce un oggetto risposta
 // che l'interfaccia mostra SEMPRE come testo (mai come HTML).
 import { aggiungiGiorni, giornoSettimana, lunediDi, fineMese, componi, dataMedia, dataBreve, NOMI_MESI, differenzaGiorni } from './date.mjs';
-import { chiaveLuogo, toccaZona, toccaSettore, toccaPeriodo, ordinaScioperi, perPasseggeri, attivo, attivoTra, neiGiorniDi } from './filtri.mjs';
+import { chiaveLuogo, toccaZona, toccaSettore, toccaPeriodo, ordinaScioperi, perPasseggeri, attivo, attivoTra, neiGiorniDi, inAltroAeroporto, tuttiGliAerei, aeroportiInParole } from './filtri.mjs';
 import { statoMostrato, STATI, insieme, urlDelGiorno } from './schede.mjs';
 
 export const LUNGHEZZA_MASSIMA = 200;
@@ -320,7 +320,10 @@ export function creaAssistente({ scioperi, base }) {
     // Attivi solo nei loro giorni veri: uno sciopero spostato a un'altra data non conta più nel giorno di prima.
     const nelPeriodo = (s) => attivoTra(s, periodo.dal, periodo.al);
     const attivi = trovati.filter(nelPeriodo);
-    const perViaggiatori = attivi.filter(perPasseggeri);
+    // Lo sciopero di un aeroporto di un'altra città non è uno sciopero «a Palermo»: si dice a parte.
+    const altroAeroporto = (s) => zone.length > 0 && zone.every((z) => inAltroAeroporto(s, z));
+    const perViaggiatori = attivi.filter((s) => perPasseggeri(s) && !altroAeroporto(s));
+    const altriAeroporti = attivi.filter((s) => perPasseggeri(s) && altroAeroporto(s));
     const altri = attivi.filter((s) => !perPasseggeri(s));
     const annullati = trovati.filter((s) => !nelPeriodo(s));
     const dove = testoLuoghi(zone);
@@ -331,9 +334,10 @@ export function creaAssistente({ scioperi, base }) {
     else link.push({ testo: 'Scioperi di oggi e domani', url: '/' });
     const MAX = 6;
     // Quelli finiti restano uno per uno: la pagina del loro mese può non esserci più.
-    const righe = insieme([...perViaggiatori, ...annullati, ...altri], (s) => (s.a < oggi ? s.id : [s.inizio, s.fine, s.titolo, statoMostrato(s, oggi)].join('|'))).slice(0, MAX);
+    const trovatiTutti = [...perViaggiatori, ...altriAeroporti, ...annullati, ...altri];
+    const righe = insieme(trovatiTutti, (s) => (s.a < oggi ? s.id : [s.inizio, s.fine, s.titolo, statoMostrato(s, oggi)].join('|'))).slice(0, MAX);
     const elenco = righe.map((uguali) => voce(uguali, oggi));
-    const extra = perViaggiatori.length + annullati.length + altri.length - righe.flat().length;
+    const extra = trovatiTutti.length - righe.flat().length;
     let testo;
     const maiuscola = (t) => t[0].toUpperCase() + t.slice(1);
     const periodoFrase = maiuscola(periodo.testo) + (periodo.testo.includes(',') ? ',' : '');
@@ -344,10 +348,11 @@ export function creaAssistente({ scioperi, base }) {
       testo = `${periodoFrase} ${dove}${settoreTesto} non risultano scioperi${altri.length ? ' che fermano chi viaggia' : ''} nel calendario ufficiale.`;
     }
     const aggiunte = [];
+    if (altriAeroporti.length && !tuttiGliAerei(perViaggiatori)) aggiunte.push(`Se voli: c'è sciopero ${aeroportiInParole(altriAeroporti)}.`);
     if (annullati.length) aggiunte.push(annullati.length === 1 ? 'Attenzione: uno sciopero di quel periodo è stato revocato o rinviato (vedi sotto).' : `Attenzione: ${annullati.length} scioperi di quel periodo sono stati revocati o rinviati (vedi sotto).`);
     if (altri.length && !perViaggiatori.length) aggiunte.push('Ci sono però scioperi che di norma non toccano i passeggeri (per esempio del trasporto merci).');
     if (!perViaggiatori.length && periodo.tipo !== 'tutti') {
-      const dopo = ordinaScioperi(pertinenti.filter((s) => s.da > periodo.al && attivo(s) && perPasseggeri(s)))[0];
+      const dopo = ordinaScioperi(pertinenti.filter((s) => s.da > periodo.al && attivo(s) && perPasseggeri(s) && !altroAeroporto(s)))[0];
       if (dopo) {
         aggiunte.push(`Il prossimo in calendario è ${dataMedia(dopo.inizio)}: ${dopo.titolo}.`);
         link.unshift({ testo: `Vai al prossimo sciopero (${dataBreve(dopo.inizio)})`, url: `/sciopero/${dopo.slug}/` });
@@ -359,7 +364,7 @@ export function creaAssistente({ scioperi, base }) {
     return {
       intento: 'cerca', testo, aggiunte, elenco, link,
       capito: { dal: periodo.dal, al: periodo.al, periodo: periodo.tipo, luoghi: zone.map((z) => z.slug), settori: c.settori },
-      ids: [...perViaggiatori, ...annullati, ...altri].map((s) => s.id),
+      ids: trovatiTutti.map((s) => s.id),
     };
   }
 
