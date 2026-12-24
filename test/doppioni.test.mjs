@@ -5,7 +5,8 @@ import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from '../scripts/build.mjs';
 import { chiBreve, sindacatoBreve, etichetteDistintive, compatto, titoliPagina, titoloPagina, quandoBreve } from '../scripts/lib/presenta.mjs';
-import { rappresentanti } from '../src/js/elenchi.mjs';
+import { rappresentanti, raggruppa } from '../src/js/elenchi.mjs';
+import { schedaModello } from '../src/js/schede.mjs';
 import { elabora, paginaCon, cartellaDiProva } from './aiuto.mjs';
 import { rigaMit } from '../scripts/fonte-finta.mjs';
 import { archivioVuoto } from '../scripts/lib/archivio.mjs';
@@ -78,6 +79,21 @@ test('rappresentanti: la copia identica rimanda allo sciopero con il codice più
   assert.equal(mappa.get(perId.get('9102').slug), perId.get('9101').slug);
   assert.equal(mappa.has(perId.get('9101').slug), false);
   assert.equal(mappa.has(perId.get('9103').slug), false, 'un altro orario e un\'altra azienda: non è una copia');
+});
+
+test('scheda: «Proclamato N volte da sindacati diversi» solo se i sindacati sono davvero diversi', () => {
+  const schede = (...righe) => {
+    const { archivio } = elabora(paginaCon(...righe), archivioVuoto(), '2026-11-10T22:00:00.000Z');
+    const perSlug = new Map(archivio.scioperi.map((s) => [s.slug, s]));
+    return raggruppa(archivio.scioperi.filter((s) => s.inizio === '2026-12-28').map((s) => compatto(s, perSlug))).map((s) => schedaModello(s, '2026-11-11'));
+  };
+  const DOPPIA = PRIMO.replace('data-codice="9101"', 'data-codice="9104"');
+  const sola = schede(PRIMO, DOPPIA);
+  assert.equal(sola.length, 1, 'la stessa riga scritta due volte: una scheda');
+  assert.equal(sola[0].proclamazioni, null);
+  const [tre] = schede(PRIMO, COPIA, DOPPIA);
+  assert.deepEqual(tre.proclamazioni.map((p) => p.testo), ['OSR FILT-CGIL/FIT-CISL', 'USB LAVORO PRIVATO']);
+  assert.equal(tre.proclamazioni[0].url, tre.url, 'la prima è quella della scheda');
 });
 
 test('build: titoli unici, la copia ha il canonical del rappresentante e resta fuori dalla sitemap', async () => {

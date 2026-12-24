@@ -30,6 +30,9 @@ export function testoProclamazioni(n) {
   return `Proclamato ${n} volte da sindacati diversi`;
 }
 
+/** Gli scioperi di un gruppo, uno solo per gli stessi sindacati: a volte il Ministero scrive due volte la stessa riga. */
+const conSindacatiDiversi = (gruppo) => gruppo.filter((x, i) => gruppo.findIndex((y) => y.sindacati === x.sindacati) === i);
+
 /** Testo lungo accorciato a una parola intera, per le schede: il testo completo resta nella pagina dello sciopero. */
 export function accorcia(t, max = 110) {
   if (!t || t.length <= max) return t;
@@ -72,13 +75,15 @@ export function quandoTesto(s, oggi) {
  * Modello di una scheda: { id, classe, url, titolo, quando, orario (breve), orari (mezzo per mezzo: [{ mezzi, testo }]) o
  * modalita (testo lungo), chi, garantite, etichette: [{testo, classe}],
  * note: [testo], link: {testo, url}|null, proclamazioni: [{testo, url}]|null }. I sindacati non compaiono nella scheda: sono
- * nella pagina di ogni sciopero. Se `s.gruppo` contiene più scioperi identici per chi viaggia, la scheda li elenca tutti.
+ * nella pagina di ogni sciopero. Se `s.gruppo` contiene più scioperi identici per chi viaggia, la scheda li elenca, uno
+ * per ogni gruppo di sindacati.
  */
 export function schedaModello(s, oggi, { giorno = null } = {}) {
   const stato = statoMostrato(s, oggi);
   const info = STATI[stato] || STATI.confermato;
   const etichette = [{ testo: info.testo, classe: `pill-stato ${info.classe}` }];
   const note = [];
+  const diversi = conSindacatiDiversi(s.gruppo || []);
   let link = null;
   if (s.esclude_trasporti) etichette.push({ testo: 'Non riguarda i trasporti', classe: 'pill-info' });
   else if (s.settore === 'merci' || s.solo_merci) etichette.push({ testo: 'Merci: di norma non ferma i passeggeri', classe: 'pill-info' });
@@ -105,7 +110,7 @@ export function schedaModello(s, oggi, { giorno = null } = {}) {
     orari: orariPerMezzo(s) ? orariMezzi(s.finestre) : null,
     modalita: s.orario || orariPerMezzo(s) ? null : (accorcia(s.modalita) || null),
     chi: s.chi,
-    proclamazioni: s.gruppo && s.gruppo.length > 1 ? s.gruppo.map((x) => ({ testo: x.sindacati || 'Sindacati non indicati', url: `/sciopero/${x.slug}/` })) : null,
+    proclamazioni: diversi.length > 1 ? diversi.map((x) => ({ testo: x.sindacati || 'Sindacati non indicati', url: `/sciopero/${x.slug}/` })) : null,
     garantite: stato === 'revocato' || stato === 'rimosso' || stato === 'concluso' ? null : (s.garantite || null),
     etichette,
     note,
