@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   leggiCsv, scriviCsv, validaStorico, validaRevoche, preparaAziende, aziendeDi, quota, conta, creaStorico, oreDi, perAnno, perGiorno, perMese,
-  perDurata, perAzienda, anticipoAnnuncio, giorniConSciopero, contoAllaRovescia, revochePrimaDi, seguitiDaUnoUguale,
-  COLONNE_STORICO, COLONNE_REVOCHE, MINIMO_QUOTA,
+  perDurata, perAzienda, anticipoAnnuncio, conAnticipo, giorniConSciopero, contoAllaRovescia, revochePrimaDi, seguitiDaUnoUguale,
+  COLONNE_STORICO, COLONNE_REVOCHE, MINIMO_QUOTA, ANTICIPI_CORTI,
 } from '../scripts/lib/storico.mjs';
 import { esitoDi, rigaStorico, inOrdine, sostituisciPeriodo, storicoDalMinistero, revocheDallaCommissione, GIORNI_MIT } from '../scripts/lib/storico-fonti.mjs';
 import { aggiornaStorico } from '../scripts/aggiorna-storico.mjs';
@@ -18,6 +18,8 @@ import { urlCalendarioMit, MIT_CALENDARIO } from '../scripts/lib/mit.mjs';
 import { analizzaDettaglio } from '../scripts/lib/cgsse.mjs';
 import { aggiungiGiorni } from '../scripts/lib/date.mjs';
 import { barraQuota, centoCartelli } from '../scripts/lib/grafici.mjs';
+import { htmlSiFara } from '../scripts/lib/storico-sezioni.mjs';
+import { REGIONI } from '../scripts/lib/luoghi.mjs';
 import { build } from '../scripts/build.mjs';
 import { buildDiProva } from './costruisci.mjs';
 
@@ -126,6 +128,7 @@ test('anni, giorni, mesi, durata e anticipo', () => {
   assert.equal(giorniConSciopero(st.righe, 2025), 1, 'due scioperi lo stesso giorno sono un giorno solo');
   assert.equal(oreDi('4 ORE: DALLE 08.30 ALLE 12.30'), 4);
   assert.equal(oreDi('99 ORE'), null);
+  assert.deepEqual(['1 ORA: DALLE 14.00 ALLE 15.00', 'ULTIME 4 ORE DEL TURNO', 'PRIMA 1 ORA', '4  ORE', '48 ORE: DALLE 00.00 DEL 9/1 ALLE 24.00 DEL 10/1', '360 ORE', 'ORE 4'].map(oreDi), [1, 4, 1, 4, 48, null, null]);
 });
 
 test('conto alla rovescia: più si avvicina, più è sicuro, e un ritiro senza data conta come arrivato all\'ultimo', () => {
@@ -146,7 +149,7 @@ test('conto alla rovescia: uno sciopero generale non entra nei conti dei treni, 
     revoca(2, '2025-03-20', 'fatto', '', { settore: 'Trasporto ferroviario, Trasporto merci su rotaia' }),
   ]);
   assert.deepEqual(st.revoche[0].settori, ['generale']);
-  assert.ok(st.revoche[1].settori.includes('treni'));
+  assert.deepEqual([...st.revoche[1].settori].sort(), ['merci', 'piu-settori', 'treni']);
   assert.equal(contoAllaRovescia(st.revoche, 'treni').casi, 1);
 });
 
@@ -314,13 +317,53 @@ test('ogni fonte per conto suo: se una non risponde restano i suoi numeri, e l\'
   fonte.riserva.guasta = false;
 });
 
+test('una fonte lenta ha il suo tempo: quello che si è già letto resta', async () => {
+  const revoche = leggiCsv(VERI.revocheCsv).filter((r) => r.inizio < '2026-09-20');
+  const dal = aggiungiGiorni(OGGI, -GIORNI_MIT);
+  const base = finoA(OGGI);
+  fonte.passati.righe = [...base.filter((r) => r.inizio >= dal).map(comeIlMinistero), comeIlMinistero(riga('2026-11-10', 'fatto', { categoria: 'NUOVO' }))];
+  const righe = [];
+  const avvia = (d, lenta, tempi) => aggiornaStorico({
+    dataDir: d, oggi: OGGI, tempi, fonteUrl: `${fonte.url}/scioperi`, riservaUrl: `${fonte.url}/calendario-scioperi`, log: (m) => righe.push(m),
+    scarica: async (url) => { if (lenta(url)) await new Promise((r) => setTimeout(r, 60)); return testo(url); },
+  });
+  // La Commissione non finisce in tempo: lo storico del Ministero, già letto, è scritto.
+  fonte.riserva.righe = [daCommissione(999001, '2026-11-09')];
+  const d = cartellaCon(inOrdine(senzaRipetute(base)), revoche);
+  assert.deepEqual(await avvia(d, (url) => url.includes('calendario-scioperi'), { storico: 5000, revoche: 50 }), { cambiati: ['storico'], errori: ['revoche'] });
+  assert.ok(readFileSync(join(d, 'storico.csv'), 'utf8').includes('NUOVO'));
+  assert.match(righe.join(' '), /troppo lenta/);
+  // L'elenco c'è, ma il tempo finisce mentre si leggono i giorni delle revoche: valgono quelli letti, gli altri domani.
+  fonte.riserva.righe = Array.from({ length: 6 }, (_, i) => daCommissione(999100 + i, '2026-11-05', { stato: 'revocato' }));
+  const dopo = cartellaCon(inOrdine(senzaRipetute(base)), revoche);
+  assert.deepEqual((await avvia(dopo, (url) => url.includes('dettaglio-sciopero'), { storico: 5000, revoche: 150 })).errori, []);
+  const nuove = leggiCsv(readFileSync(join(dopo, 'revoche.csv'), 'utf8')).filter((r) => r.codice.startsWith('9991'));
+  assert.equal(nuove.length, 6);
+  assert.ok(nuove.some((r) => r.revoca === ''));
+});
+
+test('Commissione: un giorno con più di 15 scioperi in un settore si legge per intero', async () => {
+  const base = `${fonte.url}/calendario-scioperi`;
+  const tanti = (attivi, revocati) => { fonte.riserva.righe = Array.from({ length: attivi + revocati }, (_, i) => daCommissione(700 + i, '2026-11-05', { stato: i < attivi ? 'attivo' : 'revocato' })); };
+  const leggi = async () => { const avvisi = []; return [(await revocheDallaCommissione([], { oggi: OGGI, scarica: testo, base, avvisi })).length, avvisi.length]; };
+  tanti(14, 9);
+  assert.deepEqual(await leggi(), [23, 0]);
+  // Più di 15 dello stesso tipo: la lettura non è completa, e si dice.
+  tanti(17, 1);
+  const [quanti, avvisi] = await leggi();
+  assert.ok(quanti < 18 && avvisi > 0);
+});
+
 test('dati che il sito non saprebbe usare: non si scrive niente', async () => {
   const d = cartellaCon(inOrdine(senzaRipetute(finoA(OGGI))), leggiCsv(VERI.revocheCsv).filter((r) => r.inizio < '2026-09-20'));
   const prima = readFileSync(join(d, 'storico.csv'), 'utf8');
   fonte.riserva.righe = [];
   const dal = aggiungiGiorni(OGGI, -GIORNI_MIT);
   fonte.passati.righe = [...finoA(OGGI).filter((r) => r.inizio >= dal).map(comeIlMinistero), comeIlMinistero(riga('2026-11-10', 'fatto', { settore: 'Astronavi' }))];
-  await assert.rejects(aggiornaStorico({ dataDir: d, oggi: OGGI, scarica: testo, fonteUrl: `${fonte.url}/scioperi`, riservaUrl: `${fonte.url}/calendario-scioperi`, log: () => {} }), /settore sconosciuto/);
+  const righe = [];
+  const esito = await aggiornaStorico({ dataDir: d, oggi: OGGI, scarica: testo, fonteUrl: `${fonte.url}/scioperi`, riservaUrl: `${fonte.url}/calendario-scioperi`, log: (m) => righe.push(m) });
+  assert.ok(esito.errori.includes('storico') && !esito.cambiati.includes('storico'));
+  assert.match(righe.join(' '), /settore sconosciuto/);
   assert.equal(readFileSync(join(d, 'storico.csv'), 'utf8'), prima);
   // Una cartella senza storico non è un errore: non c'è niente da aggiornare.
   const vuota = mkdtempSync(join(cartella, 'vuota-'));
@@ -348,6 +391,28 @@ test('/storico/: i numeri della pagina sono quelli dei file, e i file si scarica
     assert.doesNotMatch(scaricato, /(^|[,;])[=+@]/m, 'nessuna cella che un foglio di calcolo prenderebbe per una formula');
   }
   assert.match(t, /creativecommons[.]org|CC BY/, 'licenza e fonte');
+});
+
+test('«Si farà davvero?»: chi annuncia con meno di 10 giorni ha i suoi numeri, e la linea ha sempre la sua forma', () => {
+  const st = creaStorico({ ...VERI, oggi: OGGI });
+  const css = leggi('../src/stile.css');
+  const s = { settore: 'Ferroviario', settore_slug: 'treni', zona_tipo: 'nazionale', regione: 'Italia', provincia: null, categoria: 'PERSONALE GRUPPO FSI', inizio: '2026-11-20', fine: '2026-11-20' };
+  const sezione = (giorni) => { const proclamazione = aggiungiGiorni(s.inizio, -giorni); return htmlSiFara({ storico: st, oggi: proclamazione, REGIONI }, { ...s, proclamazione }, 'confermato'); };
+  for (let g = 1; g <= 40; g++) {
+    const t = sezione(g);
+    const fascia = ANTICIPI_CORTI.find(([da, a]) => g >= da && g <= a);
+    const classe = /class="rovescia (rovescia-\d)"/.exec(t)?.[1];
+    assert.equal(Boolean(classe), !fascia, `${g} giorni prima`);
+    if (classe) assert.ok(css.includes(`.${classe} {`), `${g} giorni prima: ${classe} non ha la sua regola`);
+    else assert.ok(t.includes(`<strong>${conta(conAnticipo(st.conEsito, ...fascia)).quotaFatti} poi si sono fatti</strong>`));
+    assert.doesNotMatch(t, /undefined|NaN|null/);
+  }
+  assert.match(testoDi(sezione(1)), /annunciato il giorno prima/);
+  assert.match(testoDi(sezione(7)), /annunciato 7 giorni prima.*da 4 a 9 giorni prima/);
+  // Più settori: pochi casi dalla Commissione, ma non zero.
+  const t = htmlSiFara({ storico: st, oggi: '2026-10-20', REGIONI }, { ...s, settore: 'Plurisettoriale', settore_slug: 'piu-settori', proclamazione: '2026-10-20' }, 'confermato');
+  const casi = /sono solo (\d+)/.exec(testoDi(t));
+  assert.ok(casi && +casi[1] > 0, 'non «sono solo 0»');
 });
 
 test('sotto i 20 casi niente percentuali: si dicono i numeri', async () => {

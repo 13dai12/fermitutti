@@ -212,12 +212,13 @@ export function analizzaElenco(html) {
 }
 
 /** Indirizzo dell'elenco per una finestra di date (e facoltativamente un settore, solo revocati o solo generali). */
-export function urlElenco({ base = CGSSE_ELENCO, da, a, settori = SETTORI_TRASPORTI, revocati = false, generale = false }) {
+export function urlElenco({ base = CGSSE_ELENCO, da, a, settori = SETTORI_TRASPORTI, revocati = false, attivi = false, generale = false }) {
   const p = new URLSearchParams();
   p.set('data_inizio', da);
   p.set('data_fine', a);
   for (const s of settori) p.append('settore[]', String(s));
   if (revocati) p.set('revocato', '1');
+  if (attivi) p.set('attivo', '1');
   if (generale) p.set('generale', '1');
   return `${base}?${p.toString()}`;
 }
@@ -492,6 +493,9 @@ function creaLettore({ scarica, base, avvisi }) {
       return [...righe, ...await leggi(da, a, opzioni, settori.slice(0, meta)), ...await leggi(da, a, opzioni, settori.slice(meta))];
     }
     if (da === a) {
+      // Un giorno e un settore soli, con più di 15 scioperi (successo due volte nel 2025, con gli aerei): si chiedono a parte
+      // quelli in programma e quelli revocati, perché le pagine dopo la prima ripetono e saltano righe.
+      if (!opzioni.revocati && !opzioni.attivi) return [...righe, ...await leggi(da, a, { ...opzioni, attivi: true }, settori), ...await leggi(da, a, { ...opzioni, revocati: true }, settori)];
       avvisi.push(`il ${da} un settore ha più di una pagina di scioperi: letta solo la prima`);
       return righe;
     }
@@ -529,10 +533,10 @@ const SETTORI_STORICO = [...SETTORI_TRASPORTI.filter((s) => s !== 186), 390];
 /**
  * Gli scioperi dei trasporti e generali già passati, tra due giorni, per lo storico (scripts/aggiorna-storico.mjs).
  * @returns {Promise<Array<{ nodo, data: { da, a }, settore, generale: boolean, revocato: boolean, pagina: string }>>} pagina: l'indirizzo
- *   del dettaglio, l'unico posto con il giorno della revoca
+ *   del dettaglio, l'unico posto con il giorno della revoca. In avvisi finisce che cosa non si è potuto leggere per intero.
  */
-export async function leggiPeriodo({ dal, al, scarica, base = CGSSE_ELENCO }) {
-  const lettore = creaLettore({ scarica, base, avvisi: [] });
+export async function leggiPeriodo({ dal, al, scarica, base = CGSSE_ELENCO, avvisi = [] }) {
+  const lettore = creaLettore({ scarica, base, avvisi });
   const trasporti = await lettore.leggi(dal, al, {}, SETTORI_STORICO);
   const generali = [...await lettore.leggi(dal, al, {}, GENERALI_STORICO), ...await lettore.leggi(dal, al, { generale: true }, [])];
   const revocati = [...await lettore.leggi(dal, al, { revocati: true }, [...SETTORI_STORICO, ...GENERALI_STORICO]), ...await lettore.leggi(dal, al, { generale: true, revocati: true }, [])];

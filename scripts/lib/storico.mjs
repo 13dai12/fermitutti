@@ -24,6 +24,12 @@ export const MINIMO_CURVA = 40;
  * per legge uno sciopero dei trasporti va annunciato almeno 10 giorni prima: da lì in poi li contiamo tutti.
  */
 export const TAPPE = [null, 10, 7, 5, 3, 1];
+/**
+ * Chi annuncia con meno dei 10 giorni di legge non è come gli altri, e i due gruppi vanno in modo opposto: quelli annunciati
+ * nei 3 giorni prima si fanno quasi tutti, quelli annunciati da 4 a 9 giorni prima si ritirano quasi due volte su tre
+ * (controllato il 24 dicembre 2026: 179 su 199 e 43 su 121).
+ */
+export const ANTICIPI_CORTI = [[0, 3], [4, 9]];
 
 // ---------- CSV (RFC 4180) ----------
 
@@ -135,11 +141,14 @@ function mediana(numeri) {
   return n.length % 2 ? n[m] : (n[m - 1] + n[m]) / 2;
 }
 
-/** Le ore di sciopero scritte all'inizio delle modalità («4 ORE: DALLE…» -> 4); 24 per l'intera giornata; null se non c'è scritto. */
+/**
+ * Le ore di sciopero scritte all'inizio delle modalità («4 ORE: DALLE…», «1 ORA: DALLE…», «ULTIME 4 ORE DEL TURNO»); 24 per
+ * l'intera giornata; null se non c'è scritto. Oltre le 72 ore non è uno sciopero solo («360 ORE»: lo straordinario di due settimane).
+ */
 export function oreDi(modalita) {
   const t = String(modalita ?? '').toUpperCase().trim();
-  const m = /^(\d{1,2}) ORE\b/.exec(t);
-  if (m) return +m[1] >= 1 && +m[1] <= 24 ? +m[1] : null;
+  const m = /^(?:(?:ULTIM|PRIM)[AE]\s+)?(\d{1,3})\s+OR[AE]\b/.exec(t);
+  if (m) return +m[1] >= 1 && +m[1] <= 72 ? +m[1] : null;
   return /^(INTERA (GIORNATA|PRESTAZIONE)|INTERO TURNO)/.test(t) ? 24 : null;
 }
 
@@ -175,12 +184,13 @@ export function creaStorico({ storicoCsv, revocheCsv, aziende, oggi = '9999-12-3
 
 /**
  * I settori toccati da uno sciopero della Commissione. Uno sciopero di treni e merci su rotaia conta per tutti e due: per chi
- * viaggia è uno sciopero dei treni. Gli scioperi generali stanno a parte: si ritirano molto meno degli altri.
+ * viaggia è uno sciopero dei treni. E conta anche tra quelli di più settori. Gli scioperi generali stanno a parte: si ritirano
+ * molto meno degli altri.
  */
 function settoriDaCommissione(r) {
   if (r.generale) return ['generale'];
   const s = settoreDaCgsse(r.settore);
-  return s ? s.coinvolti || [infoSettore(s.settore).slug] : ['altro'];
+  return s ? [...new Set([infoSettore(s.settore).slug, ...(s.coinvolti || [])])] : ['altro'];
 }
 
 export function perAnno(righe, primo, ultimo) {
@@ -204,10 +214,10 @@ export function perMese(righe, anniInteri) {
   return n.map((x, i) => ({ mese: i, media: anniInteri.length ? x / anniInteri.length : 0 }));
 }
 
-/** Quanto durano gli scioperi fatti: fino a 4 ore, da 5 a 8, da 9 a 23, 24 ore (o l'intera giornata). */
+/** Quanto durano gli scioperi fatti: fino a 4 ore, da 5 a 8, da 9 a 23, 24 ore o più (o l'intera giornata). */
 export function perDurata(righe) {
   const fatti = righe.filter((r) => r.esito === 'fatto' && r.ore !== null);
-  const gruppi = [['al massimo 4 ore', (o) => o <= 4], ['da 5 a 8 ore', (o) => o >= 5 && o <= 8], ['da 9 a 23 ore', (o) => o >= 9 && o < 24], ['tutta la giornata', (o) => o === 24]];
+  const gruppi = [['al massimo 4 ore', (o) => o <= 4], ['da 5 a 8 ore', (o) => o >= 5 && o <= 8], ['da 9 a 23 ore', (o) => o >= 9 && o < 24], ['tutta la giornata o di più', (o) => o >= 24]];
   return gruppi.map(([nome, vale]) => { const n = fatti.filter((r) => vale(r.ore)).length; return { nome, fatti: n, quota: quota(n, fatti.length) }; });
 }
 
@@ -217,6 +227,14 @@ export function perAzienda(righe, { minimo = 3, massimo = Infinity } = {}) {
   for (const r of righe) for (const a of r.aziende) { if (!gruppi.has(a)) gruppi.set(a, []); gruppi.get(a).push(r); }
   return [...gruppi].map(([nome, l]) => ({ nome, ...conta(l) })).filter((x) => x.annunciati >= minimo)
     .sort((a, b) => b.annunciati - a.annunciati || a.nome.localeCompare(b.nome, 'it')).slice(0, massimo);
+}
+
+/** Gli scioperi annunciati con un anticipo da `da` a `a` giorni. */
+export function conAnticipo(righe, da, a) {
+  return righe.filter((r) => {
+    const g = r.proclamazione ? differenzaGiorni(r.proclamazione, r.inizio) : -1;
+    return g >= da && g <= a;
+  });
 }
 
 /** Quanti giorni prima viene annunciato uno sciopero: la mediana. */

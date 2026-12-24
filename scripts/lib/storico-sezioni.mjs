@@ -8,7 +8,9 @@
 // Se lo storico non c'è (ctx.storico vuoto) ogni funzione restituisce una stringa vuota e la pagina resta com'era.
 import { e } from './html.mjs';
 import { num, colonne, barraQuota, centoCartelli } from './grafici.mjs';
-import { conta, contoAllaRovescia, revochePrimaDi, perAnno, perGiorno, perDurata, perAzienda, aziendeDi, MINIMO_QUOTA, MINIMO_CURVA } from './storico.mjs';
+import {
+  conta, contoAllaRovescia, revochePrimaDi, perAnno, perGiorno, perDurata, perAzienda, conAnticipo, aziendeDi, MINIMO_QUOTA, MINIMO_CURVA, ANTICIPI_CORTI,
+} from './storico.mjs';
 import { leggibile } from './presenta.mjs';
 import { infoSettore } from './normalizza.mjs';
 import { cittaDaProvincia } from './luoghi.mjs';
@@ -106,6 +108,20 @@ function precedenti(ctx, s) {
 }
 
 /**
+ * Uno sciopero annunciato con meno dei 10 giorni di legge: la linea parla di quelli annunciati per tempo, qui servono i numeri
+ * di quelli come lui. null se l'anticipo è regolare, se non si sa o se i casi sono troppo pochi.
+ */
+function annuncioCorto(st, annuncio, inizio) {
+  const giorni = annuncio ? differenzaGiorni(annuncio, inizio) : -1;
+  const fascia = ANTICIPI_CORTI.find(([da, a]) => giorni >= da && giorni <= a);
+  const k = fascia && conta(conAnticipo(st.conEsito, ...fascia));
+  if (!k || k.annunciati < MINIMO_QUOTA) return null;
+  const quando = ['il giorno stesso', 'il giorno prima'][giorni] ?? `${giorni} giorni prima`;
+  const come = fascia[0] === 0 ? `al massimo ${fascia[1]} giorni prima` : `da ${fascia[0]} a ${fascia[1]} giorni prima`;
+  return { frase: `È stato annunciato ${quando}. Per legge servono almeno 10 giorni, tranne in casi particolari come la protesta dopo un fatto grave. Su 100 scioperi annunciati ${come}, <strong>${k.quotaFatti} poi si sono fatti</strong>; gli altri sono stati ritirati prima (${num(k.annunciati)} casi dal ${st.primoAnno}). ${giorni > 1 ? 'Ricontrolla il giorno prima.' : 'Ricontrolla prima di uscire.'}` };
+}
+
+/**
  * «Si farà davvero?» nella pagina di uno sciopero ancora in programma: quanti scioperi come questo si sono poi fatti, quando
  * conviene ricontrollare e i precedenti dell'azienda e del posto. Vuoto se lo sciopero è revocato, rinviato, già cominciato
  * o se per il Ministero non riguarda i trasporti.
@@ -115,7 +131,19 @@ export function htmlSiFara(ctx, s, stato) {
   const inizio = s.giorno_da && s.giorno_da < s.inizio ? s.giorno_da : s.inizio;
   if (!st || stato !== 'confermato' || inizio <= ctx.oggi || s.esclude_trasporti) return '';
   const annuncio = s.proclamazione && s.proclamazione <= ctx.oggi ? s.proclamazione : null;
-  // Le fermate prima dell'annuncio non esistono: uno sciopero annunciato 8 giorni prima parte dai 5.
+  const corto = annuncioCorto(st, annuncio, s.inizio);
+  const voci = precedenti(ctx, s);
+  const elenco = voci.length ? `<h3>I precedenti</h3>\n<ul class="fara-precedenti">${voci.join('')}</ul>` : '';
+  const testa = `<section class="riquadro fara" id="si-fara" data-inizio="${e(inizio)}" aria-labelledby="fara-titolo">\n<h2 id="fara-titolo">Si farà davvero?</h2>`;
+  const avvertenza = 'È la storia degli scioperi passati, non una previsione su questo. «Ritirato» vuol dire revocato, sospeso o rinviato.';
+  if (corto) {
+    return `${testa}
+<p>${corto.frase}</p>
+${elenco}
+<p class="nota">${avvertenza} I numeri vengono dal Ministero. <a href="/storico/">Quanti scioperi si fanno davvero</a></p>
+</section>`;
+  }
+  // Le fermate prima dell'annuncio non esistono: uno sciopero annunciato 10 giorni prima parte dai 5.
   const tappe = TAPPE_SCIOPERO.filter((g) => g === null || !annuncio || aggiungiGiorni(inizio, -g) > annuncio);
   const c = rovesciaPer(st, s.settore_slug, tappe);
   const settore = infoSettore(s.settore);
@@ -124,14 +152,12 @@ export function htmlSiFara(ctx, s, stato) {
   const giaArrivati = revochePrimaDi(st.revoche, 5, c.settore);
   const consiglio = ricontrolla > ctx.oggi && c.tappe.some((t) => t.giorni === 5)
     ? `<p class="fara-consiglio"><strong>Quando ricontrollare?</strong> ${e(dataMedia(ricontrolla)[0].toUpperCase() + dataMedia(ricontrolla).slice(1))}, cinque giorni prima: ${giaArrivati === 100 ? 'finora a quel punto i ritiri erano già arrivati tutti' : `di solito ${giaArrivati} ritiri su 100 a quel punto sono già arrivati`}.</p>` : '';
-  const voci = precedenti(ctx, s);
-  return `<section class="riquadro fara" id="si-fara" data-inizio="${e(inizio)}" aria-labelledby="fara-titolo">
-<h2 id="fara-titolo">Si farà davvero?</h2>
+  return `${testa}
 <p>Su 100 scioperi${e(chi)} annunciati, <strong>${c.tappe[0].quota} poi si sono fatti</strong>; gli altri sono stati ritirati prima. Più il giorno si avvicina, più è sicuro. Sulla linea: quanti si sono fatti, su 100, tra quelli ancora confermati a ogni data.</p>
 ${lineaTappe(c.tappe, { inizio, annuncio, oggi: ctx.oggi })}
 ${consiglio}
-${voci.length ? `<h3>I precedenti</h3>\n<ul class="fara-precedenti">${voci.join('')}</ul>` : ''}
-<p class="nota">È la storia degli scioperi passati, non una previsione su questo. «Ritirato» vuol dire revocato, sospeso o rinviato. La linea viene dalla Commissione di garanzia: ${num(c.casi)} scioperi${c.settore ? '' : ' di tutti i trasporti'} dal ${st.revocheDal.slice(0, 4)}${c.pochi !== null ? ` (quelli ${e(settore.di)} sono solo ${c.pochi}, troppo pochi per una linea a parte)` : ''}. I precedenti vengono dal Ministero. <a href="/storico/">Quanti scioperi si fanno davvero</a></p>
+${elenco}
+<p class="nota">${avvertenza} La linea viene dalla Commissione di garanzia: ${num(c.casi)} scioperi${c.settore ? '' : ' di tutti i trasporti'} dal ${st.revocheDal.slice(0, 4)}${c.pochi !== null ? ` (quelli ${e(settore.di)} sono solo ${c.pochi}, troppo pochi per una linea a parte)` : ''}. I precedenti vengono dal Ministero. <a href="/storico/">Quanti scioperi si fanno davvero</a></p>
 </section>`;
 }
 

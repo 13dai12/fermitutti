@@ -62,11 +62,12 @@ export async function storicoDalMinistero(vecchie, { oggi, scarica, base }) {
 /**
  * data/revoche.csv aggiornato: rilegge dalla Commissione gli ultimi GIORNI_COMMISSIONE giorni. Qui ogni sciopero ha un numero,
  * quindi le righe lette si aggiungono o prendono il posto delle vecchie, e nessuna sparisce. Il giorno della revoca è solo
- * nella pagina dello sciopero: si legge quella dei ritirati che non ce l'hanno ancora.
+ * nella pagina dello sciopero: si legge quella dei ritirati che non ce l'hanno ancora. Se il tempo finisce lì (errore con
+ * `scaduto`) l'elenco è già buono: le date che mancano si leggono il giorno dopo.
  */
-export async function revocheDallaCommissione(vecchie, { oggi, scarica, base }) {
+export async function revocheDallaCommissione(vecchie, { oggi, scarica, base, avvisi = [] }) {
   const dal = aggiungiGiorni(oggi, -GIORNI_COMMISSIONE), al = aggiungiGiorni(oggi, -1);
-  const letti = (await leggiPeriodo({ dal, al, scarica, ...(base ? { base } : {}) })).filter((r) => r.data.da >= dal && r.data.da <= al);
+  const letti = (await leggiPeriodo({ dal, al, scarica, avvisi, ...(base ? { base } : {}) })).filter((r) => r.data.da >= dal && r.data.da <= al);
   const attese = vecchie.filter((r) => r.inizio >= dal && r.inizio <= al).length;
   if (letti.length < attese * QUOTA_MINIMA) throw new ErroreCgsse(`letti ${letti.length} scioperi dal ${dal}, prima erano ${attese}`);
   const perCodice = new Map(vecchie.map((r) => [r.codice, r]));
@@ -77,7 +78,8 @@ export async function revocheDallaCommissione(vecchie, { oggi, scarica, base }) 
     if (r.revocato && !revoca && dettagli < MASSIMO_DETTAGLI) {
       dettagli += 1;
       try { revoca = analizzaDettaglio(await scarica(r.pagina)).revoca ?? ''; } catch (e) {
-        if (++illeggibili > DETTAGLI_ILLEGGIBILI) throw e;
+        if (e.scaduto) dettagli = MASSIMO_DETTAGLI;
+        else if (++illeggibili > DETTAGLI_ILLEGGIBILI) throw e;
       }
     }
     perCodice.set(r.nodo, { codice: r.nodo, inizio: r.data.da, settore: r.settore, generale: r.generale ? '1' : '', esito: r.revocato ? 'ritirato' : 'fatto', revoca });

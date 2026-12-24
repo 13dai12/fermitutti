@@ -74,7 +74,7 @@ export async function build({ dataDir }) { if (readFileSync(dataDir + '/storico.
   fonte.passati.righe = [...recenti, nuova].map(comeIlMinistero);
   const a = prepara('2026-11-01T10:00:00Z');
   const prima = await a.avvia();
-  assert.match(prima, /cambiati storico/);
+  assert.match(prima, /Storico, Ministero: [0-9]+ scioperi fino al [0-9-]+, aggiornato/);
   assert.match(prima, /Pubblicato/);
   assert.deepEqual(a.cambiati(), ['data/scioperi.json', 'data/stato.json', 'data/storico.csv']);
   assert.equal(a.storico().length, storico.length + 1);

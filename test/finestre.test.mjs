@@ -1,7 +1,8 @@
 // Orari mezzo per mezzo letti dal testo ufficiale (scripts/lib/finestre.mjs): solo quando il testo è chiaro.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { finestreSciopero } from '../scripts/lib/finestre.mjs';
+import { finestreSciopero, giornoDelMezzo } from '../scripts/lib/finestre.mjs';
+import { fasceInBreve } from '../scripts/lib/fasce.mjs';
 import { normalizza, analizzaCoinvolgimento } from '../scripts/lib/normalizza.mjs';
 import { compatto } from '../scripts/lib/presenta.mjs';
 import { neiGiorniDi } from '../src/js/filtri.mjs';
@@ -127,4 +128,18 @@ test('calendario del telefono: la coda di un solo settore non allunga l\'evento 
   assert.equal(fine({ inizio: '2026-11-20', fine: '2026-11-20', settore: 'Generale', modalita: 'INTERA GIORNATA; FERROVIARIO DALLE 21.00 DEL 20/11 ALLE 21.00 DEL 21/11' }), 'DTEND;VALUE=DATE:20261121');
   assert.equal(fine({ inizio: '2026-11-20', fine: '2026-11-20', settore: 'Ferroviario', modalita: '24 ORE: DALLE 21.00 DEL 20/11 ALLE 21.00 DEL 21/11' }), 'DTEND;VALUE=DATE:20261122', 'un settore solo: tutti e due i giorni');
   assert.equal(fine({ inizio: '2027-02-01', fine: '2027-02-01', settore: 'Plurisettoriale', modalita: "1/2 FERROVIARIO 8 ORE: DALLE 9.00 ALLE 17.00 - 2/2 TPL E MARITTIMO 4 ORE CON MODALITA' TERRITORIALI - 3/2 AEREO: 4 ORE: DALLE 10.00 ALLE 14.00" }), 'DTEND;VALUE=DATE:20270204');
+});
+
+test('fasce garantite: vale il giorno in cui si ferma quel mezzo, non il primo dello sciopero', () => {
+  const s = (dati) => normalizza({ id: '1', rilevanza: 'Nazionale', regione: 'Italia', provincia: 'Tutte', sindacati: 'USB', categoria: 'PERSONALE', note: '', proclamazione: '2026-11-01', ricezione: '2026-11-01', settore: 'Plurisettoriale', ...dati });
+  const usb = s({ inizio: '2027-02-01', fine: '2027-02-01', modalita: "1/2 FERROVIARIO 8 ORE: DALLE 9.00 ALLE 17.00 - 2/2 TPL E MARITTIMO 4 ORE CON MODALITA' TERRITORIALI - 3/2 AEREO: 4 ORE: DALLE 10.00 ALLE 14.00" });
+  assert.deepEqual(['treni', 'bus-metro', 'aerei', 'taxi'].map((m) => giornoDelMezzo(usb, m)), ['2027-02-01', '2027-02-02', '2027-02-03', '2027-02-01']);
+  // Dalle 21 di sabato alle 21 di domenica: è uno sciopero della domenica, e la domenica le fasce dei regionali sono altre.
+  const treni = (inizio, fine, modalita) => s({ settore: 'Ferroviario', inizio, fine, modalita });
+  const domenica = treni('2024-05-04', '2024-05-05', '24 ORE: DALLE 21.00 DEL 4/5 ALLE 20.59 DEL 5/5');
+  assert.equal(giornoDelMezzo(domenica, 'treni'), '2024-05-05');
+  assert.equal(fasceInBreve(domenica), 'Garantiti: treni regionali 7-10 e 18-21');
+  const lunedi = treni('2024-05-05', '2024-05-06', '24 ORE: DALLE 21.00 DEL 5/5 ALLE 20.59 DEL 6/5');
+  assert.match(fasceInBreve(lunedi), /treni regionali 6-9 e 18-21/);
+  assert.equal(giornoDelMezzo(treni('2026-12-16', '2026-12-17', '23 ORE: DALLE 3.00 DEL 16/12 ALLE 2.00 DEL 17/12'), 'treni'), '2026-12-16');
 });

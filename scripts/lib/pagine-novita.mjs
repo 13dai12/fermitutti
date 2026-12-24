@@ -1,16 +1,14 @@
 // La pagina /novita/ (scioperi revocati, rinviati e nuovi degli ultimi 30 giorni), il riquadro in home e il feed Atom
 // (/novita.xml) per chi usa un lettore di notizie. I conti sono in novita.mjs.
-import { novitaDi, chiaveNovita, ultimaNovita, TIPI_NOVITA, GIORNI_NOVITA } from './novita.mjs';
+import { novitaVisibili, novitaInHome, chiaveNovita, ultimaNovita, TIPI_NOVITA, GIORNI_NOVITA } from './novita.mjs';
 import { pagina, e } from './html.mjs';
 import { htmlSchede, htmlBriciole, maiuscolaIniziale } from './pagine.mjs';
 import { quandoBreve } from './presenta.mjs';
 import { dataMedia, dataBreve, aggiungiGiorni } from './date.mjs';
 import { accorcia, statoMostrato, STATI } from '../../src/js/schede.mjs';
-import { perPasseggeri } from '../../src/js/filtri.mjs';
 
 export const FEED_NOVITA = '/novita.xml';
-/** Quante novità nel riquadro della home e quante nel feed. */
-const IN_HOME = 4;
+/** Quante novità nel feed. */
 const NEL_FEED = 60;
 
 const novitaPerContesto = new WeakMap();
@@ -21,11 +19,9 @@ const novitaPerContesto = new WeakMap();
  */
 export function novitaDelContesto(ctx) {
   if (!novitaPerContesto.has(ctx)) {
-    const tutte = novitaDi(ctx.archivio, ctx.oggi).filter((n) => !n.sciopero.esclude_trasporti);
+    const tutte = novitaVisibili(ctx.archivio, ctx.oggi, ctx.compattiPerId);
     const presenti = new Set(tutte.map(chiaveNovita));
-    novitaPerContesto.set(ctx, tutte
-      .filter((n) => { const altro = ctx.canonici.get(n.sciopero.slug); return !altro || !presenti.has(chiaveNovita({ ...n, sciopero: { slug: altro } })); })
-      .map((n) => ({ ...n, c: ctx.compattiPerId.get(n.sciopero.id) })));
+    novitaPerContesto.set(ctx, tutte.filter((n) => { const altro = ctx.canonici.get(n.sciopero.slug); return !altro || !presenti.has(chiaveNovita({ ...n, sciopero: { slug: altro } })); }));
   }
   return novitaPerContesto.get(ctx);
 }
@@ -39,7 +35,8 @@ function dettagliNovita(n) {
   const pezzi = [accorcia(c.chi, 70)];
   if (n.tipo === 'nuovo' || n.tipo === 'orari' || n.tipo === 'ripristinato') pezzi.push(c.orario);
   if (n.tipo === 'rinviato') pezzi.push(c.differito_a_data ? `nuova data ${dataMedia(c.differito_a_data)}` : (s.inizio_precedente ? `prima era ${dataMedia(s.inizio_precedente)}` : null));
-  if (n.tipo === 'revocato') pezzi.push(s.revoca_esplicita === 'mit' ? 'lo scrive il Ministero' : (s.revoca_esplicita ? 'lo scrive la Commissione di garanzia' : 'non è più nel calendario ufficiale'));
+  // La fonte scritta nello sciopero è quella della revoca di adesso: se poi è tornato in programma non si sa più quale fosse.
+  if (n.tipo === 'revocato' && !n.tornato) pezzi.push(s.revoca_esplicita === 'mit' ? 'lo scrive il Ministero' : (s.revoca_esplicita ? 'lo scrive la Commissione di garanzia' : 'non è più nel calendario ufficiale'));
   return pezzi.filter(Boolean).join(', ').replace('…, ', '… ');
 }
 
@@ -48,7 +45,7 @@ function rigaNovita(ctx, n, etichetta) {
   const stato = statoMostrato(n.c, ctx.oggi);
   const pill = etichetta === 'tipo' ? TIPI_NOVITA[n.tipo] : (stato === 'confermato' ? null : STATI[stato]);
   // Revocato quel giorno, ma poi tornato in programma: senza questa parola la riga direbbe il falso.
-  const poi = etichetta === 'tipo' && ['revocato', 'tolto', 'rinviato'].includes(n.tipo) && stato === 'confermato' ? ' <strong>Poi è tornato in programma.</strong>' : '';
+  const poi = etichetta === 'tipo' && n.tornato ? ' <strong>Poi è tornato in programma.</strong>' : '';
   return `<li><span class="es-data">${e(quandoSciopero(n.sciopero))}</span><span class="es-chi"><a href="/sciopero/${e(n.sciopero.slug)}/">${e(n.c.titolo)}</a> <small>${e(dettagliNovita(n))}${poi ? `.${poi}` : ''}</small></span>${pill ? `<span class="pill pill-stato ${e(pill.classe)}">${e(pill.testo)}</span>` : ''}</li>`;
 }
 
@@ -111,7 +108,7 @@ ${ctx.storico ? '<ul class="link-sotto"><li><a href="/storico/">Quanti scioperi 
 
 /** In home: le ultime novità sugli scioperi che devono ancora finire e toccano chi viaggia. */
 export function htmlNovitaHome(ctx) {
-  const ultime = novitaDelContesto(ctx).filter((n) => n.c.a >= ctx.oggi && perPasseggeri(n.c)).slice(0, IN_HOME);
+  const ultime = novitaInHome(novitaDelContesto(ctx), ctx.oggi);
   if (!ultime.length) return '';
   return `<section class="riquadro novita-home" aria-labelledby="novita-titolo">
 <h2 id="novita-titolo">Ultime novità</h2>
@@ -134,7 +131,7 @@ export function feedNovita(ctx) {
 <id>tag:${xml(ctx.sito.dominio)},2026:novita/${xml(chiaveNovita(n))}</id>
 <link rel="alternate" type="text/html" href="${xml(`${base}/sciopero/${n.sciopero.slug}/`)}"/>
 <updated>${xml(n.quando)}</updated>
-<summary>${xml(maiuscolaIniziale(`${dettagliNovita(n)}.`))}</summary>
+<summary>${xml(maiuscolaIniziale(`${dettagliNovita(n)}.${n.tornato ? ' Poi è tornato in programma.' : ''}`))}</summary>
 </entry>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="it">

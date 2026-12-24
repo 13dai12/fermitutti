@@ -4,6 +4,7 @@ import { e, urlSicuro } from './html.mjs';
 import { dataLunga, festivo, dataMedia } from './date.mjs';
 import { chiaveLuogo } from '../../src/js/filtri.mjs';
 import { cittaDaProvincia, CITTA } from './luoghi.mjs';
+import { giornoDelMezzo } from './finestre.mjs';
 
 const dati = JSON.parse(readFileSync(new URL('../../data/fasce_garanzia.json', import.meta.url), 'utf8'));
 
@@ -155,7 +156,6 @@ const valePer = (v, s) => v.origine !== 'avviso' || Boolean(v.avviso_del && s.gi
  * (mai attribuire a un'azienda le fasce di un'altra). Restituisce null se non c'è nulla di certo da dire.
  */
 export function fasceInBreve(s) {
-  const giorno = s.inizio;
   const parti = [];
   const categoria = ` ${String(s.categoria || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ')} `;
   for (const g of fascePerSciopero(s)) {
@@ -165,7 +165,8 @@ export function fasceInBreve(s) {
     else if (g.titolo === 'Aerei') voce = g.voci.find((v) => v.fasce && v.fasce.length);
     else voce = g.voci.find((v) => v.fasce && v.fasce.length && valePer(v, s) && categoria.includes(` ${siglaAzienda(v)} `));
     if (!voce) continue;
-    const fasce = fasceDelGiorno(voce, giorno);
+    // Dalle 21 di sabato alle 21 di domenica: le fasce dei giorni feriali non valgono.
+    const fasce = fasceDelGiorno(voce, giornoDelMezzo(s, g.titolo === 'Treni' ? 'treni' : (g.titolo === 'Aerei' ? 'aerei' : 'bus-metro')));
     if (!fasce) continue;
     const etichetta = g.titolo === 'Treni' ? 'treni regionali' : (g.titolo === 'Aerei' ? 'voli' : `bus e metro ${siglaAzienda(voce)}`);
     parti.push(`${etichetta} ${fasce.map(intervalloBreve).join(' e ')}`);

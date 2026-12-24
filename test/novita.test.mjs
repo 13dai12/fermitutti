@@ -4,8 +4,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { novitaDi, novitaNuove, ultimaNovita, chiaveNovita, GIORNI_NOVITA, TIPI_NOVITA } from '../scripts/lib/novita.mjs';
-import { riassuntoNovita } from '../scripts/lib/pagine-novita.mjs';
+import { novitaDi, pagineConNovita, ultimaNovita, chiaveNovita, GIORNI_NOVITA, TIPI_NOVITA } from '../scripts/lib/novita.mjs';
+import { riassuntoNovita, paginaNovita, feedNovita } from '../scripts/lib/pagine-novita.mjs';
+import { creaContesto } from '../scripts/lib/contesto.mjs';
+import { compatto } from '../scripts/lib/presenta.mjs';
+import sito from '../config/sito.mjs';
 import { pagineCambiate, tipoDiCambio } from '../scripts/lib/indexnow.mjs';
 import { GIORNI_CONSERVAZIONE } from '../scripts/lib/archivio.mjs';
 import { aggiungiGiorni } from '../scripts/lib/date.mjs';
@@ -19,6 +22,7 @@ const voce = (quando, tipo, testo = '') => ({ quando, tipo, testo });
 const di = (...scioperi) => novitaDi({ scioperi: [s('primo', NASCITA), ...scioperi] }, '2026-11-20');
 /** L'archivio di prova dopo che lo sciopero ATVO di Venezia (8598, del 13 novembre) è sparito dal calendario. */
 const senzaVenezia = () => elabora(conRighe(paginaSenza(8598), FINTI[9003]), archivioDiProva(), '2026-11-11T09:00:00.000Z').archivio;
+const testoDi = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, '\'').replace(/\s+/g, ' ');
 const breve = (n) => n.map((x) => `${x.giorno} ${x.tipo} ${x.sciopero.slug}`);
 
 test('il giorno in cui è nato l\'archivio non è una novità', () => {
@@ -41,6 +45,23 @@ test('di ogni giorno conta com\'è finita', () => {
   const tornaSpostato = [voce('2026-11-05T10:00:00.000Z', 'revocato'), tornato, voce('2026-11-10T11:00:00.000Z', 'differito')];
   assert.deepEqual(breve(di(s('a', NASCITA, tornaSpostato))), ['2026-11-10 rinviato a', '2026-11-05 revocato a']);
   assert.deepEqual(breve(di(s('a', NASCITA, [voce('2026-11-05T10:00:00.000Z', 'revocato'), tornato, voce('2026-11-10T12:00:00.000Z', 'revocato')]))), ['2026-11-05 revocato a'], 'tornato e di nuovo revocato lo stesso giorno: niente di nuovo');
+});
+
+test('revocato e poi tornato: la riga lo dice, anche quando lo sciopero è già passato', () => {
+  const storia = [voce('2026-11-05T10:00:00.000Z', 'revocato'), voce('2026-11-07T10:00:00.000Z', 'ripristinato')];
+  const tornati = (l) => l.map((n) => [n.tipo, n.tornato]);
+  assert.deepEqual(tornati(di(s('a', NASCITA, storia))), [['ripristinato', false], ['revocato', true]]);
+  assert.deepEqual(tornati(di(s('a', NASCITA, [...storia, voce('2026-11-09T10:00:00.000Z', 'revocato')]))), [['revocato', false], ['ripristinato', false], ['revocato', true]]);
+  // Nella pagina e nel feed: la fonte della revoca vecchia non si inventa, e la nota resta anche dopo il giorno dello sciopero.
+  const a = archivioDiProva();
+  const x = a.scioperi.find((y) => y.id === '8598');
+  Object.assign(x, { stato: 'confermato', rimosso_il: '2026-11-14T00:10:00.000Z', storia: [voce('2026-11-11T10:00:00.000Z', 'revocato'), voce('2026-11-12T10:00:00.000Z', 'ripristinato')] });
+  const ctx = creaContesto({ archivio: a, stato: {}, oggi: '2026-11-20', sito, aff: {}, versione: 'x', storico: null });
+  const righe = [...paginaNovita(ctx).matchAll(/<li>.*?<\/li>/gs)].map((m) => testoDi(m[0])).filter((t) => /Revocato/.test(t) && /ATVO/.test(t));
+  assert.equal(righe.length, 1);
+  assert.match(righe[0], /Poi è tornato in programma/);
+  assert.doesNotMatch(righe[0], /calendario ufficiale|lo scrive/);
+  assert.match(feedNovita(ctx), /Revocato:[^<]*<\/title>(?:(?!<\/entry>)[\s\S])*Poi è tornato in programma/);
 });
 
 test('cambiano per chi viaggia solo gli orari e le date, non le note', () => {
@@ -82,10 +103,17 @@ test('riassunto: singolare e plurale, e solo quello che c\'è', () => {
 
 test('avvisi ai motori di ricerca: la pagina delle novità solo quando ce n\'è una nuova', () => {
   const prima = { archivio: archivioDiProva(), oggi: '2026-11-11' };
-  assert.equal(novitaNuove(prima, prima), false);
-  assert.equal(novitaNuove(prima, { ...prima, oggi: '2026-12-11' }), false, 'le novità vecchie che escono non sono una novità');
+  const con = (v) => ({ ...v, compatti: new Map(v.archivio.scioperi.map((x) => [x.id, compatto(x, new Map(v.archivio.scioperi.map((y) => [y.slug, y])))])) });
+  const pagine = (a, b) => pagineConNovita(con(a), con(b));
+  assert.deepEqual(pagine(prima, prima), []);
+  assert.deepEqual(pagine(prima, { ...prima, oggi: '2026-12-11' }), [], 'le novità vecchie che escono non sono una novità');
   const dopo = { archivio: senzaVenezia(), oggi: '2026-11-11' };
-  assert.equal(novitaNuove(prima, dopo), true);
+  assert.deepEqual(pagine(prima, dopo), ['/novita/', '/']);
+  // Uno sciopero nuovo che quelle pagine non mostrano non è un motivo per segnalarle.
+  const nuovo = (altro) => { const a = archivioDiProva(); const x = a.scioperi.find((y) => y.id === '8598'); a.scioperi.push({ ...structuredClone(x), id: '9999', slug: 'nuovo', visto_prima: '2026-11-11T09:00:00.000Z', storia: [], inizio: '2026-11-25', fine: '2026-11-25', giorno_da: '2026-11-25', giorno_a: '2026-11-25', ...altro }); return { archivio: a, oggi: '2026-11-11' }; };
+  assert.deepEqual(pagine(prima, nuovo({})), ['/novita/', '/']);
+  assert.deepEqual(pagine(prima, nuovo({ settore: 'Trasporto merci', settore_slug: 'merci', coinvolti: ['merci'] })), ['/novita/'], 'le merci non toccano chi viaggia: in home non ci sono');
+  assert.deepEqual(pagine(prima, nuovo({ esclude_trasporti: true })), []);
   const p = pagineCambiate(prima, dopo);
   assert.ok(p.includes('/novita/') && p.includes('/'));
   assert.equal(new Set(p).size, p.length, 'nessuna pagina segnalata due volte');
@@ -98,7 +126,6 @@ test('avvisi ai motori di ricerca: la pagina delle novità solo quando ce n\'è 
 // Pagina, home e feed
 
 const pagina = (uscita, p) => readFileSync(join(uscita, p), 'utf8');
-const testoDi = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, '\'').replace(/\s+/g, ' ');
 
 test('/novita/: ogni riga porta alla pagina dello sciopero e dice che cosa è successo', async () => {
   const { uscita } = await buildDiProva();

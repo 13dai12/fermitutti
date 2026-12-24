@@ -5,14 +5,14 @@
 import { e, pagina } from './html.mjs';
 import { num, colonne } from './grafici.mjs';
 import {
-  conta, contoAllaRovescia, revochePrimaDi, perAnno, perGiorno, perMese, perDurata, perAzienda, anticipoAnnuncio, giorniConSciopero,
-  seguitiDaUnoUguale, scriviCsv, COLONNE_STORICO, COLONNE_REVOCHE, TAPPE, MINIMO_QUOTA,
+  conta, contoAllaRovescia, revochePrimaDi, perAnno, perGiorno, perMese, perDurata, perAzienda, anticipoAnnuncio, conAnticipo,
+  giorniConSciopero, seguitiDaUnoUguale, scriviCsv, COLONNE_STORICO, COLONNE_REVOCHE, TAPPE, ANTICIPI_CORTI, MINIMO_QUOTA,
 } from './storico.mjs';
 import { tabellaQuote, graficoAnni, lineaTappe, htmlCento } from './storico-sezioni.mjs';
 import { htmlSchede, htmlBriciole } from './pagine.mjs';
 import { cittaDaProvincia } from './luoghi.mjs';
 import { elencoSettori } from './normalizza.mjs';
-import { dataBreve, differenzaGiorni, NOMI_GIORNI, NOMI_MESI } from './date.mjs';
+import { dataBreve, NOMI_GIORNI, NOMI_MESI } from './date.mjs';
 import { LINK_LEGGE_146, CALENDARIO_MIT } from '../../src/js/viaggio.mjs';
 
 const CALENDARIO_COMMISSIONE = 'https://cgsse.it/calendario-scioperi';
@@ -84,8 +84,9 @@ function schedaQuando(ctx) {
   const mesi = perMese(st.conEsito, st.anniInteri);
   const maxMese = piuGrande(mesi, (m) => m.media), minMese = piuGrande(mesi, (m) => -m.media);
   const durate = perDurata(st.conEsito);
-  const anticipo = (da, a) => conta(st.conEsito.filter((r) => { if (!r.proclamazione) return false; const g = differenzaGiorni(r.proclamazione, r.inizio); return g >= da && g <= a; }));
+  const anticipo = (da, a) => conta(conAnticipo(st.conEsito, da, a));
   const vicini = anticipo(10, 14), lontani = anticipo(31, 200);
+  const [ultimi, tardi] = ANTICIPI_CORTI.map(([da, a]) => ({ da, a, ...anticipo(da, a) }));
   const art = (g) => (g === 0 ? 'la domenica' : `il ${NOMI_GIORNI[g]}`);
   return `<section aria-labelledby="giorno-titolo">
 <h2 id="giorno-titolo">Il giorno della settimana</h2>
@@ -100,11 +101,12 @@ ${colonne(mesi.map((m) => ({ sotto: m.media, nome: NOMI_MESI[m.mese].slice(0, 3)
 </section>
 <section aria-labelledby="durata-titolo">
 <h2 id="durata-titolo">Quanto durano</h2>
-<p>Gli scioperi dei trasporti sono di due tipi: brevi, al massimo 4 ore (${durate[0].quota} su 100), oppure lunghi, 24 ore o tutta la giornata (${durate[3].quota} su 100). Le vie di mezzo sono poche: ${durate[1].quota} su 100 da 5 a 8 ore, ${durate[2].quota} su 100 da 9 a 23.</p>
+<p>Gli scioperi dei trasporti sono di due tipi: brevi, al massimo 4 ore (${durate[0].quota} su 100), oppure lunghi, tutta la giornata o di più (${durate[3].quota} su 100). Le vie di mezzo sono poche: ${durate[1].quota} su 100 da 5 a 8 ore, ${durate[2].quota} su 100 da 9 a 23.</p>
 </section>
 <section aria-labelledby="anticipo-titolo">
 <h2 id="anticipo-titolo">Con quanto anticipo si sa</h2>
 <p>Per legge uno sciopero dei trasporti va annunciato almeno 10 giorni prima. Metà degli scioperi viene annunciata almeno ${Math.round(anticipoAnnuncio(st.conEsito))} giorni prima. L'anticipo conta: tra quelli annunciati più di un mese prima se ne ritirano ${lontani.quotaRitirati} su 100, tra quelli annunciati da 10 a 14 giorni prima ${vicini.quotaRitirati}.</p>
+<p>Con meno di 10 giorni si può solo in casi particolari, come la protesta dopo un fatto grave. Tra quelli annunciati negli ultimi ${ultimi.a} giorni se ne sono fatti ${ultimi.quotaFatti} su 100 (${num(ultimi.annunciati)} casi). Tra quelli annunciati da ${tardi.da} a ${tardi.a} giorni prima solo ${tardi.quotaFatti} su 100 (${num(tardi.annunciati)} casi).</p>
 </section>`;
 }
 

@@ -6,6 +6,7 @@
 // Le finestre finiscono negli oggetti compatti (campo `finestre`) e le usa src/js/viaggio.mjs. Prove: test/finestre.test.mjs.
 import { analizzaOrario } from './normalizza.mjs';
 import { aggiungiGiorni, componi, differenzaGiorni } from './date.mjs';
+import { giorniFinestra } from '../../src/js/filtri.mjs';
 
 /** Mezzi per chi viaggia: sono i settori che il controllo del viaggio sa trattare. */
 export const SETTORI_VIAGGIO = ['treni', 'bus-metro', 'aerei', 'traghetti', 'taxi', 'ncc'];
@@ -211,4 +212,16 @@ function interaGiornata(f, regolaComune) {
   const intera = f.ore != null ? f.ore >= 24 : Boolean(regolaComune && regolaComune.tipo === 'giornata');
   const { ore, ...resto } = f;
   return intera ? { ...resto, intera: true } : resto;
+}
+
+/**
+ * Il giorno in cui si ferma un mezzo: da lì dipende se valgono le fasce garantite dei giorni feriali o quelle dei festivi. Può
+ * non essere il primo dello sciopero («1/2 FERROVIARIO … - 2/2 TPL …»), e uno sciopero «dalle 21 di sabato alle 21 di domenica»
+ * è uno sciopero della domenica. Senza orari propri del mezzo vale il giorno ufficiale.
+ */
+export function giornoDelMezzo(s, settore) {
+  const f = finestreSciopero(s)[settore];
+  if (!f) return s.inizio;
+  const [dal, al] = giorniFinestra(f);
+  return f.tipo === 'orario' && al > dal && f.dal.slice(11) >= '18:00' ? aggiungiGiorni(dal, 1) : dal;
 }

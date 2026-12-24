@@ -8,6 +8,7 @@ import { titoloPagina, titoliPagina, luogoTesto, leggibile, orarioTesto, elencoS
 import { prefissoTitolo } from './contesto.mjs';
 import { infoSettore, analizzaOrario } from './normalizza.mjs';
 import { CITTA, cittaDaProvincia, cittaDellaRegione, regioneDaNome } from './luoghi.mjs';
+import { giornoDelMezzo } from './finestre.mjs';
 import { fascePerSciopero, htmlFasce, ferroviariePer, tplPerCitta, tplPerRegione, aeree, tplTutte, TUTTE as TUTTE_FASCE, testoFasce, linkFonte } from './fasce.mjs';
 import { htmlDirittiVolo, htmlAlternative, htmlPubblicita, LINK_UE_DIRITTI_AEREI } from './affiliati.mjs';
 import { giornateDi, prossimiGiorni, htmlOraPerOra, htmlControlloViaggio } from './giornate.mjs';
@@ -617,7 +618,7 @@ function paginaDellaCitta(v) {
 function gruppoSciopero(g, s) {
   if (g.titolo === 'Treni') return { ...gruppoTreni(null), titolo: g.titolo, voci: g.voci };
   if (g.titolo === 'Aerei') return { ...g, breve: () => true, dettagli: () => ({ url: '/settore/aerei/', testo: 'scioperi degli aerei' }) };
-  if (!g.aperto) return { ...g, righe: { giorno: s.inizio } };
+  if (!g.aperto) return { ...g, righe: { giorno: giornoDelMezzo(s, 'bus-metro') } };
   if (s.zona_tipo === 'regione') return { ...g, breve: () => true, dettagli: paginaDellaCitta };
   return g;
 }

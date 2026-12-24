@@ -10,7 +10,7 @@ import { costruisciElenchi, GIORNI_ZONA, GIORNI_SETTORE, GIORNI_DETTAGLIO } from
 import { rispostaDomani, prossimiScioperi } from '../../src/js/risposta.mjs';
 import { toccaZona, toccaSettore, attivoTra } from '../../src/js/filtri.mjs';
 import { aggiungiGiorni } from './date.mjs';
-import { novitaNuove } from './novita.mjs';
+import { pagineConNovita } from './novita.mjs';
 
 /**
  * Impronta del commit pubblicato (variabile CF_PAGES_COMMIT_SHA di Cloudflare Pages), scritta dalla build in
@@ -76,7 +76,8 @@ export function pagineCambiate(prima, dopo) {
   const cPrima = compattiDi(prima.archivio);
   const cDopo = compattiDi(dopo.archivio);
   const zone = pagineDiZona().filter((p) => firmaZona(cPrima, prima.oggi, p) !== firmaZona(cDopo, dopo.oggi, p)).map((p) => p.percorso);
-  const novita = novitaNuove(prima, dopo) ? ['/novita/', ...(zone.includes('/') ? [] : ['/'])] : [];
+  const perCodice = (compatti) => new Map(compatti.map((s) => [s.id, s]));
+  const novita = pagineConNovita({ ...prima, compatti: perCodice(cPrima) }, { ...dopo, compatti: perCodice(cDopo) }).filter((p) => !zone.includes(p));
   return [...zone, ...novita, ...pagineMesiCambiate(cPrima, prima.oggi, cDopo, dopo.oggi), ...pagineScioperiCambiate(prima, dopo)];
 }
 

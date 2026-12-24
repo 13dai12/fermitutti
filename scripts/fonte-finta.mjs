@@ -142,10 +142,10 @@ export function rispostaRiserva(riserva, url) {
   const q = url.searchParams;
   const da = q.get('data_inizio'), a = q.get('data_fine');
   const settori = q.getAll('settore[]').map((n) => SETTORI_FINTI[n]).filter(Boolean);
-  const generale = q.get('generale') === '1', revocati = q.get('revocato') === '1';
+  const generale = q.get('generale') === '1', revocati = q.get('revocato') === '1', attivi = q.get('attivo') === '1';
   const righe = riserva.righe.filter((r) => r.da >= da && r.a <= a)
     .filter((r) => (generale ? /^Generale/.test(r.settore) && !r.senzaSpunta : r.settore.split(', ').some((x) => settori.includes(x))))
-    .filter((r) => (revocati ? r.stato === 'revocato' : true))
+    .filter((r) => (revocati ? r.stato === 'revocato' : true) && (attivi ? r.stato === 'attivo' : true))
     .sort((x, y) => y.da.localeCompare(x.da));
   return { stato: 200, tipo: 'text/html; charset=UTF-8', corpo: elencoHtml(righe.slice(0, 15), righe.length > 15) };
 }

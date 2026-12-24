@@ -670,7 +670,6 @@ textarea.codice { width: 100%; min-height: 6rem; border: 2px solid var(--binario
 .ce-ritirati::before { background: linear-gradient(var(--pagina), var(--pagina)) center / 56% 18% no-repeat, var(--graf-ritirati); }
 /* La linea verso il giorno dello sciopero: a ogni fermata quanti si sono fatti su 100. L'ultima è il cartello del logo. */
 .rovescia { --segno: 1.15rem; position: relative; display: grid; list-style: none; margin: 1.1rem 0 1.2rem; padding: 0; }
-.rovescia-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .rovescia-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .rovescia-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .rovescia-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }

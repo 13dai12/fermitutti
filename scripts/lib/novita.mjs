@@ -2,9 +2,12 @@
 // com'era ieri: la differenza è solo nel nostro archivio (scripts/lib/archivio.mjs), che segna quando uno sciopero compare,
 // viene revocato, cambia data o cambia orari. Funzioni senza file e senza rete, provate in test/novita.test.mjs.
 import { oggiRoma, aggiungiGiorni } from './date.mjs';
+import { perPasseggeri } from '../../src/js/filtri.mjs';
 
 /** Per quanti giorni una novità resta nella pagina. Meno di GIORNI_CONSERVAZIONE dell'archivio, così non ne manca nessuna. */
 export const GIORNI_NOVITA = 30;
+/** Quante novità nel riquadro della home. */
+const IN_HOME = 4;
 
 /** I tipi di novità, nell'ordine in cui si leggono in un giorno: prima quello che libera o sposta un viaggio. */
 export const TIPI_NOVITA = {
@@ -46,7 +49,8 @@ function nettoDelGiorno(eventi) {
  * Le novità degli ultimi giorni, dalla più recente.
  * Il giorno in cui l'archivio è nato non conta: quegli scioperi c'erano già, li abbiamo solo letti per la prima volta.
  * Non è «nuovo» nemmeno lo sciopero che ne sostituisce uno rinviato: la novità è il rinvio, sull'altro.
- * @returns {Array<{ giorno, quando, tipo, sciopero }>} giorno nel fuso di Roma, quando istante ISO, sciopero dell'archivio
+ * @returns {Array<{ giorno, quando, tipo, tornato: boolean, sciopero }>} giorno nel fuso di Roma, quando istante ISO, sciopero
+ *   dell'archivio; tornato: revocato o rinviato quel giorno, ma poi è rientrato nel calendario
  */
 export function novitaDi(archivio, oggi, giorni = GIORNI_NOVITA) {
   const dal = aggiungiGiorni(oggi, -giorni);
@@ -60,9 +64,10 @@ export function novitaDi(archivio, oggi, giorni = GIORNI_NOVITA) {
       const tipo = tipoDaStoria(voce);
       if (tipo) eventi.push({ giorno: giornoDi(voce.quando), quando: voce.quando, tipo });
     }
+    const ritorni = eventi.filter((x) => x.tipo === 'ripristinato').map((x) => x.quando);
     for (const delGiorno of Map.groupBy(eventi, (x) => x.giorno).values()) {
       const x = nettoDelGiorno(delGiorno);
-      if (x && x.giorno >= dal && x.giorno <= oggi) uscita.push({ ...x, sciopero: s });
+      if (x && x.giorno >= dal && x.giorno <= oggi) uscita.push({ ...x, tornato: ESCE.has(x.tipo) && ritorni.some((quando) => quando > x.quando), sciopero: s });
     }
   }
   return uscita.sort((a, b) => b.giorno.localeCompare(a.giorno) || ORDINE.indexOf(a.tipo) - ORDINE.indexOf(b.tipo)
@@ -77,8 +82,23 @@ export function ultimaNovita(novita) {
   return novita.map((n) => n.quando).sort().pop() ?? null;
 }
 
-/** C'è almeno una novità che nella versione di prima non c'era? Quelle che escono per vecchiaia non contano. */
-export function novitaNuove(prima, dopo) {
-  const gia = new Set(novitaDi(prima.archivio, prima.oggi).map(chiaveNovita));
-  return novitaDi(dopo.archivio, dopo.oggi).some((n) => !gia.has(chiaveNovita(n)));
+/** Le novità da mostrare in /novita/, ognuna con il suo sciopero compatto (campo c). compatti: Map per codice. */
+export function novitaVisibili(archivio, oggi, compatti) {
+  return novitaDi(archivio, oggi).filter((n) => !n.sciopero.esclude_trasporti).map((n) => ({ ...n, c: compatti.get(n.sciopero.id) }));
+}
+
+/** Quelle nel riquadro della home: le ultime, sugli scioperi che devono ancora finire e toccano chi viaggia. */
+export const novitaInHome = (visibili, oggi) => visibili.filter((n) => n.c.a >= oggi && perPasseggeri(n.c)).slice(0, IN_HOME);
+
+/**
+ * Le pagine che mostrano una novità che nella versione di prima non mostravano: '/novita/' e '/'. Quelle che escono per
+ * vecchiaia non contano. prima e dopo: { archivio, oggi, compatti: Map per codice }.
+ */
+export function pagineConNovita(prima, dopo) {
+  const di = ({ archivio, oggi, compatti }) => { const tutte = novitaVisibili(archivio, oggi, compatti); return { '/novita/': tutte, '/': novitaInHome(tutte, oggi) }; };
+  const vecchie = di(prima);
+  return Object.entries(di(dopo)).filter(([p, novita]) => {
+    const gia = new Set(vecchie[p].map(chiaveNovita));
+    return novita.some((n) => !gia.has(chiaveNovita(n)));
+  }).map(([p]) => p);
 }

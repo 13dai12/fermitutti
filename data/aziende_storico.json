@@ -1,5 +1,5 @@
 {
-  "_commento": "Le aziende da riconoscere nei testi ufficiali degli scioperi passati (data/storico.csv), per dire quanti dei loro scioperi si sono fatti. 'cerca' è un'espressione regolare sul testo in maiuscolo; 'regioni' serve quando la stessa sigla è di aziende diverse (ATM è a Milano e a Messina) e, se c'è, la regione della riga deve essere in elenco; 'tranne' esclude le righe di un'altra azienda. 'settori' limita ai settori indicati. Una riga può nominare più aziende e conta per ognuna. Controllate il 23 dicembre 2026 leggendo i testi trovati.",
+  "_commento": "Le aziende da riconoscere nei testi ufficiali degli scioperi passati (data/storico.csv), per dire quanti dei loro scioperi si sono fatti. 'cerca' è un'espressione regolare sul testo in maiuscolo; 'regioni' serve quando la stessa sigla è di aziende diverse (ATM è a Milano e a Messina) e, se c'è, la regione della riga deve essere in elenco. Per escludere un'altra azienda dal nome simile si usa (?!…) dentro 'cerca'. 'settori' limita ai settori indicati. Una riga può nominare più aziende e conta per ognuna. Controllate il 23 dicembre 2026 leggendo i testi trovati.",
   "aziende": [
     { "nome": "Trenitalia", "cerca": "\\bTRENITALIA\\b(?!\\s*-?\\s*TPER)", "settori": ["treni"] },
     { "nome": "Trenitalia Tper", "cerca": "\\bTRENITALIA\\s*-?\\s*TPER\\b", "settori": ["treni"] },

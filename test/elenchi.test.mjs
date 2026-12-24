@@ -137,7 +137,7 @@ test('righe brevi degli scioperi di più settori: mezzi e orari, e in ogni giorn
 });
 
 test('scheda: le fasce lette nell\'avviso di uno sciopero non si promettono per un altro', () => {
-  const amt = (giorno) => fasceInBreve({ inizio: giorno, giorno_da: giorno, giorno_a: giorno, settore_slug: 'bus-metro', zona_tipo: 'provincia', regione: 'Liguria', provincia: 'Genova', categoria: 'PERSONALE SOC. AMT DI GENOVA' });
+  const amt = (giorno) => fasceInBreve({ inizio: giorno, fine: giorno, giorno_da: giorno, giorno_a: giorno, settore_slug: 'bus-metro', zona_tipo: 'provincia', regione: 'Liguria', provincia: 'Genova', categoria: 'PERSONALE SOC. AMT DI GENOVA' });
   assert.equal(amt('2026-12-04'), 'Garantiti: bus e metro AMT 6-9 e 17:30-20:30');
   assert.equal(amt('2027-01-08'), null);
 });
