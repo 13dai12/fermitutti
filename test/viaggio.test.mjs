@@ -233,3 +233,55 @@ test('orari dello sciopero scritti dall\'azienda (ATM): sciopero solo in quelle 
   const altro = { ...GENERALE, da: '2026-12-11', a: '2026-12-11', inizio: '2026-12-11', fine: '2026-12-11', finestre: { 'bus-metro': { tipo: 'incerto', dal: '2026-12-11', al: '2026-12-11', motivo: 'territoriali' } } };
   assert.deepEqual(giornata({ scioperi: [altro], fasce: [ATM], giorno: '2026-12-11', mezzo: 'bus-metro', luogo: MILANO }).segmenti, [{ da: 0, a: 1440, stato: 'incerto' }]);
 });
+
+test('Tutta Italia: gli scioperi locali si dicono, con il posto e le ore, e «nessuno sciopero in Italia» non si scrive', () => {
+  const bus = (provincia, regione, modalita = '24 ORE: DALLE 00.00 ALLE 24.00', altro = {}) => compattoDi({
+    inizio: '2027-01-15', settore: 'Trasporto pubblico locale', rilevanza: 'Locale', regione, provincia, modalita, ...altro,
+  });
+  const chiedi = (scioperi, altro = {}) => esito({ scioperi, giorno: '2027-01-15', ora: '12:00', mezzo: 'bus-metro', luogo: null, dove: 'in Italia', oggi: '2027-01-02', ...altro });
+  const napoli = bus('Napoli', 'Campania', '4 ORE: DALLE 11.00 ALLE 15.00');
+
+  const uno = chiedi([napoli]);
+  assert.deepEqual([uno.stato, uno.etichetta, uno.breve], ['regolare', 'Sciopero solo a Napoli', 'Dalle 11:00 alle 15:00']);
+  assert.equal(uno.frasi[0], "C'è sciopero di bus, tram e metro a Napoli, dalle 11:00 alle 15:00: se parti da lì o ci arrivi, scegli quella zona in «Dove».");
+  assert.equal(uno.frasi[1], "Nel resto d'Italia nessuno sciopero di bus, tram e metro per venerdì 15 gennaio nel calendario ufficiale.");
+  assert.doesNotMatch(uno.frasi.join(' '), /metro in Italia/);
+  assert.deepEqual(uno.scioperi.map((s) => [s.titolo, s.altrove]), [['Bus, tram e metro a Napoli', true]]);
+  // La barra resta quella del resto d'Italia: uno sciopero locale non la colora.
+  assert.deepEqual(uno.giornata.segmenti, [{ da: 0, a: 1440, stato: 'normale' }]);
+
+  const due = chiedi([bus('Firenze', 'Toscana'), bus('Genova', 'Liguria'), bus('Firenze', 'Toscana')]);
+  assert.deepEqual([due.etichetta, due.breve], ['Sciopero solo in alcune zone', 'A Firenze e a Genova']);
+  assert.match(due.frasi[0], /metro a Firenze e a Genova, tutto il giorno: /);
+  // Ore diverse: non se ne scrive nessuna. Più di tre posti: i primi due e quanti sono gli altri.
+  const tanti = chiedi([napoli, bus('Firenze', 'Toscana'), bus('Genova', 'Liguria'), bus('Tutte', 'Sicilia', undefined, { rilevanza: 'Regionale' })]);
+  assert.match(tanti.frasi[0], /metro a Napoli, a Firenze e in altre 2 zone: se parti/);
+  assert.equal(tanti.scioperi.length, 4);
+
+  // Orari che il testo ufficiale non dice: si scrive, senza inventarli.
+  assert.match(chiedi([bus('Napoli', 'Campania', "4 ORE CON MODALITA' TERRITORIALI")]).frasi[0], /a Napoli, orari non indicati: /);
+  // Un altro giorno, o un altro mezzo: nessuno sciopero, come prima. Chi sceglie Napoli ha la sua risposta.
+  assert.equal(chiedi([napoli], { giorno: '2027-01-16' }).stato, 'nessuno');
+  assert.equal(chiedi([napoli], { mezzo: 'treno' }).stato, 'nessuno');
+  const scelta = chiedi([napoli], { luogo: NAPOLI, dove: 'a Napoli' });
+  assert.deepEqual([scelta.stato, scelta.scioperi[0].altrove], ['rischio', undefined]);
+  // Uno sciopero locale revocato non interessa chi guarda tutta Italia.
+  assert.equal(chiedi([{ ...napoli, stato: 'revocato' }]).frasi.some((f) => /revocato/.test(f)), false);
+});
+
+test('Tutta Italia: accanto a uno sciopero nazionale si nominano anche quelli locali con altri orari', () => {
+  const treni = (altro) => compattoDi({ inizio: '2027-01-20', settore: 'Ferroviario', categoria: 'PERSONALE GRUPPO FS', ...altro });
+  const nazionale = treni({ modalita: '8 ORE: DALLE 9.00 ALLE 17.00' });
+  const liguria = treni({ rilevanza: 'Regionale', regione: 'Liguria', modalita: '24 ORE: DALLE 00.00 ALLE 24.00' });
+  const chiedi = (ora) => esito({ scioperi: [nazionale, liguria], giorno: '2027-01-20', ora, mezzo: 'treno', luogo: null, dove: 'in Italia', oggi: '2027-01-12' });
+  const anche = "C'è sciopero anche in Liguria, tutto il giorno: se parti da lì o ci arrivi, scegli quella zona in «Dove».";
+  const sera = chiedi('18:30');
+  assert.deepEqual([sera.stato, sera.etichetta, sera.breve], ['regolare', 'Non alla tua ora', 'Sciopero finito alle 17:00 · altri orari in Liguria']);
+  assert.ok(sera.frasi.includes(anche));
+  const giorno = chiedi('12:00');
+  assert.equal(giorno.stato, 'rischio');
+  assert.ok(giorno.frasi.includes(anche));
+  // Le ore dello sciopero nazionale restano le sue.
+  assert.ok(giorno.frasi.includes('Lo sciopero: dalle 9:00 alle 17:00.'), giorno.frasi.join(' '));
+  assert.deepEqual(giorno.scioperi.map((s) => s.altrove), [undefined, true]);
+});

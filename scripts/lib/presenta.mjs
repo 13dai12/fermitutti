@@ -330,6 +330,8 @@ export function compatto(s, perSlug) {
     provincia: s.provincia,
     stato: s.stato,
     titolo: titoloScheda(s),
+    // «a Firenze», «in Sicilia»: per dire dov'è a chi guarda tutta Italia (src/js/viaggio.mjs).
+    ...(s.zona_tipo === 'nazionale' ? {} : { dove: doveTesto(s) }),
     chi: leggibile(s.categoria),
     // Azienda e comune scritti nel testo ufficiale: bus e metro di una città azienda per azienda (src/js/viaggio.mjs).
     azienda: aziendaDi(s),

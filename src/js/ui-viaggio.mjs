@@ -71,7 +71,9 @@ export function nodoBarra(g, minuto = null) {
 
 function nodoFasi(g, lingua) {
   const stati = STATI_GIORNATA[lingua] || STATI_GIORNATA.it;
-  return el('ul', { class: 'fasi' }, g.segmenti.map((x) => el('li', { class: `f-${x.stato}` }, el('span', { class: 'fasi-ore' }, oreTratto(x, g, lingua)), ` ${stati[x.stato]}`)));
+  // Lo sciopero è solo in alcune zone: «servizio normale» vale per tutte le altre.
+  const dove = g.altrove.length && !g.scioperi.length ? (lingua === 'en' ? ' in the rest of Italy' : " nel resto d'Italia") : '';
+  return el('ul', { class: 'fasi' }, g.segmenti.map((x) => el('li', { class: `f-${x.stato}` }, el('span', { class: 'fasi-ore' }, oreTratto(x, g, lingua)), ` ${stati[x.stato]}${dove}`)));
 }
 
 /** Zona come in filtri.mjs, dall'opzione scelta nel modulo. */
@@ -165,9 +167,8 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
     const luogo = zonaDa(opt);
     const nomeLuogo = opt && opt.value ? (opt.dataset.nomeLingua || opt.dataset.nome) : '';
     const dove = !luogo ? t.inItalia : (luogo.tipo === 'citta' ? (lingua === 'en' ? `in ${nomeLuogo}` : aCitta(nomeLuogo)) : `in ${nomeLuogo}`);
-    // Tutta Italia: contano solo gli scioperi nazionali (uno sciopero locale non ferma il resto del Paese).
-    const scioperi = luogo ? dati.scioperi : dati.scioperi.filter((s) => s.zona === 'nazionale');
-    const comune = { scioperi, fasce: dati.fasce, franchigie: dati.franchigie, giorno, ora, luogo, dove, oggi, lingua, urlSciopero };
+    // Per tutta Italia ci sono anche gli scioperi locali: non colorano la giornata, ma si dice dove sono (viaggio.mjs).
+    const comune = { scioperi: dati.scioperi, fasce: dati.fasce, franchigie: dati.franchigie, giorno, ora, luogo, dove, oggi, lingua, urlSciopero };
     const quando = `${dataMedia(giorno, lingua)} ${t.a} ${oraTesto(Number(ora.slice(0, 2)) * 60 + Number(ora.slice(3)))}`;
     const indirizzo = `${location.origin}${location.pathname}?v=${giorno}T${ora}&m=${encodeURIComponent(selMezzo.value)}${opt && opt.value ? `&l=${encodeURIComponent(opt.value)}` : ''}#viaggio`;
     if (selMezzo.value === 'tutti') {
@@ -192,7 +193,8 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
     const testoWa = `${richiesta}: ${r.etichetta}${r.breve ? ` (${r.breve})` : ''}. ${t.controlla} ${indirizzo}`;
     const copia = el('button', { type: 'button', class: 'btn btn-secondario btn-piccolo' }, t.copia);
     copia.addEventListener('click', async () => { try { await navigator.clipboard.writeText(indirizzo); copia.textContent = t.copiato; } catch { /* niente appunti: resta il link */ } });
-    const primoSciopero = r.scioperi[0];
+    // Nel calendario del telefono non si mette lo sciopero di un'altra zona.
+    const primoSciopero = r.scioperi.find((s) => !s.altrove);
     esito.className = `esito esito-${r.stato}`;
     sostituisci(esito,
       el('p', { class: 'esito-stato' }, el('span', { class: `pill esito-pill p-${r.stato}` }, r.etichetta), ' ', el('span', { class: 'esito-richiesta' }, richiesta)),
