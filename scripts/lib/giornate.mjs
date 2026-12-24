@@ -73,19 +73,19 @@ const SETTORE_DI = { nave: 'traghetti', taxi: 'taxi' };
 
 /**
  * Le giornate di sciopero per una zona: per ogni giorno con almeno uno sciopero, una barra per ogni mezzo toccato.
- * luogo: zona (città con nome, regione) o null per tutta Italia: in quel caso contano solo gli scioperi nazionali.
+ * luogo: zona (città con nome, regione) o null per tutta Italia. Una barra c'è solo per gli scioperi di quella zona (per tutta
+ * Italia quelli nazionali); quelli delle altre zone si dicono sotto la barra (altrove, in src/js/viaggio.mjs).
  * mezzi: quali mostrare, in ordine. soloSpecifici: mezzi da mostrare solo se c'è uno sciopero proprio di quel settore
  * (traghetti e taxi non compaiono in ogni città per ogni sciopero generale). giorni: i giorni da guardare, in ordine.
  * @returns {Array<{ giorno, giornate: Array }>} al massimo `maxGiorni` giorni con almeno uno sciopero
  */
 export function giornateDi(compatti, { giorni, maxGiorni = 2, luogo = null, mezzi, soloSpecifici = ['nave', 'taxi'] }) {
-  const scioperi = luogo ? compatti : compatti.filter((s) => s.zona === 'nazionale');
   const out = [];
   for (const giorno of giorni) {
     if (out.length >= maxGiorni) break;
     const giornate = mezzi.flatMap((mezzo) => (mezzo === 'bus-metro' && luogo && luogo.tipo === 'citta'
-      ? giornateBusCitta({ scioperi, giorno, luogo })
-      : [giornata({ scioperi, fasce: FASCE, giorno, mezzo, luogo })]))
+      ? giornateBusCitta({ scioperi: compatti, giorno, luogo })
+      : [giornata({ scioperi: compatti, fasce: FASCE, giorno, mezzo, luogo })]))
       .filter(conSciopero)
       .filter((g) => !soloSpecifici.includes(g.mezzo) || g.scioperi.some(({ s }) => s.settore === SETTORE_DI[g.mezzo]));
     if (giornate.length) out.push({ giorno, giornate });

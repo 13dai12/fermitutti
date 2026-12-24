@@ -8,14 +8,14 @@ import { el, svg, sostituisci } from './dom.mjs';
 
 const TESTI = {
   it: {
-    oggi: 'Oggi', domani: 'Domani', a: 'alle', inItalia: 'in Italia', scioperi: 'Sciopero:', quanti: 'scioperi', fonti: 'Fonti:',
+    oggi: 'Oggi', domani: 'Domani', a: 'alle', inItalia: 'in Italia', nelResto: "nel resto d'Italia", scioperi: 'Sciopero:', quanti: 'scioperi', fonti: 'Fonti:',
     ministero: 'calendario ufficiale del Ministero', whatsapp: 'Manda su WhatsApp', calendario: 'Aggiungi al calendario',
     copia: 'Copia il link', copiato: 'Link copiato', errore: 'Non riesco a caricare i dati in questo momento. Riprova tra poco.',
     controlla: 'Controlla il tuo viaggio:', tutti: (dove, quando) => `Tutti i mezzi ${dove}, ${quando}`, sceltaMezzo: 'Tocca un mezzo per i dettagli.',
     dataNonValida: 'Scegli una data da oggi in poi.', adesso: 'Adesso',
   },
   en: {
-    oggi: 'Today', domani: 'Tomorrow', a: 'at', inItalia: 'in Italy', scioperi: 'Strike:', quanti: 'strikes', fonti: 'Sources:',
+    oggi: 'Today', domani: 'Tomorrow', a: 'at', inItalia: 'in Italy', nelResto: 'in the rest of Italy', scioperi: 'Strike:', quanti: 'strikes', fonti: 'Sources:',
     ministero: 'official Ministry calendar', whatsapp: 'Send on WhatsApp', calendario: 'Add to calendar',
     copia: 'Copy link', copiato: 'Link copied', errore: 'I cannot load the data right now. Please try again shortly.',
     controlla: 'Check your trip:', tutti: (dove, quando) => `All transport ${dove}, ${quando}`, sceltaMezzo: 'Tap a type of transport for details.',
@@ -69,10 +69,8 @@ export function nodoBarra(g, minuto = null) {
   ];
 }
 
-function nodoFasi(g, lingua) {
+function nodoFasi(g, lingua, dove = '') {
   const stati = STATI_GIORNATA[lingua] || STATI_GIORNATA.it;
-  // Lo sciopero è solo in alcune zone: «servizio normale» vale per tutte le altre.
-  const dove = g.altrove.length && !g.scioperi.length ? (lingua === 'en' ? ' in the rest of Italy' : " nel resto d'Italia") : '';
   return el('ul', { class: 'fasi' }, g.segmenti.map((x) => el('li', { class: `f-${x.stato}` }, el('span', { class: 'fasi-ore' }, oreTratto(x, g, lingua)), ` ${stati[x.stato]}${dove}`)));
 }
 
@@ -167,7 +165,7 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
     const luogo = zonaDa(opt);
     const nomeLuogo = opt && opt.value ? (opt.dataset.nomeLingua || opt.dataset.nome) : '';
     const dove = !luogo ? t.inItalia : (luogo.tipo === 'citta' ? (lingua === 'en' ? `in ${nomeLuogo}` : aCitta(nomeLuogo)) : `in ${nomeLuogo}`);
-    // Per tutta Italia ci sono anche gli scioperi locali: non colorano la giornata, ma si dice dove sono (viaggio.mjs).
+    // Anche gli scioperi delle altre zone: non colorano la giornata, ma si dice dove sono (altrove in viaggio.mjs).
     const comune = { scioperi: dati.scioperi, fasce: dati.fasce, franchigie: dati.franchigie, giorno, ora, luogo, dove, oggi, lingua, urlSciopero };
     const quando = `${dataMedia(giorno, lingua)} ${t.a} ${oraTesto(Number(ora.slice(0, 2)) * 60 + Number(ora.slice(3)))}`;
     const indirizzo = `${location.origin}${location.pathname}?v=${giorno}T${ora}&m=${encodeURIComponent(selMezzo.value)}${opt && opt.value ? `&l=${encodeURIComponent(opt.value)}` : ''}#viaggio`;
@@ -193,6 +191,8 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
     const testoWa = `${richiesta}: ${r.etichetta}${r.breve ? ` (${r.breve})` : ''}. ${t.controlla} ${indirizzo}`;
     const copia = el('button', { type: 'button', class: 'btn btn-secondario btn-piccolo' }, t.copia);
     copia.addEventListener('click', async () => { try { await navigator.clipboard.writeText(indirizzo); copia.textContent = t.copiato; } catch { /* niente appunti: resta il link */ } });
+    // Lo sciopero è solo altrove: «servizio normale» dice di dove parla.
+    const doveNormale = r.giornata.altrove.length && !r.giornata.scioperi.length ? ` ${luogo ? dove : t.nelResto}` : '';
     // Nel calendario del telefono non si mette lo sciopero di un'altra zona.
     const primoSciopero = r.scioperi.find((s) => !s.altrove);
     esito.className = `esito esito-${r.stato}`;
@@ -202,7 +202,7 @@ export function avviaViaggio({ sezione, caricaScioperi, caricaBase, memoria, lin
       ...(r.aziende ? r.aziende.map((a) => el('figure', { class: 'giornata' },
         el('figcaption', { class: 'giornata-titolo' }, a.nome, ' ', el('span', { class: `pill esito-pill p-${a.stato}` }, a.etichetta)),
         nodoBarra(a.giornata, r.minuto), nodoFasi(a.giornata, lingua)))
-        : [el('figure', { class: 'giornata' }, nodoBarra(r.giornata, r.minuto), nodoFasi(r.giornata, lingua))]),
+        : [el('figure', { class: 'giornata' }, nodoBarra(r.giornata, r.minuto), nodoFasi(r.giornata, lingua, doveNormale))]),
       el('ul', { class: 'esito-frasi' }, r.frasi.map((f) => el('li', null, f))),
       r.scioperi.length ? el('p', { class: 'esito-scioperi' }, `${t.scioperi} `, insieme(r.scioperi, (s) => s.titolo).flatMap((g, i) => [i ? '; ' : null,
         el('a', { href: g.length > 1 && lingua === 'it' ? urlDelGiorno(g, giorno) : g[0].url }, g[0].titolo), g.length > 1 ? ` (${g.length} ${t.quanti})` : null])) : null,
@@ -275,8 +275,7 @@ export function avviaAdesso({ sezione, caricaScioperi, caricaBase, luogoAttuale,
     const luogo = idSciopero ? luogoSciopero : luogoAttuale();
     // In home, con una città scelta, anche bus e metro di quella città.
     const mezzi = !idSciopero && luogo && luogo.tipo === 'citta' && !base.includes('bus-metro') ? ['bus-metro', ...base] : base;
-    const scioperi = idSciopero ? dati.scioperi.filter((s) => String(s.id) === idSciopero)
-      : (luogo ? dati.scioperi : dati.scioperi.filter((s) => s.zona === 'nazionale'));
+    const scioperi = idSciopero ? dati.scioperi.filter((s) => String(s.id) === idSciopero) : dati.scioperi;
     const righe = [];
     for (const mezzo of ORDINE.filter((m) => mezzi.includes(m))) {
       const r = esitoViaggio({ scioperi, fasce: dati.fasce, franchigie: dati.franchigie, giorno: oggi, ora: hhmm(minuto), mezzo, luogo, oggi, lingua });

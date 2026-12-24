@@ -324,10 +324,11 @@ export function creaAssistente({ scioperi, base }) {
     // Attivi solo nei loro giorni veri: uno sciopero spostato a un'altra data non conta più nel giorno di prima.
     const nelPeriodo = (s) => attivoTra(s, periodo.dal, periodo.al);
     const attivi = trovati.filter(nelPeriodo);
-    // Lo sciopero di un aeroporto di un'altra città non è uno sciopero «a Palermo»: si dice a parte.
+    // Lo sciopero di un aeroporto di un'altra città non è uno sciopero «a Palermo»: si dice a parte, anche se per il Ministero è
+    // uno sciopero locale di quella città.
     const altroAeroporto = (s) => zone.length > 0 && zone.every((z) => inAltroAeroporto(s, z));
     const perViaggiatori = attivi.filter((s) => perPasseggeri(s) && !altroAeroporto(s));
-    const altriAeroporti = attivi.filter((s) => perPasseggeri(s) && altroAeroporto(s));
+    const altriAeroporti = ordinaScioperi(scioperi.filter((s) => altroAeroporto(s) && toccaSettore(s, c.settori) && nelPeriodo(s)));
     const altri = attivi.filter((s) => !perPasseggeri(s));
     const annullati = trovati.filter((s) => !nelPeriodo(s));
     const dove = testoLuoghi(zone);

@@ -5,7 +5,7 @@
 // quell'avviso. Se l'orario di uno sciopero non è indicato lo si dice. Nessuna previsione sulle adesioni.
 // Nessun accesso al DOM: il browser disegna i risultati con textContent (src/js/app.mjs). Prove: test/viaggio.test.mjs.
 import { aggiungiGiorni, differenzaGiorni, festivo, giornoSettimana, pasqua, dataMedia, dataBreve, NOMI_GIORNI, NOMI_GIORNI_EN } from './date.mjs';
-import { toccaZona, toccaSettore, attivoTra, stessaRegione } from './filtri.mjs';
+import { toccaZona, toccaSettore, attivoTra, stessaRegione, inAltroAeroporto, daNominare, aeroportiInParole } from './filtri.mjs';
 
 /** Mezzi del controllo del viaggio, con il settore del Ministero che li riguarda. */
 export const MEZZI = [
@@ -216,16 +216,20 @@ function revocatiDelGiorno(scioperi, giorno, m, luogo) {
  * La giornata ora per ora per un mezzo in un luogo: segmenti { da, a, stato } in minuti dalla mezzanotte, con stato
  * 'normale' (nessuno sciopero), 'sciopero', 'incerto' (sciopero con orari non indicati) o 'garantito' (sciopero, ma
  * fascia garantita). Restituisce anche gli scioperi e le voci delle fasce usate, per le fonti.
- * Per tutta Italia (luogo null) uno sciopero locale o regionale non ferma il resto del Paese e non colora la giornata: sta in
- * `altrove`, e si dice a parole.
+ * Uno sciopero che non è qui non colora la giornata: sta in `altrove`, e si dice a parole. Per tutta Italia (luogo null) sono
+ * quelli locali, regionali e di un aeroporto solo, che non fermano il resto del Paese. Con un luogo scelto sono gli scioperi
+ * degli aerei nelle altre zone, perché un volo tocca due aeroporti.
  */
 export function giornata({ scioperi, fasce = [], giorno, mezzo, luogo = null }) {
   const m = mezzoDa(mezzo);
   if (!m) throw new Error(`mezzo sconosciuto: ${mezzo}`);
   const voci = vociDelMezzo(fasce, m, luogo);
   const rilevanti = [], altrove = [];
-  for (const r of scioperiDelGiorno(scioperi, giorno, m, luogo)) {
-    if (!luogo && r.s.zona !== 'nazionale') { altrove.push(r); continue; }
+  const diQui = (s) => (luogo ? toccaZona(s, luogo) : s.zona === 'nazionale') && !inAltroAeroporto(s, luogo);
+  const delGiorno = scioperiDelGiorno(scioperi, giorno, m, m.id === 'aereo' ? null : luogo);
+  const nominati = new Set(daNominare(delGiorno.map(({ s }) => s)));
+  for (const r of delGiorno) {
+    if (!diQui(r.s)) { if (nominati.has(r.s)) altrove.push(r); continue; }
     const cop = m.id === 'bus-metro' ? copertureAzienda(voci, r.s, m, giorno, r.cop) : r.cop;
     if (cop) rilevanti.push({ ...r, cop });
   }
@@ -266,8 +270,12 @@ export function giornata({ scioperi, fasce = [], giorno, mezzo, luogo = null }) 
     const ultimo = segmenti[segmenti.length - 1];
     if (ultimo && ultimo.stato === stato) ultimo.a = b; else segmenti.push({ da: a, a: b, stato });
   }
+  // Sotto la barra: di che aeroporto si parla, se lo sciopero è solo lì, e dove altro c'è sciopero quel giorno.
+  const qui = rilevanti.length && rilevanti.every(({ s }) => s.aeroporto) ? aeroportiInParole(rilevanti.map(({ s }) => s)) : '';
+  const anche = rilevanti.length && altrove.length ? `C'è sciopero anche ${luoghiInParole(altrove, 'it')}${conVirgola(oreUguali(altrove, giorno, 'it'))}.` : '';
   return {
     giorno, mezzo, segmenti, scioperi: rilevanti, altrove,
+    dopo: [qui && (anche ? `${maiuscolaIniziale(qui)}.` : `Solo ${qui}.`), anche].filter(Boolean).join(' '),
     garantiti: garantiti.filter((g) => g.da < g.a).sort((x, y) => x.da - y.da),
     voci, usate,
     revocati: revocatiDelGiorno(scioperi, giorno, m, luogo),
@@ -451,12 +459,26 @@ function finestraTesto(cop, giorno, lingua) {
     : `dalle ${oDal} di ${giornoSett(gDal, lingua)} alle ${oAl} di ${giornoSett(gAl, lingua)}`;
 }
 
-/** Dove sono gli scioperi locali: «a Firenze», «a Firenze e a Genova», «a Bari, a Genova e in altre 3 zone». */
-function luoghiInParole(luoghi, lingua) {
+/** I posti nominati da un gruppo di scioperi, una volta sola: gli aeroporti con il loro nome, gli altri con la zona. */
+const postiDi = (righe) => new Set(righe.flatMap(({ s }) => (s.aeroporto ? s.aeroporto.nomi : [s.dove || s.regione])));
+
+/** Dove sono: «a Firenze e a Genova», «agli aeroporti di Napoli e Bari e in Sicilia», «a Bari, a Genova e in altre 3 zone». */
+function luoghiInParole(righe, lingua) {
   const en = lingua === 'en';
+  const aeroporti = righe.filter(({ s }) => s.aeroporto).map(({ s }) => s);
+  const zone = righe.filter(({ s }) => !s.aeroporto).map(({ s }) => (en ? `in ${s.regione}` : s.dove || `in ${s.regione}`));
+  const nominati = !aeroporti.length ? [] : [en ? `at the airport of ${[...new Set(aeroporti.flatMap((s) => s.aeroporto.nomi))].join(', ')}` : aeroportiInParole(aeroporti)];
+  const luoghi = [...new Set([...nominati, ...zone])];
   const pezzi = luoghi.length > 3 ? [...luoghi.slice(0, 2), en ? `${luoghi.length - 2} other areas` : `in altre ${luoghi.length - 2} zone`] : luoghi;
   return pezzi.length > 1 ? `${pezzi.slice(0, -1).join(', ')} ${en ? 'and' : 'e'} ${pezzi[pezzi.length - 1]}` : pezzi[0];
 }
+
+/** Le ore di un gruppo di scioperi, se sono le stesse per tutti; se il testo ufficiale non le dice: «orari non indicati». */
+function oreUguali(righe, giorno, lingua) {
+  const ore = new Set(righe.map(({ cop }) => (cop.certo ? finestraTesto(cop, giorno, lingua) : (lingua === 'en' ? 'hours not stated' : 'orari non indicati'))));
+  return ore.size === 1 ? [...ore][0] : '';
+}
+const conVirgola = (t) => (t ? `, ${t}` : '');
 
 function motivoTesto(motivo, lingua) {
   const it = {
@@ -507,8 +529,8 @@ function breveDi(stato, g, t, lingua) {
  * @param {object} p - { scioperi (compatti nella lingua della pagina), fasce, franchigie, giorno 'AAAA-MM-GG', ora 'HH:MM',
  *   mezzo (id di MEZZI), luogo (zona come in filtri.mjs, con nome per le città) o null, dove («a Roma», «in Rome»), oggi,
  *   lingua, urlSciopero (slug -> percorso della pagina dello sciopero) }
- * @returns {{ stato: 'nessuno'|'regolare'|'garantito'|'rischio' (regolare: lo sciopero c'è, ma non a quell'ora o, guardando
- *   tutta Italia, solo in alcune zone), etichetta, frasi: string[], fonti: {testo,url}[],
+ * @returns {{ stato: 'nessuno'|'regolare'|'garantito'|'rischio' (regolare: lo sciopero c'è, ma non a quell'ora o solo in altre
+ *   zone), etichetta, frasi: string[], fonti: {testo,url}[],
  *   scioperi: {titolo,inizio,url,ics,chi,altrove}[], giornata, minuto }}
  */
 export function esitoViaggio(p) {
@@ -553,15 +575,15 @@ function esitoBase({ scioperi, fasce = [], franchigie = [], giorno, ora, mezzo, 
   const inElenco = ({ s, cop }) => ({ titolo: s.titolo, inizio: s.inizio, url: urlSciopero(s.slug), ics: `/ics/sciopero/${s.slug}.ics`, chi: s.chi || '', finestra: finestraTesto(cop, giorno, lingua), cop });
   const elencoScioperi = g.scioperi.map(inElenco);
   const revocati = g.revocati.map((s) => s.titolo);
-  // Guardando tutta Italia, gli scioperi locali e regionali si dicono con il posto, le ore e il link: «nessuno sciopero in
-  // Italia» non sarebbe vero, e chi parte da lì deve saperlo.
-  const luoghi = [...new Set(g.altrove.map(({ s }) => (en ? `in ${s.regione}` : s.dove || `in ${s.regione}`)))];
-  const oreAltrove = [...new Set(g.altrove.map(({ cop }) => (cop.certo ? finestraTesto(cop, giorno, lingua) : (en ? 'hours not stated' : 'orari non indicati'))))];
-  const soloAltrove = !g.scioperi.length && luoghi.length > 0;
+  // Gli scioperi delle altre zone si dicono con il posto, le ore e il link: guardando tutta Italia «nessuno sciopero in Italia»
+  // non sarebbe vero, e chi parte da lì, o ci arriva in aereo, deve saperlo.
+  const oreAltrove = oreUguali(g.altrove, giorno, lingua);
+  const soloAltrove = !g.scioperi.length && g.altrove.length > 0;
   const diciAltrove = (inizio) => {
-    if (!luoghi.length) return;
-    const dovePiuOre = `${luoghiInParole(luoghi, lingua)}${oreAltrove.length === 1 ? `, ${oreAltrove[0]}` : ''}`;
-    frasi.push(en ? `${inizio} ${dovePiuOre}: if you travel from or to there, choose that area in the form.` : `${inizio} ${dovePiuOre}: se parti da lì o ci arrivi, scegli quella zona in «Dove».`);
+    if (!g.altrove.length) return;
+    const dovePiuOre = `${luoghiInParole(g.altrove, lingua)}${conVirgola(oreAltrove)}`;
+    if (en) frasi.push(`${inizio} ${dovePiuOre}: if you travel from or to there, ${luogo ? 'check your flight' : 'choose that area in the form'}.`);
+    else frasi.push(`${inizio} ${dovePiuOre}: se parti da lì o ci arrivi, ${luogo ? 'controlla il tuo volo' : 'scegli quella zona in «Dove»'}.`);
     elencoScioperi.push(...g.altrove.map((r) => ({ ...inElenco(r), altrove: true })));
   };
   let stato;
@@ -570,7 +592,7 @@ function esitoBase({ scioperi, fasce = [], franchigie = [], giorno, ora, mezzo, 
     stato = soloAltrove ? 'regolare' : 'nessuno';
     const chi = perAzienda ? ` (${perAzienda})` : '';
     diciAltrove(en ? `There is a ${nomi.di} strike` : `C'è sciopero ${nomi.di}`);
-    if (soloAltrove) frasi.push(en ? `No ${nomi.di} strike in the rest of Italy on ${quando} in the official calendar.` : `Nel resto d'Italia nessuno sciopero ${nomi.di} per ${quando} nel calendario ufficiale.`);
+    if (soloAltrove && !luogo) frasi.push(en ? `No ${nomi.di} strike in the rest of Italy on ${quando} in the official calendar.` : `Nel resto d'Italia nessuno sciopero ${nomi.di} per ${quando} nel calendario ufficiale.`);
     else frasi.push(en ? `No ${nomi.di} strike${chi}${qui} on ${quando} in the official calendar.` : `Nessuno sciopero ${nomi.di}${chi}${qui} per ${quando} nel calendario ufficiale.`);
     if (revocati.length) {
       const elenco = revocati.join('; ').replace(/^./, (c) => c.toLowerCase());
@@ -651,11 +673,17 @@ function esitoBase({ scioperi, fasce = [], franchigie = [], giorno, ora, mezzo, 
   let breve = soloAltrove ? '' : breveDi(stato, g, t, lingua);
   if (soloAltrove) {
     // Le stesse parole anche dove si vede una riga sola («Tutti i mezzi», il messaggio di WhatsApp).
-    const uno = luoghi.length === 1;
-    etichetta = en ? `Strike only ${uno ? luoghi[0] : 'in some areas'}` : `Sciopero solo ${uno ? luoghi[0] : 'in alcune zone'}`;
-    breve = maiuscolaIniziale(uno ? (oreAltrove.length === 1 ? oreAltrove[0] : '') : luoghiInParole(luoghi, lingua));
-  } else if (stato === 'regolare' && luoghi.length) {
-    breve += en ? ` · other hours ${luoghiInParole(luoghi, lingua)}` : ` · altri orari ${luoghiInParole(luoghi, lingua)}`;
+    const uno = postiDi(g.altrove).size === 1;
+    const inAeroporti = g.altrove.every(({ s }) => s.aeroporto);
+    const dovePochi = en ? `${luogo ? 'in other' : 'in some'} ${inAeroporti ? 'airports' : 'areas'}` : `${luogo ? 'in altr' : 'in alcun'}${inAeroporti ? 'i aeroporti' : 'e zone'}`;
+    etichetta = `${en ? 'Strike only' : 'Sciopero solo'} ${uno ? luoghiInParole(g.altrove, lingua) : dovePochi}`;
+    breve = maiuscolaIniziale(uno ? oreAltrove : luoghiInParole(g.altrove, lingua));
+  } else if (stato === 'regolare' && g.altrove.length) {
+    // «Non alla tua ora» non vale per chi parte da un posto dove a quell'ora si sciopera.
+    const inCorso = g.altrove.filter(({ cop }) => cop.certo && cop.intervalli.some(([x, y]) => x <= t && t < y));
+    const incerti = g.altrove.filter(({ cop }) => !cop.certo);
+    const [come, righe] = inCorso.length ? [en ? 'under way' : 'in corso', inCorso] : (incerti.length ? [en ? 'hours not stated' : 'orari non indicati', incerti] : [en ? 'other hours' : 'altri orari', g.altrove]);
+    breve += ` · ${come} ${luoghiInParole(righe, lingua)}`;
   }
   return {
     stato,

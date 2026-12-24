@@ -167,22 +167,23 @@ export function inAltroAeroporto(s, zona) {
 const estremi = (f) => (f.tipo === 'orario' ? [f.dal, f.al] : [`${f.dal}T00:00`, `${aggiungiGiorni(f.al, 1)}T00:00`]);
 
 /**
- * Gli scioperi da nominare: via quelli di un aeroporto che stanno già dentro uno sciopero di tutti gli aerei d'Italia. Ci stanno
- * dentro solo se quello è davvero di tutti (s.tutti_gli_aerei: non di una compagnia sola o di un centro di controllo) e dura
+ * Gli scioperi da nominare: via quelli degli aerei di un aeroporto o di una zona che stanno già dentro uno sciopero di tutti gli
+ * aerei d'Italia. Ci stanno dentro solo se quello è davvero di tutti (s.tutti_gli_aerei: non di una compagnia sola o di un centro di controllo) e dura
  * almeno le stesse ore. Se no si nominano tutti e due: quattro ore in tutta Italia non dicono che a Napoli dura tutto il giorno.
  */
 export function daNominare(lista, altri = lista) {
   const grandi = altri.filter((s) => s.tutti_gli_aerei && attivo(s) && ['orario', 'giornata'].includes(s.finestre?.aerei?.tipo)).map((s) => estremi(s.finestre.aerei));
   return lista.filter((s) => {
-    if (!s.aeroporto || !s.finestre?.aerei) return true;
+    const soloLi = s.aeroporto || (s.settore === 'aerei' && s.zona !== 'nazionale');
+    if (!soloLi || !s.finestre?.aerei) return true;
     const [da, a] = estremi(s.finestre.aerei);
     return !grandi.some(([x, y]) => x <= da && a <= y);
   });
 }
 
-/** Dove, per uno o più scioperi di aeroporti: «all'aeroporto di Napoli», «agli aeroporti di Napoli, Bari e Milano Linate». */
+/** Dove, per uno o più scioperi di aeroporti: «all'aeroporto di Napoli», «agli aeroporti di Napoli, Bari e Milano Linate» (fino a quattro). */
 export function aeroportiInParole(lista) {
   if (lista.every((s) => s.titolo === lista[0].titolo)) return lista[0].titolo.replace(/^Aerei /, '');
   const nomi = [...new Set(lista.flatMap((s) => s.aeroporto.nomi))];
-  return nomi.length > 3 ? 'in diversi aeroporti' : `agli aeroporti di ${nomi.slice(0, -1).join(', ')} e ${nomi[nomi.length - 1]}`;
+  return nomi.length > 4 ? 'in diversi aeroporti' : `agli aeroporti di ${nomi.slice(0, -1).join(', ')} e ${nomi[nomi.length - 1]}`;
 }

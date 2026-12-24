@@ -276,8 +276,11 @@ test('Tutta Italia: accanto a uno sciopero nazionale si nominano anche quelli lo
   const chiedi = (ora) => esito({ scioperi: [nazionale, liguria], giorno: '2027-01-20', ora, mezzo: 'treno', luogo: null, dove: 'in Italia', oggi: '2027-01-12' });
   const anche = "C'è sciopero anche in Liguria, tutto il giorno: se parti da lì o ci arrivi, scegli quella zona in «Dove».";
   const sera = chiedi('18:30');
-  assert.deepEqual([sera.stato, sera.etichetta, sera.breve], ['regolare', 'Non alla tua ora', 'Sciopero finito alle 17:00 · altri orari in Liguria']);
+  assert.deepEqual([sera.stato, sera.etichetta, sera.breve], ['regolare', 'Non alla tua ora', 'Sciopero finito alle 17:00 · in corso in Liguria']);
   assert.ok(sera.frasi.includes(anche));
+  // A quell'ora non si sciopera nemmeno lì: resta detto che gli orari sono altri.
+  const altriOrari = esito({ scioperi: [nazionale, treni({ rilevanza: 'Regionale', regione: 'Liguria', modalita: '3 ORE: DALLE 21.00 ALLE 24.00' })], giorno: '2027-01-20', ora: '18:30', mezzo: 'treno', luogo: null, dove: 'in Italia', oggi: '2027-01-12' });
+  assert.equal(altriOrari.breve, 'Sciopero finito alle 17:00 · altri orari in Liguria');
   const giorno = chiedi('12:00');
   assert.equal(giorno.stato, 'rischio');
   assert.ok(giorno.frasi.includes(anche));

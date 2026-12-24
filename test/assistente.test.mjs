@@ -144,7 +144,7 @@ const CASI = [
   ['sciopero trenitalia domani', { intento: 'cerca', settori: ['treni'], ids: [] }],
   ['sciopero ryanair', { intento: 'cerca', settori: ['aerei'] }],
   ['anm', { intento: 'cerca', luoghi: ['napoli'], settori: ['bus-metro'], ids: ['8603', '8632', '8636', '8610', '8633', '8592', '8575'] }],
-  ['sciopero malpensa', { intento: 'cerca', luoghi: ['milano'], settori: ['aerei'], ids: ['8610', '8633', '8579', '8575', '8588', '8594', '8616'], contiene: ["Se voli: c'è sciopero in diversi aeroporti."] }],
+  ['sciopero malpensa', { intento: 'cerca', luoghi: ['milano'], settori: ['aerei'], ids: ['8610', '8633', '8579', '8575', '8588', '8594', '8607', '8616'], contiene: ["Se voli: c'è sciopero agli aeroporti di Venezia, Roma Fiumicino, Roma Ciampino e Bologna."] }],
   ['fiumicino 14 dicembre', { intento: 'cerca', luoghi: ['roma'], settori: ['aerei'], ids: ['8594'] }],
   ['sciopero linate gennaio', { intento: 'cerca', dal: '2027-01-01', al: '2027-01-31', luoghi: ['milano'], settori: ['aerei'], ids: ['8613', '8614', '8631', '8641', '8623', '8627'] }],
   ['circumvesuviana domani', { intento: 'cerca', luoghi: ['campania'], settori: ['bus-metro'], ids: [] }],

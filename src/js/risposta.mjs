@@ -78,7 +78,8 @@ export function rispostaDomani(scioperi, oggi, { zona = null, settori = null, do
   // L'aeroporto di casa si nomina sempre. Per tutta Italia no, se è già compreso in uno sciopero di tutti gli aerei: ma se è
   // stato revocato o rinviato lo si dice lo stesso (qui sotto, dalla lista intera).
   const daDire = zona ? lista : daNominare(lista);
-  const altriAeroporti = zona ? daNominare(tutti.filter((s) => inAltroAeroporto(s, zona)), lista) : [];
+  // Quelli delle altre città si dicono tutti, anche se per il Ministero sono scioperi locali: per chi vola è lo stesso.
+  const altriAeroporti = zona ? daNominare(pertinenti(scioperi.filter((s) => inAltroAeroporto(s, zona)), null, settori), lista) : [];
   const altrove = tutti.filter((s) => inAltroComune(s, zona));
   const oggiPieni = nelGiorno(daDire, oggi, pieno);
   const oggiParziali = nelGiorno(daDire, oggi, parziale);
