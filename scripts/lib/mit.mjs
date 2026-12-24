@@ -180,8 +180,9 @@ export function somiglianza(a, r) {
   const minuto = minutoDelCodice(a.id);
   return 4 * ricezione + 2 * proclamazione + 4 * inizio + (a.fine === r.fine) + 2 * settore + 2 * (luogo(a) === luogo(r))
     + 4 * chi + 3 * sindacati + 2 * (testo(a.modalita) === testo(r.modalita)) + 2 * (minuto != null && minuto === minutoDellaRiga(r))
-    // A parità di tutto, prima gli scioperi ancora in calendario.
-    + 0.5 * (a.rimosso_il == null);
+    // A parità di tutto, prima gli scioperi ancora in calendario. Nota e rilevanza distinguono due righe quasi uguali: senza,
+    // una revocata e una no si scambierebbero il codice, e quindi lo stato, a ogni lettura.
+    + 0.5 * (a.rimosso_il == null) + 0.1 * (testo(a.note) === testo(r.note)) + 0.1 * (testo(a.rilevanza) === testo(r.rilevanza));
 }
 
 /** Abbinamento uno a uno dal punteggio più alto: Map(indice della riga -> sciopero). A parità conta l'ordine, mai il caso. */

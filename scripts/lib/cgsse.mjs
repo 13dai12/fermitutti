@@ -421,6 +421,8 @@ export function profiloSciopero(s) {
  * Le parole del luogo valgono anche contro la categoria (il Ministero scrive «ENAV APT NAPOLI», la Commissione «ENAV» e «NAPOLI»).
  * Due regioni diverse, o due date di proclamazione diverse, sono due scioperi diversi (le due fonti scrivono la stessa data:
  * controllato su 19 scioperi il 23 dicembre 2026; l'elenco della Commissione non la riporta, la sua scheda sì).
+ * La seconda copia di uno sciopero scritto due volte (copia) vale solo per gli stessi sindacati, e a parità sceglie per ultima:
+ * se no prenderebbe la riga di un altro sciopero della stessa azienda.
  */
 export function punteggio(a, b) {
   if (!a.inizio || a.inizio !== b.inizio) return -1;
@@ -429,11 +431,13 @@ export function punteggio(a, b) {
   if (a.proclamazione && b.proclamazione && a.proclamazione !== b.proclamazione) return -1;
   const azienda = comuni(a.azienda, b.azienda);
   const sindacati = comuni(a.sindacati, b.sindacati);
+  const copia = a.copia || b.copia;
+  if (copia && sindacati === 0) return -1;
   const tuttiA = new Set([...a.azienda, ...a.zona]), tuttiB = new Set([...b.azienda, ...b.zona]);
   const luogo = comuni(tuttiA, tuttiB) - azienda;
   const stessaZona = (a.nazionale && b.nazionale) || luogo > 0;
   if (azienda === 0 && !(sindacati > 0 && stessaZona)) return -1;
-  return 4 * Math.min(azienda, 3) + 2 * Math.min(luogo, 2) + Math.min(sindacati, 3) + (a.nazionale && b.nazionale ? 2 : 0);
+  return 4 * Math.min(azienda, 3) + 2 * Math.min(luogo, 2) + Math.min(sindacati, 3) + (a.nazionale && b.nazionale ? 2 : 0) - (copia ? 0.5 : 0);
 }
 
 /**

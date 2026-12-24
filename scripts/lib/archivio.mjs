@@ -37,6 +37,9 @@ function ordina(scioperi) {
 
 const uguali = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const impronta = (s) => [s.settore, s.regione, s.provincia ?? '', s.categoria, s.sindacati].map((x) => String(x ?? '').toUpperCase().replace(/\s+/g, ' ').trim()).join('|');
+/** Lo stesso sciopero scritto due volte dal Ministero: tutti i dati ufficiali uguali, anche le date di proclamazione e ricezione. */
+const CAMPI_GEMELLI = [...CAMPI_UFFICIALI, 'proclamazione', 'ricezione'];
+const gemelli = (a, b) => a.fonte !== 'cgsse' && b.fonte !== 'cgsse' && CAMPI_GEMELLI.every((k) => (a[k] ?? '') === (b[k] ?? ''));
 
 function aggiungiStoria(s, voce) {
   s.storia.push(voce);
@@ -165,7 +168,9 @@ export function unisci(precedente, nuovi, { adesso, oggi, fonte = {}, nonVisti =
   // zona, categoria e sindacati) con un'altra data. Si collega solo se l'abbinamento è unico.
   const aggiunti = diff.aggiunti.map((id) => perId.get(id));
   for (const vecchio of appenaRevocati) {
-    const candidati = aggiunti.filter((n) => impronta(n) === impronta(vecchio) && n.inizio !== vecchio.inizio && !n.differito_da);
+    // Di uno sciopero scritto due volte rimandano al nuovo tutte e due le copie.
+    const libero = (n) => !n.differito_da || appenaRevocati.some((x) => x.slug === n.differito_da && gemelli(x, vecchio));
+    const candidati = aggiunti.filter((n) => impronta(n) === impronta(vecchio) && n.inizio !== vecchio.inizio && libero(n));
     if (candidati.length !== 1) continue;
     const nuovo = candidati[0];
     vecchio.stato = 'differito';
@@ -173,7 +178,7 @@ export function unisci(precedente, nuovi, { adesso, oggi, fonte = {}, nonVisti =
     const chi = { mit: 'Il Ministero lo segna come revocato', cgsse: 'La Commissione di garanzia lo segna come revocato' }[revocatoDa(vecchio)]
       || (vecchio.fonte === 'cgsse' ? 'La Commissione di garanzia lo ha tolto' : 'Il Ministero lo ha tolto');
     vecchio.storia[vecchio.storia.length - 1] = { quando: adesso, tipo: 'differito', testo: `${chi} e ha pubblicato uno sciopero uguale per il ${nuovo.inizio}.` };
-    nuovo.differito_da = vecchio.slug;
+    nuovo.differito_da ??= vecchio.slug;
     nuovo.inizio_precedente = vecchio.inizio;
     diff.rinviati.push(vecchio.id);
   }
@@ -243,6 +248,21 @@ function segnaAssenze(esito, assenti, presenti, adesso) {
 }
 
 /**
+ * Lo sciopero che decide lo stato di s: di norma s stesso. A volte però il Ministero scrive due volte lo stesso sciopero, uguale
+ * in tutto, e poi toglie una delle due righe o ne segna revocata una sola. Finché l'altra è in programma lo sciopero c'è ancora:
+ * la copia fa quello che fa lei. Successo il 24 novembre 2026: tolta la copia di uno sciopero del 17 dicembre, il sito la dava
+ * per revocata. Nel dubbio sono due scioperi diversi: basta un dato ufficiale che cambia (gemelli).
+ * @param {...{has}} letti - i codici letti oggi, da chi decide per primo: in programma, con la riga sbagliata (tenuti), revocati
+ */
+export function guidaDi(s, scioperi, ...letti) {
+  if (letti[0].has(s.id)) return s;
+  // Se oggi non si legge nessuna riga decide una copia ancora in calendario, meglio se la Commissione sa dire com'è finita.
+  const copie = scioperi.filter((x) => gemelli(x, s))
+    .sort((a, b) => (a.rimosso_il != null) - (b.rimosso_il != null) || Boolean(b.cgsse) - Boolean(a.cgsse));
+  return letti.map((codici) => copie.find((x) => codici.has(x.id))).find(Boolean) ?? copie[0] ?? s;
+}
+
+/**
  * Aggiornamento dal calendario del Ministero.
  * - attivi sono gli scioperi in calendario, già normalizzati e con il loro codice (assegnaCodici).
  * - revocati: quelli che il Ministero, o la Commissione per i suoi, scrive come revocati.
@@ -250,6 +270,7 @@ function segnaAssenze(esito, assenti, presenti, adesso) {
  *   ne arriva uno uguale con un'altra data è un rinvio, e vale subito.
  * - Restano com'erano anche quelli di cui oggi non si legge la riga (tenuti) e quelli finiti ieri che per qualche settore
  *   continuano oggi: il Ministero li toglie dopo l'ultimo giorno ufficiale, ma non sono revocati.
+ * - Di uno sciopero scritto due volte (guidaDi) la copia segue la riga rimasta: stessi dati, stesso stato, stessa attesa.
  * - commissione: che cosa ha risposto la Commissione, sempre per codice (chiediAllaCommissione).
  *   confermati (Map di { nodo, modalita }): il Ministero non li elenca, ma per lei sono in programma. Restano, o tornano, in
  *   calendario, con il suo numero nel campo cgsse e cgsse.solo. Un rinvio scritto dal Ministero vale di più.
@@ -265,9 +286,11 @@ export function unisciMinistero(precedente, attivi, revocati, { adesso, oggi, fo
   const noti = new Set((base?.scioperi || []).map((s) => s.id));
   const arrivati = attivi.filter((r) => !noti.has(r.id));
   const stessiAltroGiorno = (s) => arrivati.filter((n) => impronta(n) === impronta(s) && n.inizio !== s.inizio).length;
-  const assenti = new Set(), tolti = new Set();
+  const assenti = new Set(), tolti = new Set(), guide = new Map();
   let numeri = 0;
   for (const s of base?.scioperi || []) {
+    const guida = guidaDi(s, base.scioperi, presenti, tenuti, revocati);
+    if (guida !== s && (s.giorno_a ?? s.fine) >= oggi) { guide.set(s, guida); continue; }
     if (cancellati.has(s.id) && s.rimosso_il == null) (assenteDaTroppo(s, adesso, oreAssenza) ? tolti : assenti).add(s.id);
     const conferma = confermati.get(s.id);
     if (conferma && (s.rimosso_il != null || stessiAltroGiorno(s) !== 1)) {
@@ -290,17 +313,33 @@ export function unisciMinistero(precedente, attivi, revocati, { adesso, oggi, fo
     nuovi.push(comeNuovo(s));
     nonVisti.add(s.id);
   }
+  // Le copie: gli stessi dati, lo stesso stato e la stessa attesa della riga rimasta. Una che risultava revocata torna in
+  // calendario solo se quella è davvero in programma, non se è appena sparita anche lei.
+  const seguono = new Set();
+  for (const [s, guida] of guide) {
+    // Vale lo stesso per quello che ne scrive la Commissione; un numero suo, diverso, però resta.
+    const cgsse = !s.cgsse || s.cgsse.nodo === guida.cgsse?.nodo ? guida.cgsse : { ...s.cgsse, solo: guida.cgsse?.solo };
+    if (!uguali(cgsse, s.cgsse)) { s.cgsse = { ...cgsse }; numeri++; }
+    const rimasta = nuovi.find((n) => n.id === guida.id);
+    if (!rimasta || (s.rimosso_il != null && assenti.has(guida.id))) continue;
+    nuovi.push(comeNuovo({ ...s, ...Object.fromEntries(CAMPI_GEMELLI.map((k) => [k, rimasta[k]])) }));
+    nonVisti.add(s.id);
+    (assenti.has(guida.id) ? assenti : seguono).add(s.id);
+  }
+  const perCodice = new Map([...guide].map(([s, guida]) => [s.id, guida]));
+  const decide = (s) => perCodice.get(s.id)?.id ?? s.id;
   const esito = unisci(base, nuovi.filter((n) => !tolti.has(n.id)), {
-    adesso, oggi, fonte, nonVisti, motivoAssenza: (s) => revocati.get(s.id) ?? (tolti.has(s.id) ? { testo: TOLTO_DALLA_COMMISSIONE } : null),
-    motivoRitorno: (s) => (confermati.has(s.id) ? 'Per la Commissione di garanzia è ancora in programma: non è revocato.'
-      : (schede.has(s.id) ? 'È di nuovo nel calendario della Commissione di garanzia.' : null)),
+    adesso, oggi, fonte, nonVisti, motivoAssenza: (s) => revocati.get(decide(s)) ?? (tolti.has(s.id) ? { testo: TOLTO_DALLA_COMMISSIONE } : null),
+    motivoRitorno: (s) => (confermati.has(decide(s)) ? 'Per la Commissione di garanzia è ancora in programma: non è revocato.'
+      : (seguono.has(s.id) && perCodice.get(s.id).rimosso_il == null ? 'Il Ministero lo ha scritto due volte, e una delle due righe è in programma: non è revocato.'
+        : (schede.has(s.id) ? 'È di nuovo nel calendario della Commissione di garanzia.' : null))),
   });
   if (assorbiti.size || numeri) {
     esito.cambiato = true;
     esito.archivio.aggiornato_il = adesso;
     esito.diff.modificati.push(...assorbiti);
   }
-  return segnaAssenze(esito, assenti, new Set([...presenti, ...confermati.keys(), ...schede.keys()]), adesso);
+  return segnaAssenze(esito, assenti, new Set([...presenti, ...confermati.keys(), ...schede.keys(), ...seguono]), adesso);
 }
 
 /**

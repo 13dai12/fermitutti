@@ -22,7 +22,7 @@ import { pathToFileURL } from 'node:url';
 import { leggiCalendarioMit, assegnaCodici, statoMit, MIT_CALENDARIO, ErroreMit } from './lib/mit.mjs';
 import { validaElementi } from './lib/valida.mjs';
 import { normalizza } from './lib/normalizza.mjs';
-import { unisciMinistero, unisciRiserva, comeNuovo, archivioVuoto, attesiNelFeed } from './lib/archivio.mjs';
+import { unisciMinistero, unisciRiserva, comeNuovo, archivioVuoto, attesiNelFeed, guidaDi } from './lib/archivio.mjs';
 import {
   leggiCalendario, cercaScioperi, analizzaDettaglio, recordDaCgsse, erroriRecord, profiloRiga, profiloSciopero, abbina, stessoSciopero, improntaRiga,
   CGSSE_ELENCO, MASSIMO_DETTAGLI, ErroreCgsse,
@@ -267,13 +267,17 @@ export async function aggiorna({ fonteUrl, riservaUrl = '', dataDir, forza = fal
     if (riservaUrl) {
       const primoDelGiorno = inRiserva || !statoPrecedente.ultima_verifica_riuscita || oggiRoma(new Date(statoPrecedente.ultima_verifica_riuscita)) !== oggi;
       const dedotto = (s) => primoDelGiorno && s.rimosso_il != null && !s.revoca_esplicita && ['revocato', 'differito', 'rimosso'].includes(s.stato);
-      const spariti = nonFiniti.filter((s) => s.fonte !== 'cgsse' && s.fine >= oggi && !noti.has(s.id) && !tenuti.has(s.id) && (s.rimosso_il == null || dedotto(s)));
+      // Uno sciopero che il Ministero ha scritto due volte è uno solo: si chiede di quello che decide, e la copia lo segue.
+      const inCalendario = new Set(attivi.map((x) => x.id));
+      const guida = new Map(nonFiniti.map((s) => [s, guidaDi(s, nonFiniti, inCalendario, tenuti, revocati)]));
+      const spariti = nonFiniti.filter((s) => s.fonte !== 'cgsse' && s.fine >= oggi && !noti.has(s.id) && !tenuti.has(s.id) && (s.rimosso_il == null || dedotto(s)) && guida.get(s) === s);
       const daChiedere = [...soloCommissione.filter((s) => !revocati.has(s.id)), ...nonFiniti.filter((s) => s.fonte === 'cgsse' && dedotto(s)), ...spariti];
+      const altri = nonFiniti.filter((s) => !spariti.includes(guida.get(s)) && (guida.get(s) === s || s.cgsse));
       const conNumero = daChiedere.filter((s) => s.fonte === 'cgsse' || s.cgsse).sort((a, b) => a.inizio.localeCompare(b.inizio));
       // Di quelli che hanno tutti e due, una volta al giorno si rileggono gli orari scritti dalla Commissione.
       const conDueFonti = primoDelGiorno ? nonFiniti.filter((s) => s.fonte !== 'cgsse' && s.cgsse && s.rimosso_il == null && noti.has(s.id)) : [];
       const risposte = await chiediAllaCommissione({
-        conNumero: [...conNumero, ...conDueFonti], senzaNumero: spariti.filter((s) => !s.cgsse), altri: nonFiniti.filter((s) => !spariti.includes(s)),
+        conNumero: [...conNumero, ...conDueFonti], senzaNumero: spariti.filter((s) => !s.cgsse), altri,
         massimo: (primoDelGiorno ? 5 : 2) * MASSIMO_CONTROLLI_RISERVA, riservaUrl, timeoutMs, avvisi,
       });
       for (const s of conDueFonti) if (risposte.get(s.id)?.stato === 'attivo') commissione.orari.set(s.id, risposte.get(s.id).modalita);
@@ -377,19 +381,27 @@ async function aggiornaDaRiserva({ precedente, statoPrecedente, riservaUrl, oggi
 
   // Abbinamento con gli scioperi presi dal Ministero: quelli già noti non si aggiungono una seconda volta.
   const daMit = scioperi.filter((s) => s.fonte !== 'cgsse' && (s.giorno_a ?? s.fine) >= oggi);
-  const profiliMit = daMit.map(profiloSciopero);
+  const profiliMit = daMit.map((s) => ({ ...profiloSciopero(s), copia: guidaDi(s, daMit, new Set()) !== s }));
   // Quelli che erano arrivati dalla Commissione (campo cgsse) hanno il suo numero: per loro l'abbinamento è certo.
   const perNumero = new Map(daMit.flatMap((s, j) => (s.cgsse ? [[s.cgsse.nodo, j]] : [])));
+  const conNumero = daMit.flatMap((s, j) => (s.cgsse ? [j] : []));
   const attiveNuove = cal.attive.filter((r) => !perNodo.has(r.nodo) && !perNumero.has(r.nodo));
-  const coppie = abbina(attiveNuove.map(profiloRiga), profiliMit, new Set(perNumero.values()));
+  const coppie = abbina(attiveNuove.map(profiloRiga), profiliMit, new Set(conNumero));
   const revocateNuove = cal.revocate.filter((r) => !perNodo.has(r.nodo) && !perNumero.has(r.nodo));
-  const coppieRevocate = abbina(revocateNuove.map(profiloRiga), profiliMit, new Set([...perNumero.values(), ...coppie.values()]));
+  const coppieRevocate = abbina(revocateNuove.map(profiloRiga), profiliMit, new Set([...conNumero, ...coppie.values()]));
   const revocati = new Map();
   for (const r of cal.revocate) if (perNumero.has(r.nodo) && daMit[perNumero.get(r.nodo)].rimosso_il == null) revocati.set(daMit[perNumero.get(r.nodo)].id, REVOCA_CGSSE);
   for (const [, j] of coppieRevocate) {
     if (daMit[j].rimosso_il == null) revocati.set(daMit[j].id, 'La Commissione di garanzia lo segna come revocato (il calendario del Ministero in quei giorni non rispondeva).');
   }
   for (const r of cal.revocate) if (perNodo.has(r.nodo)) revocati.set(`c${r.nodo}`, REVOCA_CGSSE);
+  // Uno sciopero che il Ministero ha scritto due volte di solito la Commissione lo ha una volta sola: vale per tutte e due le copie.
+  const inProgramma = new Set([...coppie.values(), ...cal.attive.filter((r) => perNumero.has(r.nodo)).map((r) => perNumero.get(r.nodo))].map((j) => daMit[j].id));
+  for (const s of daMit) {
+    const guida = guidaDi(s, daMit, inProgramma, revocati);
+    if (inProgramma.has(guida.id)) revocati.delete(s.id);
+    else if (revocati.has(guida.id) && s.rimosso_il == null) revocati.set(s.id, revocati.get(guida.id));
+  }
 
   // Scioperi della Commissione: si rilegge il dettaglio solo se la riga dell'elenco è cambiata.
   const daLeggere = [...cal.attive.filter((r) => perNodo.has(r.nodo)), ...attiveNuove.filter((_, i) => !coppie.has(i))];
