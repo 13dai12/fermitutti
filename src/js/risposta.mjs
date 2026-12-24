@@ -74,15 +74,16 @@ export function rispostaDomani(scioperi, oggi, { zona = null, settori = null, do
   // Nella pagina di una città gli scioperi di altri comuni della provincia non fanno dire «sciopero a Roma»: si citano a parte.
   const tutti = pertinenti(scioperi, zona, settori);
   // Lo stesso per lo sciopero di un aeroporto di un'altra città.
-  const diQui = tutti.filter((s) => !inAltroComune(s, zona) && !(zona && inAltroAeroporto(s, zona)));
-  // L'aeroporto di casa si nomina sempre. Per tutta Italia no, se è già compreso in uno sciopero di tutti gli aerei.
-  const lista = zona ? diQui : daNominare(diQui);
-  const altriAeroporti = zona ? daNominare(tutti.filter((s) => inAltroAeroporto(s, zona)), diQui) : [];
+  const lista = tutti.filter((s) => !inAltroComune(s, zona) && !(zona && inAltroAeroporto(s, zona)));
+  // L'aeroporto di casa si nomina sempre. Per tutta Italia no, se è già compreso in uno sciopero di tutti gli aerei: ma se è
+  // stato revocato o rinviato lo si dice lo stesso (qui sotto, dalla lista intera).
+  const daDire = zona ? lista : daNominare(lista);
+  const altriAeroporti = zona ? daNominare(tutti.filter((s) => inAltroAeroporto(s, zona)), lista) : [];
   const altrove = tutti.filter((s) => inAltroComune(s, zona));
-  const oggiPieni = nelGiorno(lista, oggi, pieno);
-  const oggiParziali = nelGiorno(lista, oggi, parziale);
-  const domaniPieni = nelGiorno(lista, domani, pieno);
-  const domaniParziali = nelGiorno(lista, domani, parziale);
+  const oggiPieni = nelGiorno(daDire, oggi, pieno);
+  const oggiParziali = nelGiorno(daDire, oggi, parziale);
+  const domaniPieni = nelGiorno(daDire, domani, pieno);
+  const domaniParziali = nelGiorno(daDire, domani, parziale);
   const qui = dove ? ` ${dove}` : '';
   const frasi = [];
   let link = null;
@@ -122,7 +123,7 @@ export function rispostaDomani(scioperi, oggi, { zona = null, settori = null, do
     // sciopero di tutta Italia non è quello dei bus di un piccolo comune, o di un aeroporto solo, se lo stesso giorno c'è uno
     // sciopero nazionale).
     const ampiezza = (s) => (s.aeroporto ? 2 : ({ nazionale: 0, regione: 1 })[s.zona] ?? 2);
-    const dopo = ordinaScioperi(lista.filter((s) => attivo(s) && s.da > domani))
+    const dopo = ordinaScioperi(daDire.filter((s) => attivo(s) && s.da > domani))
       .sort((a, b) => a.da.localeCompare(b.da) || ampiezza(a) - ampiezza(b))[0];
     if (dopo) {
       frasi.push(`Il prossimo è ${dataMedia(dopo.inizio)}: ${minuscola(dopo.titolo)}${giaDal(dopo)}.`);

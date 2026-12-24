@@ -74,18 +74,18 @@ export function aeroportiNominati(categoria, settore) {
 
 /** Tutto il settore («LAVORATORI COMPARTO AEREO, AEROPORTUALE E INDOTTO», «PERSONALE AZIENDE TRASPORTO AEREO»), non una parte. */
 const TUTTO_IL_SETTORE = /\b(?:COMPARTO|TRASPORTO) AEREO\b/;
-const UNA_PARTE = /\bSOCC?\b|\bHANDL|\bREGION[EI]\b|\bGRUPPO\b|\bCOMPAGNI[AE]\b/;
+const UNA_PARTE = /\bSOCC?\b|HANDL|\bREGION[EI]\b|\bGRUPPO\b|\bCOMPAGNI[AE]\b|\bPILOTI\b|\bASSISTENTI DI VOLO\b|\bNAVIGANT[EI]\b/;
 /** ENAV intera guida gli aerei in tutti gli aeroporti; con un centro o una funzione accanto è solo una parte. */
 const TUTTA_ENAV = /^PERSONALE (?:NON DIRIGENTE )?SOC\.? ?ENAV$/;
 
 /**
  * Uno sciopero aereo di tutta Italia ferma davvero tutti gli aerei? Il Ministero scrive «Italia» anche per una compagnia sola
- * («PILOTI SOC. EASYJET»), per i servizi a terra o per un centro di controllo («ENAV ACC PADOVA»). Vale solo quello che il testo
- * dice chiaramente: nel dubbio, no.
+ * («PILOTI SOC. EASYJET»), per i servizi a terra, per un centro di controllo («ENAV ACC PADOVA») o per qualche aeroporto
+ * («AEROPORTI DI ROMA FIUMICINO E MILANO LINATE»). Vale solo quello che il testo dice chiaramente: nel dubbio, no.
  */
 export function fermaTuttiGliAerei(categoria) {
   const t = String(categoria ?? '').toUpperCase().replace(/\s+/g, ' ').trim();
-  return TUTTA_ENAV.test(t) || (TUTTO_IL_SETTORE.test(t) && !UNA_PARTE.test(t));
+  return TUTTA_ENAV.test(t) || (TUTTO_IL_SETTORE.test(t) && !UNA_PARTE.test(t) && !aeroportiNominati(t, 'aerei').length);
 }
 
 /** «Napoli», «Milano Linate e Malpensa», «Bari e Brindisi». */

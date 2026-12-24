@@ -41,12 +41,11 @@ export function stessaRegione(a, b) {
  * zona: null (tutta Italia) | { tipo: 'citta', provincia, regione } | { tipo: 'regione', regione }
  */
 export function toccaZona(s, zona) {
-  if (!zona) return true;
-  if (s.zona === 'nazionale') return true;
-  if (zona.tipo === 'regione') return stessaRegione(s.regione, zona.regione);
-  if (s.zona === 'regione') return stessaRegione(s.regione, zona.regione);
-  // L'aeroporto di una città può stare in un'altra provincia: Malpensa in quella di Varese, Ronchi (Trieste) in quella di Gorizia.
-  return stessaProvincia(s.provincia, zona.provincia) || Boolean(s.aeroporto && !inAltroAeroporto(s, zona));
+  if (!zona || s.zona === 'nazionale') return true;
+  // L'aeroporto di una città può stare fuori dalla zona ufficiale: Malpensa è in provincia di Varese, Ronchi (Trieste) di Gorizia.
+  if (s.aeroporto && !inAltroAeroporto(s, zona)) return true;
+  if (zona.tipo === 'regione' || s.zona === 'regione') return stessaRegione(s.regione, zona.regione);
+  return stessaProvincia(s.provincia, zona.provincia);
 }
 
 /** Settori per cui uno sciopero "Generale" o "Plurisettoriale" va mostrato. */

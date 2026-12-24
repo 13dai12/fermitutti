@@ -98,6 +98,13 @@ test('l\'aeroporto di una città può stare in un altro comune o in un\'altra pr
   assert.deepEqual([MILANO, VARESE, citta('Brescia', 'Lombardia')].map((z) => [toccaZona(malpensa, z), /^Sì/.test(dice(malpensa, z))]), [[true, true], [true, true], [false, false]]);
   const ronchi = locale('PERSONALE SOC. ENAV DEL C.A. DI RONCHI DEI LEGIONARI (GO)', 'Friuli-Venezia Giulia', 'Gorizia');
   assert.equal(statoGiorno([ronchi].filter((s) => toccaZona(s, citta('Trieste', 'Friuli-Venezia Giulia'))), '2027-01-15', citta('Trieste', 'Friuli-Venezia Giulia')), 'sciopero');
+  // La regione ufficiale non è quella dell'aeroporto nominato: si vede nella città e nella regione dell'aeroporto.
+  const VENETO = { tipo: 'regione', regione: 'Veneto', nome: 'Veneto' }, LOMBARDIA = { tipo: 'regione', regione: 'Lombardia', nome: 'Lombardia' };
+  for (const [rilevanza, provincia] of [['Regionale', 'Tutte'], ['Locale', 'Milano']]) {
+    const verona = sciopero('PERSONALE SOC. X AEROPORTO DI VERONA VILLAFRANCA', { rilevanza, regione: 'Lombardia', provincia });
+    assert.deepEqual([citta('Verona', 'Veneto'), VENETO, citta('Venezia', 'Veneto'), citta('Napoli', 'Campania')].map((z) => toccaZona(verona, z)), [true, true, false, false], rilevanza);
+    assert.deepEqual([VENETO, LOMBARDIA].map((z) => statoGiorno([verona], '2027-01-15', z)), ['sciopero', 'aeroporto'], rilevanza);
+  }
   // I bus di un altro comune restano «in provincia».
   const bus = { ...locale('PERSONALE SOC. X DI TREVIGLIO (BG)', 'Lombardia', 'Bergamo') };
   assert.match(dice({ ...bus, settore: 'bus-metro' }, citta('Bergamo', 'Lombardia')), /^No\. .*In provincia:/);
@@ -136,7 +143,12 @@ test('ferma tutti gli aerei solo chi lo dice nel testo ufficiale: non una compag
     'PERSONALE SOC. TECHNO SKY': false,
     'LAVORATORI IMPRESE SERVIZI AEROPORTUALI DI HANDLING': false,
     'PERSONALE DIPENDENTE AZIENDE TRASPORTO AEREO SETTORE HANDLERS': false,
+    'PERSONALE AZIENDE COMPARTO AEREO, AEROPORTUALE E INDOTTO ASSOCIATE ASSOHANDLERS': false,
     'LAVORATORI COMPARTO AEREO, AEROPORTUALE E INDOTTO DEGLI AEROPORTI REGIONE LOMBARDIA': false,
+    // Due regioni, o tre aeroporti: lo sciopero resta «in tutta Italia», ma non ferma tutti gli aerei.
+    'LAVORATORI TRASPORTO AEREO AEROPORTI DI ROMA FIUMICINO E MILANO LINATE': false,
+    'PILOTI E ASSISTENTI DI VOLO DEL TRASPORTO AEREO': false,
+    'PERSONALE NAVIGANTE AZIENDE TRASPORTO AEREO': false,
   };
   for (const [testo, atteso] of Object.entries(casi)) assert.equal(fermaTuttiGliAerei(testo), atteso, testo);
   assert.equal(sciopero('PERSONALE SOC. ENAV').tutti_gli_aerei, true);
@@ -200,6 +212,10 @@ test('un aeroporto solo: è sciopero nella sua città; nelle altre si dice dov\'
     assert.match(dice([napoli, altro], NAPOLI, 'a Napoli').testo, /: aerei all'aeroporto di Napoli; aerei in tutta Italia\.$/);
     assert.match(dice([napoli, altro], PALERMO, 'a Palermo').testo, /: aerei in tutta Italia\. Se voli: domani c'è sciopero all'aeroporto di Napoli\.$/);
   }
+  // Spostato a un giorno in cui si fermano tutti gli aerei: in home si dice lo stesso che domani non c'è più.
+  const rinviato = { ...sciopero('PERSONALE SOC. ENAV APT NAPOLI', { inizio: '2027-01-30', fine: '2027-01-30' }), stato: 'differito', inizio_precedente: G };
+  const spostato = dice([rinviato, sciopero('PERSONALE SOC. ENAV', { inizio: '2027-01-30', fine: '2027-01-30' })], null, '').testo;
+  assert.match(spostato, /Rinviato a sabato 30 gennaio: aerei all'aeroporto di Napoli\. Il prossimo è sabato 30 gennaio: aerei in tutta Italia\.$/);
   // Il giorno stesso: lo si dice anche per oggi, e i prossimi scioperi di Palermo non si contraddicono con la risposta.
   const oggi = rispostaDomani([napoli], G, { zona: PALERMO, dove: 'a Palermo' });
   assert.match(oggi.testo, /^No\. .*Se voli: oggi c'è sciopero all'aeroporto di Napoli\. Per ora non c'è nessun altro sciopero a Palermo in calendario\.$/);
