@@ -390,6 +390,7 @@ export function profiloRiga(r) {
     azienda: parole(r.azienda),
     zona: parole(`${r.ambito || ''} ${zona && zona.provincia !== 'Tutte' ? zona.provincia : ''} ${zona && zona.regione !== 'Italia' ? zona.regione : ''}`),
     regione: zona && zona.regione !== 'Italia' ? zona.regione : null,
+    citta: parole(zona && zona.provincia !== 'Tutte' ? `${zona.provincia} ${zona.comune || ''}` : ''),
     sindacati: sigle(r.sindacato),
     nazionale: !String(r.ambito || '').trim(),
   };
@@ -404,6 +405,7 @@ export function profiloSciopero(s) {
     azienda: parole(s.categoria),
     zona: parole(`${s.provincia || ''} ${s.regione && s.regione !== 'Italia' ? s.regione : ''} ${s.comune || ''}`),
     regione: s.regione && s.regione !== 'Italia' ? s.regione : null,
+    citta: parole(`${s.provincia && s.provincia !== 'Tutte' ? s.provincia : ''} ${s.comune || ''}`),
     sindacati: sigle(s.sindacati),
     nazionale: s.zona_tipo === 'nazionale',
     proclamazione: s.proclamazione || null,
@@ -432,12 +434,16 @@ export function punteggio(a, b) {
 }
 
 /**
- * Vero solo se è senza dubbio lo stesso sciopero: oltre al punteggio, la stessa data di proclamazione e lo stesso luogo. Serve
- * per dare per revocato uno sciopero con quello che un'altra fonte scrive del suo: due aeroporti ENAV nello stesso giorno si somigliano.
+ * Vero solo se è senza dubbio lo stesso sciopero: oltre al punteggio, la stessa data di proclamazione, la stessa azienda e lo
+ * stesso luogo (la città, se c'è: Milano e Varese sono tutte e due in Lombardia). Serve per dare per revocato uno sciopero con
+ * quello che un'altra fonte scrive del suo: due aeroporti ENAV nello stesso giorno si somigliano.
  */
 export function stessoSciopero(a, b) {
-  if (punteggio(a, b) < 0 || !a.proclamazione || a.proclamazione !== b.proclamazione) return false;
-  return (a.nazionale && b.nazionale) || comuni(a.zona, new Set([...b.azienda, ...b.zona])) + comuni(b.zona, a.azienda) > 0;
+  if (punteggio(a, b) < 0 || !a.proclamazione || a.proclamazione !== b.proclamazione || comuni(a.azienda, b.azienda) === 0) return false;
+  // Il Ministero a volte mette la città nel nome dell'azienda («ENAV APT NAPOLI») e lascia il luogo su tutta Italia.
+  if (a.citta.size && b.citta.size) return comuni(a.citta, b.citta) > 0;
+  if (a.citta.size || b.citta.size) return comuni(a.citta, b.azienda) + comuni(b.citta, a.azienda) > 0;
+  return (a.nazionale && b.nazionale) || (a.regione !== null && a.regione === b.regione);
 }
 
 /**
@@ -543,7 +549,7 @@ export async function leggiCalendario({ oggi, scarica, base = CGSSE_ELENCO, oriz
 /**
  * Cerca nel calendario della Commissione alcuni scioperi dell'archivio (quelli che il Ministero ha tolto senza scriverli come
  * revocati). Una richiesta per ogni periodo diverso, poi l'abbinamento per nomi. Prima scelgono la loro riga gli altri scioperi
- * dello stesso giorno: una riga che è già di qualcuno non vale per quello che manca (ENAV sciopera spesso in più aeroporti insieme).
+ * degli stessi giorni: una riga che è già di qualcuno non vale per quello che manca (ENAV sciopera spesso in più aeroporti insieme).
  * @param {object[]} o.altri - gli altri scioperi dell'archivio
  * @returns {Promise<Map<string, string>>} codice dell'archivio -> numero della Commissione
  */
@@ -555,7 +561,7 @@ export async function cercaScioperi(scioperi, { altri = [], scarica, base = CGSS
   for (const periodo of new Set(scioperi.map((s) => `${s.inizio} ${s.fine}`))) {
     const [da, a] = periodo.split(' ');
     const qui = scioperi.filter((s) => s.inizio === da && s.fine === a);
-    const vicini = altri.filter((s) => s.inizio === da && !numero(s));
+    const vicini = altri.filter((s) => s.inizio === da && s.fine === a && !numero(s));
     const righe = righeUniche(await lettore.leggi(da, a, {}, [...SETTORI_TRASPORTI, ...SETTORI_GENERALI]))
       .filter((r) => r.data.da === da && r.data.a === a && !presi.has(r.nodo));
     for (const [i, j] of abbina([...vicini, ...qui].map(profiloSciopero), righe.map(profiloRiga))) {

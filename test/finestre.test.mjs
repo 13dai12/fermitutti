@@ -113,6 +113,9 @@ test('mezzi con giorni diversi: chi guarda gli aerei vede il giorno degli aerei,
   // Uno sciopero generale con i treni dalla sera prima resta com'è: i suoi giorni si toccano con quello ufficiale.
   const generale = compatto({ ...normalizza({ ...usb, id: '1', settore: 'Generale', provincia: 'Tutte', modalita: 'FERROVIARIO: DALLE 21.00 DEL 31/1 ALLE 21.00 DEL 1/2; AEREO: DALLE 00.00 ALLE 23.59' }), slug: 'y', stato: 'confermato' }, new Map());
   assert.equal(neiGiorniDi(generale, ['treni']), generale);
+  // Un mezzo nominato due volte: il giorno non è chiaro, quindi non se ne toglie nessuno.
+  const doppio = compatto({ ...normalizza({ ...usb, provincia: 'Tutte', modalita: "1/2 FERROVIARIO 8 ORE: DALLE 9.00 ALLE 17.00 - 2/2 TPL 4 ORE CON MODALITA' TERRITORIALI - 3/2 AEREO: 4 ORE: DALLE 10.00 ALLE 14.00 - 4/2 AEREO: 4 ORE: DALLE 10.00 ALLE 14.00" }), slug: 'z', stato: 'confermato' }, new Map());
+  assert.deepEqual([neiGiorniDi(doppio, ['aerei']).da, neiGiorniDi(doppio, ['aerei']).a], [doppio.da, doppio.a]);
 });
 
 test('calendario del telefono: la coda di un solo settore non allunga l\'evento per tutti, i giorni diversi sì', () => {
@@ -122,5 +125,6 @@ test('calendario del telefono: la coda di un solo settore non allunga l\'evento 
     return evento(s, { titolo: 'prova', luogo: 'Italia', settore: 'Generale', url: 'https://example.it/', dominio: 'example.it' }).find((r) => r.startsWith('DTEND'));
   };
   assert.equal(fine({ inizio: '2026-11-20', fine: '2026-11-20', settore: 'Generale', modalita: 'INTERA GIORNATA; FERROVIARIO DALLE 21.00 DEL 20/11 ALLE 21.00 DEL 21/11' }), 'DTEND;VALUE=DATE:20261121');
+  assert.equal(fine({ inizio: '2026-11-20', fine: '2026-11-20', settore: 'Ferroviario', modalita: '24 ORE: DALLE 21.00 DEL 20/11 ALLE 21.00 DEL 21/11' }), 'DTEND;VALUE=DATE:20261122', 'un settore solo: tutti e due i giorni');
   assert.equal(fine({ inizio: '2027-02-01', fine: '2027-02-01', settore: 'Plurisettoriale', modalita: "1/2 FERROVIARIO 8 ORE: DALLE 9.00 ALLE 17.00 - 2/2 TPL E MARITTIMO 4 ORE CON MODALITA' TERRITORIALI - 3/2 AEREO: 4 ORE: DALLE 10.00 ALLE 14.00" }), 'DTEND;VALUE=DATE:20270204');
 });

@@ -84,10 +84,10 @@ const PAROLE_SETTORI = [
 export const SETTORI_TRASPORTO = ['treni', 'servizi-ferroviari', 'bus-metro', 'aerei', 'traghetti', 'taxi', 'ncc', 'autostrade', 'merci', 'elicotteri'];
 
 /**
- * «Gli scali aeroportuali», «gli aeroporti»: tutti, senza un nome dopo. «AEROPORTO DI CATANIA» o «AEROPORTI DI BARI E BRINDISI»
- * toglie solo quelli, e negli altri i voli restano a rischio.
+ * «Gli scali aeroportuali», «gli aeroporti»: tutti, senza un nome dopo. «AEROPORTO DI CATANIA», «AEROPORTI DI BARI E BRINDISI» o
+ * «AEROPORTI: BARI, BRINDISI» toglie solo quelli, e negli altri i voli restano a rischio.
  */
-const TUTTI_GLI_AEROPORTI = /\b(?:SCALI AEROPORTUALI|AEROPORTI)\b(?=\s*(?:$|[^A-Z\s]|(?:E|ED|O)\b))/;
+const TUTTI_GLI_AEROPORTI = /\b(?:SCALI AEROPORTUALI|AEROPORTI)\b(?=\s*(?:$|[,.)*]|(?:E|ED|O)\b))/;
 
 /** Parte di testo che segue "ESCLUSO/ESCLUSIONE…" fino al punto e virgola: descrive cosa NON sciopera. */
 function codeEsclusione(testo) {

@@ -209,8 +209,8 @@ export function htmlControlloViaggio({ citta, regioni, oggi, lingua = 'it', gior
 <div class="v-campo v-giorno"><label for="v-giorno">${e(t.giorno)}</label><select id="v-giorno" class="campo">${opzGiorni}<option value="altro">${e(t.altro)}</option></select></div>
 <div class="v-campo v-data" id="v-data-box" hidden><label for="v-data">${e(t.data)}</label><input id="v-data" class="campo" type="date" min="${e(oggi)}" max="${e(aggiungiGiorni(oggi, 400))}"></div>
 <div class="v-campo v-ora"><label for="v-ora">${e(t.ora)}</label><select id="v-ora" class="campo">${scelto === oggi ? `<option value="adesso" selected>${e(t.adesso)}</option>` : '<option value="08:00" selected>8:00</option>'}</select></div>
-<div class="v-campo v-mezzo"><label for="v-mezzo">${e(t.mezzo)}</label><select id="v-mezzo" class="campo">${opzMezzi}</select></div>
 <div class="v-campo v-dove"><label for="v-luogo">${e(t.dove)}</label><select id="v-luogo" class="campo"><option value=""${luogo ? '' : ' selected'}>${e(t.italia)}</option><optgroup label="${e(t.citta)}">${opzCitta}</optgroup><optgroup label="${e(t.regioni)}">${opzRegioni}</optgroup></select></div>
+<div class="v-campo v-mezzo"><label for="v-mezzo">${e(t.mezzo)}</label><select id="v-mezzo" class="campo">${opzMezzi}</select></div>
 </form>
 <div class="esito" id="viaggio-esito" aria-live="polite"><p class="esito-attesa">${e(t.attesa)}</p></div>
 <p class="nota viaggio-nota">${e(t.nota)}</p>

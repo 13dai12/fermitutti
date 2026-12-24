@@ -388,27 +388,28 @@ details.altri[open] { color: var(--testo); }
 .viaggio { container: viaggio / inline-size; margin: 0 0 2rem; padding: 1.1rem 1rem 1rem; }
 .viaggio h2 { margin: 0 0 .2rem; font-size: 1.6rem; letter-spacing: -.02em; }
 .viaggio-sotto { margin: 0 0 .9rem; font-size: .95rem; color: var(--testo-2); }
-/* L'ora è corta («14:00»), il mezzo no («Bus, tram e metro»): sul telefono il mezzo ha più posto. */
-.viaggio-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .6rem; margin: 0; }
+/* Sul telefono il giorno e il mezzo («Frecce, Intercity o Italo») hanno una riga intera. L'ora prende solo il posto che le
+   serve, con qualsiasi carattere, e il resto della riga va al luogo. */
+.viaggio-form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .6rem; margin: 0; }
 .v-campo { display: grid; gap: .2rem; min-width: 0; }
 .v-campo label { font-size: .9rem; font-weight: 700; }
 .v-campo .campo { min-width: 0; min-height: 48px; padding: .45rem .6rem; font-size: 1rem; text-overflow: ellipsis; }
-.v-giorno, .v-data, .v-dove, .v-mezza { grid-column: 1 / -1; }
+.v-giorno, .v-data, .v-mezzo, .v-intera, .v-mezza { grid-column: 1 / -1; }
 /* Schermi strettissimi, o testo ingrandito: meno margine dentro i campi, così le voci non si tagliano. */
-@container viaggio (max-width: 18.5rem) {
-  .v-campo .campo { padding-inline: .4rem; }
+@container viaggio (max-width: 15rem) {
+  .v-campo .campo { padding-inline: .35rem; }
 }
 /* Il giorno si legge sempre per intero («Domani, mercoledì 30 dicembre»): due campi per riga finché il pannello non è
    abbastanza largo per tutti e quattro. */
 @container viaggio (min-width: 34rem) {
-  .viaggio-form { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
-  .v-giorno, .v-dove { grid-column: auto; }
+  .viaggio-form { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .v-giorno, .v-mezzo, .v-intera { grid-column: auto; }
   .v-data { grid-column: 1 / -1; }
   .viaggio-form.richiesta-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .richiesta-form .v-mezza { grid-column: auto; }
 }
 @container viaggio (min-width: 52rem) {
-  .viaggio-form:not(.richiesta-form) { grid-template-columns: minmax(0, 2.1fr) minmax(7rem, .9fr) minmax(0, 1.5fr) minmax(0, 1.3fr); }
+  .viaggio-form:not(.richiesta-form) { grid-template-columns: minmax(0, 2.1fr) minmax(7rem, .9fr) minmax(0, 1.3fr) minmax(0, 1.5fr); }
 }
 .esito { margin: 1rem 0 0; padding: .9rem 0 .1rem; min-height: 19.5rem; border-top: 3px solid var(--testo); }
 .rimborsi .esito { min-height: 9rem; }

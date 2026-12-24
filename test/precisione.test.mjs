@@ -98,7 +98,7 @@ test('la vigilanza privata che esclude gli aeroporti non è uno sciopero degli a
   assert.deepEqual(c.finestre, {});
   assert.match(c.esclusi_testo, /^Secondo la Commissione di garanzia chi lavora negli aeroporti non sciopera/);
   // Se il testo esclude solo un aeroporto (o due), negli altri i voli restano a rischio.
-  for (const note of ['ESCLUSO AEROPORTO DI CATANIA', 'AD ESCLUSIONE DEGLI AEROPORTI DI BARI E BRINDISI', 'ESCLUSI GLI SCALI AEROPORTUALI DI MILANO', 'ESCLUSI AEROPORTI SICILIANI']) {
+  for (const note of ['ESCLUSO AEROPORTO DI CATANIA', 'AD ESCLUSIONE DEGLI AEROPORTI DI BARI E BRINDISI', 'ESCLUSI GLI SCALI AEROPORTUALI DI MILANO', 'ESCLUSI AEROPORTI SICILIANI', 'ESCLUSI GLI AEROPORTI: BARI E BRINDISI', 'ESCLUSI AEROPORTI (CATANIA, PALERMO)']) {
     const n = normalizza({ ...base, regione: 'Italia', rilevanza: 'Nazionale', categoria: 'PERSONALE SOC. ENAV', note });
     assert.deepEqual([n.esclude_trasporti, n.coinvolti], [false, ['aerei']], note);
   }

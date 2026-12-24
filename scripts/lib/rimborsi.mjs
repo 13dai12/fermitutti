@@ -25,19 +25,19 @@ export function htmlRimborsi() {
 <h2 id="richiesta-titolo">Prepara la richiesta</h2>
 <p class="viaggio-sotto">Rispondi a due o tre domande: ti diciamo cosa chiedere e ti diamo il testo da incollare nel modulo dell'azienda.</p>
 <form class="viaggio-form richiesta-form" id="richiesta-form" action="#" autocomplete="off">
-<div class="v-campo v-dove"><label for="r-mezzo">Con cosa viaggiavi?</label><select id="r-mezzo" class="campo">
+<div class="v-campo v-intera"><label for="r-mezzo">Con cosa viaggiavi?</label><select id="r-mezzo" class="campo">
 <option value="frecce">Frecce o Intercity</option>
 <option value="regionale">Treno regionale Trenitalia</option>
 <option value="italo">Italo</option>
 <option value="aereo">Aereo</option>
 </select></div>
-<div class="v-campo v-dove"><label for="r-fatto">Cosa è successo?</label><select id="r-fatto" class="campo"></select></div>
-<div class="v-campo v-dove" id="r-chi-box" hidden><label for="r-chi">Chi scioperava?</label><select id="r-chi" class="campo">
+<div class="v-campo v-intera"><label for="r-fatto">Cosa è successo?</label><select id="r-fatto" class="campo"></select></div>
+<div class="v-campo v-intera" id="r-chi-box" hidden><label for="r-chi">Chi scioperava?</label><select id="r-chi" class="campo">
 <option value="compagnia">Il personale della compagnia aerea</option>
 <option value="esterni">Controllori di volo o personale dell'aeroporto</option>
 <option value="non-so">Non lo so</option>
 </select></div>
-<div class="v-campo v-dove" id="r-distanza-box" hidden><label for="r-distanza">Quanto è lungo il volo?</label><select id="r-distanza" class="campo">
+<div class="v-campo v-intera" id="r-distanza-box" hidden><label for="r-distanza">Quanto è lungo il volo?</label><select id="r-distanza" class="campo">
 <option value="250">Fino a 1.500 km</option>
 <option value="400">Da 1.500 a 3.500 km, oppure qualsiasi volo oltre 1.500 km dentro l'Unione europea</option>
 <option value="600">Oltre 3.500 km, fuori dall'Unione europea</option>

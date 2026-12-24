@@ -57,7 +57,7 @@ function difettoRiga(c, inizio, fine, oggi) {
  * così un testo ostile non può finire nelle segnalazioni inviate al proprietario.
  * @param {Array} elementi - righe { campi, sospetti } di analizzaPaginaMit; id è facoltativo (lo dà assegnaCodici)
  * @param {object} opzioni - { oggi: 'YYYY-MM-DD', attesiMinimi: scioperi ancora validi nell'archivio,
- *   inProgramma: (riga) => false per quelle scritte come revocate, che nel controllo del calo non contano,
+ *   inProgramma: (riga) => false per quelle scritte come revocate: molte insieme possono capitare, quasi tutte no,
  *   accettaVariazione: true per saltare i controlli su calo e crescita improvvisi (dopo un controllo a mano) }
  * @returns {{ ok: boolean, errori: string[], avvisi: string[], record: object[], scartate: object[] }} scartate: i dati delle
  *   righe saltate, per riconoscere quelle di uno sciopero già noto (assegnaCodici)
@@ -104,9 +104,13 @@ export function validaElementi(elementi, opzioni = {}) {
   if (scartate.length > righeSaltabili(elementi.length)) errori.push(`troppe righe non valide (${scartate.length} su ${elementi.length}): il formato è cambiato? La prima: ${scartate[0].difetto}`);
   if (record.length === 0) errori.push('il calendario non contiene nessuno sciopero valido');
   if (sconosciuti > 0 && sconosciuti > record.length * 0.3) errori.push(`troppi settori sconosciuti (${sconosciuti} su ${record.length}): il formato è cambiato?`);
+  const controllaCalo = !accettaVariazione && attesiMinimi != null && attesiMinimi >= MINIMO_PER_CONTROLLO_CALO;
   const validi = record.filter(inProgramma).length;
-  if (!accettaVariazione && attesiMinimi != null && attesiMinimi >= MINIMO_PER_CONTROLLO_CALO && validi < Math.ceil(attesiMinimi * 0.5)) {
-    errori.push(`numero di scioperi crollato: ${validi} in programma nel calendario contro ${attesiMinimi} ancora validi nell'archivio`);
+  if (controllaCalo && validi < Math.ceil(attesiMinimi * 0.2)) {
+    errori.push(`quasi tutti gli scioperi risultano revocati: ${validi} in programma nel calendario contro ${attesiMinimi} ancora validi nell'archivio`);
+  }
+  if (controllaCalo && record.length < Math.ceil(attesiMinimi * 0.5)) {
+    errori.push(`numero di scioperi crollato: ${record.length} nel calendario contro ${attesiMinimi} ancora validi nell'archivio`);
   }
   if (!accettaVariazione && record.length > Math.max(CRESCITA_MINIMA_SOSPETTA, 3 * (attesiMinimi || 0))) {
     errori.push(`numero di scioperi cresciuto in modo anomalo: ${record.length} nel calendario contro ${attesiMinimi || 0} ancora validi nell'archivio`);

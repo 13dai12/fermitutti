@@ -97,9 +97,11 @@ export function evento(s, t) {
     righe.push(riga('DTEND', dataOraIcs(s.orario.giornoFine, s.orario.alle), ';TZID=Europe/Rome'));
   } else {
     righe.push(riga('DTSTART', dataIcs(s.inizio), ';VALUE=DATE'));
-    // Se ogni mezzo ha il suo giorno («1/2 FERROVIARIO … - 3/2 AEREO …») l'evento arriva all'ultimo. La coda di un solo settore
-    // («treni fino alle 21 del giorno dopo») resta nel testo: non allunga l'evento per tutti.
-    const fine = s.giorno_a > s.fine && giorniSeparati(finestreSciopero(s)) ? s.giorno_a : s.fine;
+    // Se ogni mezzo ha il suo giorno («1/2 FERROVIARIO … - 3/2 AEREO …») l'evento arriva all'ultimo, e così se si ferma un mezzo
+    // solo. Negli scioperi generali invece la coda di un settore («treni fino alle 21 del giorno dopo») resta nel testo: non
+    // allunga l'evento per tutti.
+    const unSettore = s.settore_slug !== 'generale' && s.settore_slug !== 'piu-settori';
+    const fine = s.giorno_a > s.fine && (unSettore || giorniSeparati(finestreSciopero(s))) ? s.giorno_a : s.fine;
     righe.push(riga('DTEND', dataIcs(aggiungiGiorni(fine, 1)), ';VALUE=DATE'));
   }
   righe.push(riga('SUMMARY', escapaTesto(sommario)));

@@ -33,7 +33,8 @@ export function validaArchivio(archivio) {
     if (!SETTORI_VALIDI.includes(s.settore_slug)) errori.push(`${dove}: settore non valido`);
     if (!ZONE_VALIDE.includes(s.zona_tipo)) errori.push(`${dove}: zona non valida`);
     for (const k of ['settore', 'rilevanza', 'regione', 'modalita', 'sindacati', 'categoria', 'note', 'zona_nome']) {
-      if (typeof s[k] !== 'string' || s[k].length > 800 || /[<>]/.test(s[k])) errori.push(`${dove}: campo ${k} non valido`);
+      // Le note della Commissione possono essere lunghe (scripts/lib/cgsse.mjs, LIMITI).
+      if (typeof s[k] !== 'string' || s[k].length > (k === 'note' ? 1500 : 800) || /[<>]/.test(s[k])) errori.push(`${dove}: campo ${k} non valido`);
     }
     if (s.provincia != null && (typeof s.provincia !== 'string' || s.provincia.length > 80 || /[<>]/.test(s.provincia))) errori.push(`${dove}: campo provincia non valido`);
     if (s.coinvolti != null && !elencoSettori(s.coinvolti)) errori.push(`${dove}: settori coinvolti non validi`);

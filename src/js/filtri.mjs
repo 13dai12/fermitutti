@@ -86,6 +86,8 @@ export function giorniSeparati(finestre) {
  */
 export function neiGiorniDi(s, settori) {
   if (!settori || !settori.length || !s.finestre || (s.settore !== 'piu-settori' && s.settore !== 'generale')) return s;
+  // Di un mezzo di cui il testo non dice bene il giorno non si toglie nessun giorno.
+  if (settori.some((x) => s.finestre[x]?.motivo === 'testo non chiaro')) return s;
   const periodi = settori.map((x) => s.finestre[x]).filter(Boolean).map(giorniFinestra);
   if (!periodi.length || (!giorniSeparati(s.finestre) && periodi.some(([dal, al]) => dal <= s.fine && al >= s.inizio))) return s;
   const da = periodi.map((p) => p[0]).sort()[0], a = periodi.map((p) => p[1]).sort().at(-1);

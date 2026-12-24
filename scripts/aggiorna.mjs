@@ -180,7 +180,8 @@ async function chiediAllaCommissione({ conNumero, senzaNumero, altri, massimo, r
       for (const s of senzaNumero) if (trovati.has(s.id)) daLeggere.unshift({ s, nodo: trovati.get(s.id), cercato: true });
     } catch (e) { errori.push(e.message); }
   }
-  let difila = 0;
+  let difila = 0, lette = 0;
+  const vuote = [];
   for (const { s, nodo, cercato } of daLeggere.slice(0, massimo)) {
     if (difila === 3) break;
     let d = null;
@@ -191,20 +192,25 @@ async function chiediAllaCommissione({ conNumero, senzaNumero, altri, massimo, r
     }
     difila = 0;
     // Un numero che non esiste più risponde lo stesso, con una scheda vuota (visto il 23 dicembre 2026).
-    if (!d || (!d.stato && !d.data && !d.azienda)) { risposte.set(s.id, { stato: 'sparito', nodo, modalita: '', scheda: null }); continue; }
+    if (!d || (!d.stato && !d.data && !d.azienda)) { vuote.push([s.id, { stato: 'sparito', nodo, modalita: '', scheda: null }]); continue; }
     if (d.sospetti.length || !d.stato) continue;
+    lette++;
     // Trovato per nome, ma proclamato in un'altra data: è un altro sciopero.
     if (cercato && s.proclamazione && d.proclamazione && s.proclamazione !== d.proclamazione) continue;
     const altroGiorno = s.fonte !== 'cgsse' && d.data && d.data.da !== s.inizio; // la fine può essere scritta diversa per quelli a cavallo di due giorni
     risposte.set(s.id, { stato: altroGiorno && d.stato === 'attivo' ? 'sparito' : d.stato, nodo, modalita: d.modalita.slice(0, 700), scheda: d });
   }
+  // Una scheda ogni tanto può sparire. Se quelle vuote sono di più, la pagina è cambiata o è in manutenzione: non vuol dire niente.
+  if (vuote.length <= lette) for (const [id, r] of vuote) risposte.set(id, r);
+  else errori.push(`${vuote.length} schede vuote su ${vuote.length + lette}`);
   if (errori.length) avvisi.push(`calendario della Commissione non letto per ${errori.length === 1 ? 'uno sciopero' : 'alcuni scioperi'} che il Ministero non ha: ${errori[0]}`);
   return risposte;
 }
 
 /** Uno sciopero che ha solo la Commissione, riletto dalla sua scheda. Null se la scheda non basta: allora resta com'era. */
 function dallaScheda(s, d, oggi) {
-  const { record } = recordDaCgsse({ ...d, nodo: String(s.id).slice(1) }, d);
+  // Un campo che manca nella scheda tiene quello che avevamo: l'elenco a volte scrive di più.
+  const { record } = recordDaCgsse({ ...d, nodo: String(s.id).slice(1), modalita: s.modalita, azienda: s.categoria, sindacato: s.sindacati }, d);
   if (!record || erroriRecord(record, oggi).length) return null;
   return { ...normalizza(record), cgsse_riga: s.cgsse_riga };
 }
@@ -255,17 +261,17 @@ export async function aggiorna({ fonteUrl, riservaUrl = '', dataDir, forza = fal
       if (stessoSciopero(loro[i], delMinistero[j])) revocati.set(soloCommissione[i].id, { testo: REVOCA_MIT, da: 'mit' });
     }
 
-    // Quelli che il Ministero non elenca: si chiede alla Commissione. Le revoche che avevamo soltanto dedotto si ricontrollano
-    // una volta al giorno (e quando il Ministero torna a funzionare).
+    // Quelli che il Ministero non elenca: si chiede alla Commissione. Revoche e rinvii che avevamo soltanto dedotto, anche dei
+    // suoi, si ricontrollano una volta al giorno (e quando il Ministero torna a funzionare).
     const commissione = { confermati: new Map(), schede: new Map(), orari: new Map(), cancellati: new Set(), senzaRisposta: new Set() };
     if (riservaUrl) {
       const primoDelGiorno = inRiserva || !statoPrecedente.ultima_verifica_riuscita || oggiRoma(new Date(statoPrecedente.ultima_verifica_riuscita)) !== oggi;
-      const spariti = nonFiniti.filter((s) => s.fonte !== 'cgsse' && s.fine >= oggi && !noti.has(s.id) && !tenuti.has(s.id)
-        && (s.rimosso_il == null || (primoDelGiorno && s.stato === 'revocato' && !s.revoca_esplicita)));
-      const daChiedere = [...soloCommissione.filter((s) => !revocati.has(s.id)), ...spariti];
+      const dedotto = (s) => primoDelGiorno && s.rimosso_il != null && !s.revoca_esplicita && ['revocato', 'differito', 'rimosso'].includes(s.stato);
+      const spariti = nonFiniti.filter((s) => s.fonte !== 'cgsse' && s.fine >= oggi && !noti.has(s.id) && !tenuti.has(s.id) && (s.rimosso_il == null || dedotto(s)));
+      const daChiedere = [...soloCommissione.filter((s) => !revocati.has(s.id)), ...nonFiniti.filter((s) => s.fonte === 'cgsse' && dedotto(s)), ...spariti];
       const conNumero = daChiedere.filter((s) => s.fonte === 'cgsse' || s.cgsse).sort((a, b) => a.inizio.localeCompare(b.inizio));
       // Di quelli che hanno tutti e due, una volta al giorno si rileggono gli orari scritti dalla Commissione.
-      const conDueFonti = primoDelGiorno ? nonFiniti.filter((s) => s.fonte !== 'cgsse' && s.cgsse?.modalita && s.rimosso_il == null && noti.has(s.id)) : [];
+      const conDueFonti = primoDelGiorno ? nonFiniti.filter((s) => s.fonte !== 'cgsse' && s.cgsse && s.rimosso_il == null && noti.has(s.id)) : [];
       const risposte = await chiediAllaCommissione({
         conNumero: [...conNumero, ...conDueFonti], senzaNumero: spariti.filter((s) => !s.cgsse), altri: nonFiniti.filter((s) => !spariti.includes(s)),
         massimo: (primoDelGiorno ? 5 : 2) * MASSIMO_CONTROLLI_RISERVA, riservaUrl, timeoutMs, avvisi,
