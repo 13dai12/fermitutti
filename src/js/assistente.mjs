@@ -4,6 +4,7 @@
 import { aggiungiGiorni, giornoSettimana, lunediDi, fineMese, componi, dataMedia, dataBreve, NOMI_MESI, differenzaGiorni } from './date.mjs';
 import { chiaveLuogo, toccaZona, toccaSettore, toccaPeriodo, ordinaScioperi, perPasseggeri, attivo, attivoTra, neiGiorniDi, inAltroAeroporto, tuttiGliAerei, aeroportiInParole } from './filtri.mjs';
 import { statoMostrato, STATI, insieme, urlDelGiorno } from './schede.mjs';
+import { aCitta } from './risposta.mjs';
 
 export const LUNGHEZZA_MASSIMA = 200;
 
@@ -233,6 +234,9 @@ export function capisciPeriodo(parole, oggi, usate = []) {
 }
 
 /** Crea l'assistente con i dati del sito. */
+/** «ad Ancona», «a Napoli», «in Veneto». */
+const aLuogo = (z) => (z.tipo === 'citta' ? aCitta(z.nome) : `in ${z.nome}`);
+
 export function creaAssistente({ scioperi, base }) {
   const kb = base.assistente;
   const luoghiIndice = new Map();
@@ -293,7 +297,7 @@ export function creaAssistente({ scioperi, base }) {
 
   function testoLuoghi(zone) {
     if (!zone.length) return 'in Italia';
-    return zone.map((z) => (z.tipo === 'citta' ? `a ${z.nome}` : `in ${z.nome}`)).join(' o ');
+    return zone.map(aLuogo).join(' o ');
   }
 
   function testoSettori(settori) {
@@ -406,9 +410,9 @@ export function creaAssistente({ scioperi, base }) {
       if (!vuoleTreni && !vuoleAerei) for (const v of tpl) elenco.push(vocefascia(v));
       if (!vuoleBus && !vuoleAerei) for (const v of treni) elenco.push(vocefascia(v));
       if (vuoleAerei) for (const v of base.fasce.filter((x) => x.tipo === 'aereo')) elenco.push(vocefascia(v));
-      testo = `Fasce garantite ${z.tipo === 'citta' ? 'a' : 'in'} ${z.nome}, secondo le aziende di trasporto:`;
-      if (!tpl.length && !vuoleTreni && !vuoleAerei) testo += ` per bus e metro ${z.tipo === 'citta' ? 'a' : 'in'} ${z.nome} non abbiamo trovato una fonte ufficiale, controlla gli avvisi dell'azienda locale.`;
-      link.push({ testo: `Fasce e scioperi ${z.tipo === 'citta' ? 'a' : 'in'} ${z.nome}`, url: `${z.url}#fasce-titolo` });
+      testo = `Fasce garantite ${aLuogo(z)}, secondo le aziende di trasporto:`;
+      if (!tpl.length && !vuoleTreni && !vuoleAerei) testo += ` per bus e metro ${aLuogo(z)} non abbiamo trovato una fonte ufficiale, controlla gli avvisi dell'azienda locale.`;
+      link.push({ testo: `Fasce e scioperi ${aLuogo(z)}`, url: `${z.url}#fasce-titolo` });
     } else if (vuoleAerei || vuoleTreni) {
       if (vuoleAerei) for (const v of base.fasce.filter((x) => x.tipo === 'aereo')) elenco.push(vocefascia(v));
       if (vuoleTreni) for (const v of nazionali) elenco.push(vocefascia(v));
@@ -455,7 +459,7 @@ export function creaAssistente({ scioperi, base }) {
     if (haFasce) return { ...rispostaFasce(c), suggerimenti: ['Fasce garantite treni', 'Fasce garantite aerei', "C'è sciopero domani?"] };
     if (haCalendario) {
       const zone = c.luoghi.map(zonaDi);
-      const link = zone.length ? [{ testo: `Calendario degli scioperi ${zone[0].tipo === 'citta' ? 'a' : 'in'} ${zone[0].nome}`, url: `${zone[0].url}#iscr-titolo` }] : [];
+      const link = zone.length ? [{ testo: `Calendario degli scioperi ${aLuogo(zone[0])}`, url: `${zone[0].url}#iscr-titolo` }] : [];
       link.push({ testo: 'Scegli il tuo calendario', url: '/calendario/' });
       const notifiche = ha(['notifica', 'notifiche', 'avvisami', 'avvisarmi', 'email', 'mail', 'sms']);
       return { ...base0, intento: 'calendario', testo: notifiche ? `${kb.risposte.notifiche} ${kb.risposte.calendario}` : kb.risposte.calendario, link };

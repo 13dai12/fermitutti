@@ -7,6 +7,7 @@ import { fasceInBreve } from './fasce.mjs';
 import { finestreSciopero } from './finestre.mjs';
 import { aeroportoDi, alAeroporto, nomeAeroporto } from './aeroporti.mjs';
 import { chiaveLuogo } from '../../src/js/filtri.mjs';
+import { aCitta } from '../../src/js/risposta.mjs';
 
 const settori = JSON.parse(readFileSync(new URL('../../data/settori.json', import.meta.url), 'utf8'));
 const nomeBreve = Object.fromEntries(Object.values(settori).map((s) => [s.slug, s.breve]));
@@ -140,7 +141,7 @@ export function doveTesto(s) {
   if (s.zona_tipo === 'nazionale') return 'in tutta Italia';
   if (s.zona_tipo === 'regione') return `in ${s.zona_nome}`;
   const comune = comuneDi(s);
-  return comune ? `a ${comune} (${cittaDi(s)})` : `a ${cittaDi(s)}`;
+  return comune ? `${aCitta(comune)} (${cittaDi(s)})` : aCitta(cittaDi(s));
 }
 
 export function luogoTesto(s) {
@@ -220,7 +221,7 @@ export function titoliPagina(s, etichetta = null) {
   // Uno sciopero di un comune della provincia: nelle versioni corte resta il comune («a Casale Monferrato»), senza la città.
   // Quello di due aeroporti: «a Linate e Malpensa».
   const comune = comuneDi(s);
-  const doveCorto = aeroporto ? ` a ${aeroporto.nome.replace(/^(?:Milano|Roma) /, '')}` : (comune ? ` a ${comune}` : dove);
+  const doveCorto = aeroporto ? ` ${aCitta(aeroporto.nome.replace(/^(?:Milano|Roma) /, ''))}` : (comune ? ` ${aCitta(comune)}` : dove);
   return [...new Set([
     `${titoloPagina(s)}${fine}`,
     `${testa} ${doveTitolo(s)}, ${quandoBreve(s)}${fine}`,

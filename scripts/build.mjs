@@ -33,6 +33,7 @@ import { creaStorico } from './lib/storico.mjs';
 import { paginaStorico, fileStorico } from './lib/pagine-storico.mjs';
 import { paginaNovita, feedNovita, novitaDelContesto, FEED_NOVITA } from './lib/pagine-novita.mjs';
 import { ultimaNovita } from './lib/novita.mjs';
+import { aCitta } from '../src/js/risposta.mjs';
 
 export { validaArchivio };
 
@@ -290,7 +291,7 @@ export async function build({ dataDir = join(RADICE, 'data'), uscita = join(RADI
   scriviIcs('italia', 'Tutti gli scioperi in Italia', 'Scioperi dei trasporti in tutta Italia dal calendario ufficiale del Ministero.', nelCalendario);
   for (const c of CITTA) {
     const zona = { tipo: 'citta', provincia: c.provincia, regione: c.regione };
-    scriviIcs(`citta-${c.slug}`, `Scioperi a ${c.nome}`, `Scioperi locali, della regione ${c.regione} e nazionali che toccano ${c.nome} (senza il solo trasporto merci).`,
+    scriviIcs(`citta-${c.slug}`, `Scioperi ${aCitta(c.nome)}`, `Scioperi locali, della regione ${c.regione} e nazionali che toccano ${c.nome} (senza il solo trasporto merci).`,
       nelCalendario.filter((s) => toccaZona(daCompatto(s), zona) && perPasseggeri(daCompatto(s))));
   }
   for (const r of REGIONI) {

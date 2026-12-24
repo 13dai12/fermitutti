@@ -506,7 +506,7 @@ export function paginaSciopero(ctx, s) {
   const gruppiFasce = fascePerSciopero(s).map((g) => gruppoSciopero(g, s));
   const aereo = (s.settore_slug === 'aerei' && !s.esclude_trasporti) || ((s.settore_slug === 'generale' || s.settore_slug === 'piu-settori') && !s.esclude_trasporti && !(s.esclusi || []).includes('aerei') && (s.coinvolti == null || s.coinvolti.includes('aerei')));
   const viaggio = ['treni', 'aerei', 'generale', 'piu-settori'].includes(s.settore_slug) && !s.esclude_trasporti && stato !== 'revocato' && stato !== 'concluso';
-  const feedLuogo = zona ? { nome: `citta-${zona.slug}`, titolo: `Scioperi a ${zona.nome}` } : (regione ? { nome: `regione-${regione.slug}`, titolo: `Scioperi in ${regione.nome}` } : { nome: `settore-${settore.slug}`, titolo: `Scioperi: ${settore.nome.toLowerCase()} (tutta Italia)` });
+  const feedLuogo = zona ? { nome: `citta-${zona.slug}`, titolo: `Scioperi ${aCitta(zona.nome)}` } : (regione ? { nome: `regione-${regione.slug}`, titolo: `Scioperi in ${regione.nome}` } : { nome: `settore-${settore.slug}`, titolo: `Scioperi: ${settore.nome.toLowerCase()} (tutta Italia)` });
   const storia = (s.storia || []).filter((x) => x.tipo !== 'concluso');
   // Ora per ora e controllo del viaggio: solo per questo sciopero, nei suoi giorni (al massimo tre), nella sua zona.
   const passato = (s.giorno_a || s.fine) < ctx.oggi;
@@ -615,7 +615,7 @@ function gruppoTreni(regione) {
 /** La pagina della città di un'azienda, dove c'è il testo ufficiale intero delle sue fasce. */
 function paginaDellaCitta(v) {
   const c = CITTA.find((x) => x.nome === v.citta);
-  return c ? { url: `/citta/${c.slug}/`, testo: `scioperi a ${c.nome}` } : null;
+  return c ? { url: `/citta/${c.slug}/`, testo: `scioperi ${aCitta(c.nome)}` } : null;
 }
 
 /**
@@ -635,7 +635,7 @@ function htmlFasceCitta(c) {
   const tpl = tplPerCitta(c.nome);
   if (tpl.length) gruppi.push({ titolo: 'Bus, tram e metro', voci: tpl, aperto: true });
   gruppi.push(gruppoTreni(c.regione));
-  return htmlFasce(gruppi, { titolo: `Fasce garantite a ${c.nome}`, intro: 'Durante uno sciopero alcuni servizi restano garantiti per legge in alcune fasce orarie. Ecco quelle pubblicate dalle aziende.' });
+  return htmlFasce(gruppi, { titolo: `Fasce garantite ${aCitta(c.nome)}`, intro: 'Durante uno sciopero alcuni servizi restano garantiti per legge in alcune fasce orarie. Ecco quelle pubblicate dalle aziende.' });
 }
 
 /**
@@ -686,7 +686,7 @@ export function paginaCitta(ctx, c) {
   const altre = cittaDellaRegione(ctx.REGIONI.find((r) => r.nome === c.regione)).filter((x) => x.slug !== c.slug);
   const regione = ctx.REGIONI.find((r) => r.nome === c.regione);
   const extra = `${htmlStoricoCitta(ctx, c)}
-<section aria-labelledby="vicine-titolo"><h2 id="vicine-titolo">Vicino a ${e(c.nome)}</h2>
+<section aria-labelledby="vicine-titolo"><h2 id="vicine-titolo">Vicino ${e(aCitta(c.nome))}</h2>
 <ul class="griglia-link"><li><a href="/regione/${e(regione.slug)}/">Tutta la regione ${e(regione.nome)}</a></li>${altre.map((x) => `<li><a href="/citta/${e(x.slug)}/">${e(x.nome)}</a></li>`).join('')}</ul>
 <p><a href="/incorpora/">Metti i prossimi scioperi di ${e(c.nome)} sul sito della tua scuola o azienda</a></p></section>`;
   const azienda = c.azienda_bus || null;
@@ -707,7 +707,7 @@ export function paginaCitta(ctx, c) {
     zona: { tipo: 'citta', provincia: c.provincia, regione: c.regione },
     attributi: { 'zona-tipo': 'citta', 'zona-provincia': c.provincia, 'zona-regione': c.regione, 'zona-nome': c.nome },
     fasceHtml: htmlFasceCitta(c),
-    feed: { nome: `citta-${c.slug}`, titolo: `Scioperi a ${c.nome}` },
+    feed: { nome: `citta-${c.slug}`, titolo: `Scioperi ${aCitta(c.nome)}` },
     briciole: [['Home', '/'], ['Città', '/citta/'], [c.nome, null]],
     extra,
     viaggio: { mezzo: 'tutti', luogo: `c:${c.slug}` },
@@ -838,7 +838,7 @@ export function paginaElencoSettori(ctx) {
 export function elencoFeed(ctx) {
   return [
     { nome: 'italia', titolo: 'Tutti gli scioperi in Italia', gruppo: 'Tutta Italia' },
-    ...ctx.CITTA.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map((c) => ({ nome: `citta-${c.slug}`, titolo: `Scioperi a ${c.nome}`, gruppo: 'Città', valore: `c:${c.slug}` })),
+    ...ctx.CITTA.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map((c) => ({ nome: `citta-${c.slug}`, titolo: `Scioperi ${aCitta(c.nome)}`, gruppo: 'Città', valore: `c:${c.slug}` })),
     ...ctx.REGIONI.map((r) => ({ nome: `regione-${r.slug}`, titolo: `Scioperi in ${r.nome}`, gruppo: 'Regioni', valore: `r:${r.slug}` })),
     ...ctx.settori.map((s) => ({ nome: `settore-${s.slug}`, titolo: `Scioperi: ${s.nome.toLowerCase()} (tutta Italia)`, gruppo: 'Settori', valore: `s:${s.slug}` })),
   ];
@@ -914,7 +914,7 @@ function htmlRimandoRimborsi() {
 
 export function paginaIncorpora(ctx) {
   const esempio = ctx.CITTA.find((c) => c.slug === 'milano') || ctx.CITTA[0];
-  const codice = (c) => `<iframe src="${ctx.sito.urlBase}/widget/${c.slug}/" title="Prossimi scioperi a ${c.nome}" width="100%" height="380" style="border:0" loading="lazy"></iframe>`;
+  const codice = (c) => `<iframe src="${ctx.sito.urlBase}/widget/${c.slug}/" title="Prossimi scioperi ${aCitta(c.nome)}" width="100%" height="380" style="border:0" loading="lazy"></iframe>`;
   const corpo = `${htmlBriciole([['Home', '/'], ['Widget', null]])}
 <h1>I prossimi scioperi sul tuo sito</h1>
 <p class="sotto">Per scuole, aziende, condomini e associazioni: un riquadro gratuito con i prossimi scioperi della tua città, che si aggiorna da solo. Nessun cookie e nessun tracciamento.</p>
@@ -955,12 +955,12 @@ export function paginaWidget(ctx, c) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Prossimi scioperi a ${e(c.nome)}</title>
+<title>Prossimi scioperi ${e(aCitta(c.nome))}</title>
 <link rel="icon" href="/icona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/widget/stile.css?v=${e(ctx.versione)}">
 </head>
 <body>
-<h1>Prossimi scioperi a ${e(c.nome)}</h1>
+<h1>Prossimi scioperi ${e(aCitta(c.nome))}</h1>
 ${voci ? `<ul>${voci}</ul>` : `<p class="ok">Nessuno sciopero in calendario nei prossimi 30 giorni (fino a ${e(dataMedia(fine))}).</p>`}
 <p class="pie">Dati ufficiali del Ministero dei Trasporti, controllati il ${e(aggiornato)}. <a href="${e(`${ctx.sito.urlBase}/citta/${c.slug}/`)}" target="_blank" rel="noopener">Dettagli e fasce garantite su ${e(ctx.sito.dominio)}</a></p>
 </body>

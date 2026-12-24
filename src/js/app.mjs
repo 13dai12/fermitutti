@@ -349,7 +349,7 @@ function avviaCalendario() {
     const v = sel.value;
     let nome = 'italia', etichetta = 'Tutti gli scioperi in Italia';
     const opt = sel.options[sel.selectedIndex];
-    if (v.startsWith('c:')) { nome = `citta-${v.slice(2)}`; etichetta = `Scioperi a ${opt.dataset.nome}`; }
+    if (v.startsWith('c:')) { nome = `citta-${v.slice(2)}`; etichetta = `Scioperi ${aCitta(opt.dataset.nome)}`; }
     else if (v.startsWith('r:')) { nome = `regione-${v.slice(2)}`; etichetta = `Scioperi in ${opt.dataset.nome}`; }
     else if (v.startsWith('s:')) { nome = `settore-${v.slice(2)}`; etichetta = `Scioperi: ${opt.dataset.nome.toLowerCase()} (tutta Italia)`; }
     if (!/^[a-z0-9-]+$/.test(nome)) return;
@@ -376,7 +376,7 @@ function avviaIncorpora() {
     const slug = opt.value.slice(2);
     if (!/^[a-z0-9-]+$/.test(slug)) return;
     const baseUrl = area.dataset.base;
-    area.value = `<iframe src="${baseUrl}/widget/${slug}/" title="Prossimi scioperi a ${opt.dataset.nome.replace(/["<>&]/g, '')}" width="100%" height="380" style="border:0" loading="lazy"></iframe>`;
+    area.value = `<iframe src="${baseUrl}/widget/${slug}/" title="Prossimi scioperi ${aCitta(opt.dataset.nome.replace(/["<>&]/g, ''))}" width="100%" height="380" style="border:0" loading="lazy"></iframe>`;
     if (anteprima) anteprima.setAttribute('href', `/widget/${slug}/`);
   };
   sel.addEventListener('change', applica);

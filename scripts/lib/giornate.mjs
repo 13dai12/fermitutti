@@ -4,6 +4,7 @@
 import { e, urlSicuro } from './html.mjs';
 import { dataMedia, aggiungiGiorni } from './date.mjs';
 import { giornata, giornateBus, nomeGruppo, STATI_GIORNATA, oraTesto, oreTratto, nomeMezzo } from '../../src/js/viaggio.mjs';
+import { aCitta } from '../../src/js/risposta.mjs';
 import { perAssistente } from './fasce.mjs';
 
 const FASCE = perAssistente();
@@ -101,7 +102,7 @@ function giornateBusCitta({ scioperi, giorno, luogo }) {
   const con = gruppi.filter((gr) => conSciopero(gr.giornata));
   const senza = gruppi.filter((gr) => gr.nota && !conSciopero(gr.giornata));
   // Nel titolo della barra il nome intero, che dice anche cosa gestisce l'azienda («EAV (Circumvesuviana e bus regionali)»).
-  const nomeIntero = (gr) => (gr.aziende.length === 1 && gr.aziende[0] ? `${gr.aziende[0]}${gr.comune ? ` a ${gr.comune}` : ''}` : nomeGruppo(gr));
+  const nomeIntero = (gr) => (gr.aziende.length === 1 && gr.aziende[0] ? `${gr.aziende[0]}${gr.comune ? ` ${aCitta(gr.comune)}` : ''}` : nomeGruppo(gr));
   return con.map((gr, i) => ({
     ...gr.giornata,
     titolo: gr.aziende.length ? `${TESTI.it.nomi['bus-metro']}: ${nomeIntero(gr)}` : null,
