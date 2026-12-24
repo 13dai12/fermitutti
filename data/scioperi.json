@@ -1,9 +1,9 @@
 {
  "versione": 1,
- "aggiornato_il": "2026-12-23T23:08:05.684Z",
+ "aggiornato_il": "2026-12-24T00:09:43.047Z",
  "fonte": {
-  "url": "https://scioperi.mit.gov.it/mit2/public/scioperi/rss",
-  "aggiornato_al": "15/12/2026"
+  "url": "https://scioperi.mit.gov.it/scioperi",
+  "aggiornato_al": "24/12/2026"
  },
  "scioperi": [
   {
@@ -1899,7 +1899,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-23T23:08:05.684Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -1919,11 +1919,11 @@
    "zona_nome": "Lombardia",
    "modalita": "dalle ore 15.00 del 31/12/2026 alle ore 15.00 del 1/01/2027",
    "orario": null,
-   "coinvolti": [
+   "coinvolti": [],
+   "esclusi": [
     "aerei"
    ],
-   "esclusi": [],
-   "esclude_trasporti": false,
+   "esclude_trasporti": true,
    "sindacati": "Cisal Sinalv",
    "categoria": "ISTITUTI DI VIGILANZA PRIVATA E SERVIZI SICUREZZA",
    "note": "ESCLUSO I LAVORATORI OPERANTI PRESSO GLI SCALI AEROPORTUALI E PRESSO LE STRUTTURE SANITARIE",
@@ -1934,13 +1934,12 @@
    "cgsse_riga": "2026-12-31|2027-01-01|Trasporto aereo, Istituti di vigilanza, Servizio sanitario nazionale|ISTITUTI DI VIGILANZA PRIVATA E SERVIZI SICUREZZA|Cisal Sinalv|LOMBARDIA|dalle ore 15.00 del 31/12/2026 alle ore 15.00 del 1/01/2027",
    "slug": "2026-12-31-aerei-lombardia-istituti-vigilanza",
    "stato": "confermato",
-   "sequence": 0,
+   "sequence": 1,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-23T13:38:05.670Z",
-   "modificato_il": "2026-12-18T01:13:32.844Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
+   "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
-   "storia": [],
-   "assente_dal": "2026-12-23T23:08:05.684Z"
+   "storia": []
   },
   {
    "id": "8681",
@@ -1976,50 +1975,13 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-11T17:52:51.862Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
   },
   {
-   "id": "c383993",
-   "inizio": "2027-01-08",
-   "fine": "2027-01-08",
-   "giorno_da": "2027-01-08",
-   "giorno_a": "2027-01-08",
-   "settore": "Trasporto pubblico locale",
-   "settore_slug": "bus-metro",
-   "rilevanza": "Locale",
-   "regione": "Liguria",
-   "provincia": "Genova",
-   "zona_tipo": "provincia",
-   "zona_nome": "Genova",
-   "modalita": "trasporto urbano da inizio servizio alle 5.30, dalle 9.30 alle 17.00, dalle 21.00 a fine servizio. trasporto extraurbano da inizio servizio alle 6.00, dalle 9.00 alle 17.00, dalle 20.00 a fine servizio",
-   "orario": null,
-   "coinvolti": [
-    "bus-metro"
-   ],
-   "esclusi": [],
-   "esclude_trasporti": false,
-   "sindacati": "Ugl",
-   "categoria": "AMT",
-   "note": "",
-   "proclamazione": "2026-12-17",
-   "ricezione": null,
-   "fonte": "cgsse",
-   "comune": null,
-   "cgsse_riga": "2027-01-08|2027-01-08|Trasporto pubblico locale|AMT|Ugl|GENOVA|trasporto urbano da inizio servizio alle 5.30, dalle 9.30 alle 17.00, dalle 21.00 a fine servizio. trasporto extraurbano da inizio servizio alle 6.00, dalle 9.00 alle 17.00, dalle 20.00 a fine servizio",
-   "slug": "2027-01-08-bus-metro-genova-amt",
-   "stato": "confermato",
-   "sequence": 0,
-   "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-23T23:08:05.684Z",
-   "modificato_il": "2026-12-18T01:13:32.844Z",
-   "rimosso_il": null,
-   "storia": []
-  },
-  {
-   "id": "c384043",
+   "id": "m2612170435",
    "inizio": "2027-01-08",
    "fine": "2027-01-08",
    "giorno_da": "2027-01-08",
@@ -2027,33 +1989,96 @@
    "settore": "Trasporto pubblico locale",
    "settore_slug": "bus-metro",
    "rilevanza": "Territoriale",
-   "regione": "Toscana",
-   "provincia": "Firenze",
+   "regione": "Liguria",
+   "provincia": "Genova",
    "zona_tipo": "provincia",
-   "zona_nome": "Firenze",
-   "modalita": "da inizio servizio alle ore 4,14, dalle ore 8,15 alle ore 12,29 e dalle ore 14,30 a fine servizio",
-   "orario": null,
+   "zona_nome": "Genova",
+   "modalita": "24 ORE",
+   "orario": {
+    "tipo": "giornata",
+    "dalle": null,
+    "alle": null,
+    "giornoFine": "2027-01-08"
+   },
    "coinvolti": [
     "bus-metro"
    ],
    "esclusi": [],
    "esclude_trasporti": false,
-   "sindacati": "Cobas Lavoro Privato",
-   "categoria": "AUTOLINEE TOSCANE",
-   "note": "BACINO EXTRAURBANO FIRENZE",
+   "sindacati": "OST UGL AUTOFERRO + RSA",
+   "categoria": "PERSONALE SOC. AMT DI GENOVA",
+   "note": "",
+   "proclamazione": "2026-12-17",
+   "ricezione": "2026-12-17",
+   "slug": "2027-01-08-bus-metro-genova-amt",
+   "stato": "confermato",
+   "sequence": 1,
+   "visto_prima": "2026-12-18T01:13:32.844Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
+   "modificato_il": "2026-12-24T00:09:43.047Z",
+   "rimosso_il": null,
+   "storia": [
+    {
+     "quando": "2026-12-24T00:09:43.047Z",
+     "tipo": "modificato",
+     "testo": "Ora è anche nel calendario del Ministero, da cui prendiamo i dati ufficiali."
+    }
+   ],
+   "ics_uid": "mit-c383993",
+   "cgsse": {
+    "nodo": "383993",
+    "modalita": "trasporto urbano da inizio servizio alle 5.30, dalle 9.30 alle 17.00, dalle 21.00 a fine servizio. trasporto extraurbano da inizio servizio alle 6.00, dalle 9.00 alle 17.00, dalle 20.00 a fine servizio"
+   }
+  },
+  {
+   "id": "m2612221306",
+   "inizio": "2027-01-08",
+   "fine": "2027-01-08",
+   "giorno_da": "2027-01-08",
+   "giorno_a": "2027-01-08",
+   "settore": "Trasporto pubblico locale",
+   "settore_slug": "bus-metro",
+   "rilevanza": "Locale",
+   "regione": "Toscana",
+   "provincia": "Firenze",
+   "zona_tipo": "provincia",
+   "zona_nome": "Firenze",
+   "modalita": "24 ORE",
+   "orario": {
+    "tipo": "giornata",
+    "dalle": null,
+    "alle": null,
+    "giornoFine": "2027-01-08"
+   },
+   "coinvolti": [
+    "bus-metro"
+   ],
+   "esclusi": [],
+   "esclude_trasporti": false,
+   "sindacati": "OSP COBAS LAVORO PRIVATO",
+   "categoria": "PERSONALE SOC. AUTOLINEE TOSCANE BACINO EXTRAURBANO DI FIRENZE",
+   "note": "",
    "proclamazione": "2026-12-22",
-   "ricezione": null,
-   "fonte": "cgsse",
-   "comune": null,
-   "cgsse_riga": "2027-01-08|2027-01-08|Trasporto pubblico locale|AUTOLINEE TOSCANE|Cobas Lavoro Privato|FIRENZE|da inizio servizio alle ore 4,14, dalle ore 8,15 alle ore 12,29 e dalle ore 14,30 a fine servizio",
+   "ricezione": "2026-12-22",
    "slug": "2027-01-08-bus-metro-firenze-autolinee-toscane",
    "stato": "confermato",
-   "sequence": 0,
+   "sequence": 1,
    "visto_prima": "2026-12-22T13:51:06.494Z",
-   "visto_ultimo": "2026-12-23T23:08:05.684Z",
-   "modificato_il": "2026-12-22T13:51:06.494Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
+   "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
-   "storia": []
+   "storia": [
+    {
+     "quando": "2026-12-24T00:09:43.047Z",
+     "tipo": "modificato",
+     "testo": "Ora è anche nel calendario del Ministero, da cui prendiamo i dati ufficiali."
+    }
+   ],
+   "ics_uid": "mit-c384043",
+   "cgsse": {
+    "nodo": "384043",
+    "modalita": "da inizio servizio alle ore 4,14, dalle ore 8,15 alle ore 12,29 e dalle ore 14,30 a fine servizio"
+   }
   },
   {
    "id": "8685",
@@ -2089,7 +2114,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-11T17:52:51.862Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
@@ -2128,7 +2153,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T09:38:53.303Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-01T09:38:53.303Z",
    "rimosso_il": null,
    "storia": []
@@ -2167,7 +2192,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T09:38:53.303Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-01T09:38:53.303Z",
    "rimosso_il": null,
    "storia": []
@@ -2206,7 +2231,7 @@
    "stato": "confermato",
    "sequence": 1,
    "visto_prima": "2026-11-24T14:37:47.924Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-11-24T15:07:48.349Z",
    "rimosso_il": null,
    "storia": [
@@ -2246,7 +2271,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T10:07:53.281Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-01T10:07:53.281Z",
    "rimosso_il": null,
    "storia": []
@@ -2285,7 +2310,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-27T08:38:47.986Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-11-27T08:38:47.986Z",
    "rimosso_il": null,
    "storia": []
@@ -2324,7 +2349,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-27T08:38:47.986Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-11-27T08:38:47.986Z",
    "rimosso_il": null,
    "storia": []
@@ -2363,7 +2388,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-12T14:38:39.885Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-11-12T14:38:39.885Z",
    "rimosso_il": null,
    "storia": []
@@ -2402,7 +2427,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2441,7 +2466,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2480,7 +2505,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2519,7 +2544,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2558,7 +2583,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2597,7 +2622,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2636,25 +2661,25 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-02T13:23:31.617Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-02T13:23:31.617Z",
    "rimosso_il": null,
    "storia": []
   },
   {
-   "id": "c383883",
+   "id": "m2612161652",
    "inizio": "2027-01-15",
    "fine": "2027-01-15",
    "giorno_da": "2027-01-15",
    "giorno_a": "2027-01-15",
    "settore": "Aereo",
    "settore_slug": "aerei",
-   "rilevanza": "Locale",
+   "rilevanza": "Interregionale",
    "regione": "Sicilia",
-   "provincia": "Palermo",
-   "zona_tipo": "provincia",
-   "zona_nome": "Palermo",
-   "modalita": "intera giornata",
+   "provincia": null,
+   "zona_tipo": "regione",
+   "zona_nome": "Sicilia",
+   "modalita": "INTERA GIORNATA",
    "orario": {
     "tipo": "giornata",
     "dalle": null,
@@ -2666,20 +2691,17 @@
    ],
    "esclusi": [],
    "esclude_trasporti": false,
-   "sindacati": "Uiltucs",
-   "categoria": "SECURPOL",
-   "note": "PERSONALE IMPEGNATO NEI SERVIZI DI VIGILANZA PRESSO L’AEROPORTO INTERNAZIONALE FALCONE E BORSELLINO",
+   "sindacati": "OSR UILTUCS-UIL",
+   "categoria": "PERSONALE SERVIZI DI VIGILANZA E SICUREZZA SOC. SECURPOL PRESSO AEROPORTO FALCONE-BORSELLINO DI PALRMO",
+   "note": "",
    "proclamazione": "2026-12-09",
-   "ricezione": null,
-   "fonte": "cgsse",
-   "comune": null,
-   "cgsse_riga": "2027-01-15|2027-01-15|Trasporto aereo|SECURPOL|Uiltucs|PALERMO|intera giornata",
+   "ricezione": "2026-12-16",
    "slug": "2027-01-15-aerei-palermo-securpol",
    "stato": "confermato",
-   "sequence": 2,
+   "sequence": 3,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-23T23:08:05.684Z",
-   "modificato_il": "2026-12-22T15:38:05.656Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
+   "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
    "storia": [
     {
@@ -2691,9 +2713,18 @@
      "quando": "2026-12-22T15:38:05.656Z",
      "tipo": "ripristinato",
      "testo": "È ricomparso nel calendario ufficiale."
+    },
+    {
+     "quando": "2026-12-24T00:09:43.047Z",
+     "tipo": "modificato",
+     "testo": "Ora è anche nel calendario del Ministero, da cui prendiamo i dati ufficiali."
     }
    ],
-   "revoca_esplicita": true
+   "ics_uid": "mit-c383883",
+   "cgsse": {
+    "nodo": "383883",
+    "modalita": "intera giornata"
+   }
   },
   {
    "id": "8660",
@@ -2729,7 +2760,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:08:38.159Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-11-24T09:08:38.159Z",
    "rimosso_il": null,
    "storia": []
@@ -2768,47 +2799,55 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:08:38.159Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-11-24T09:08:38.159Z",
    "rimosso_il": null,
    "storia": []
   },
   {
-   "id": "c384004",
+   "id": "m2612171526",
    "inizio": "2027-01-16",
    "fine": "2027-01-16",
    "giorno_da": "2027-01-16",
    "giorno_a": "2027-01-16",
    "settore": "Trasporto pubblico locale",
    "settore_slug": "bus-metro",
-   "rilevanza": "Territoriale",
+   "rilevanza": "Regionale",
    "regione": "Sardegna",
    "provincia": null,
    "zona_tipo": "regione",
    "zona_nome": "Sardegna",
-   "modalita": "settore automobilistico 16.46/20.46, ferroviario-trenino verde–assuntori avventizi 18.00/22.00, servizi ferroviari rfi decimomannu–iglesias/carbonia– servizio sulcis –13.59/17.59, metro tranviario cagliari 19.30/23.30, metro tranviario sassari 17.10/21.10",
+   "modalita": "4 ORE VARIE MODALITA'",
    "orario": null,
    "coinvolti": [
     "bus-metro"
    ],
    "esclusi": [],
    "esclude_trasporti": false,
-   "sindacati": "Orsa Autoferro Tpl",
-   "categoria": "ARST",
+   "sindacati": "OSR ORSA AUTOFERRO TPL",
+   "categoria": "PERSONALE SOC. ARST REGIONE SARDEGNA",
    "note": "",
    "proclamazione": "2026-12-17",
-   "ricezione": null,
-   "fonte": "cgsse",
-   "comune": null,
-   "cgsse_riga": "2027-01-16|2027-01-16|Trasporto pubblico locale|ARST|Orsa Autoferro Tpl|SASSARI , NUORO , CAGLIARI , ORISTANO|settore automobilistico 16.46/20.46, ferroviario-trenino verde–assuntori avventizi 18.00/22.00, servizi ferroviari rfi decimomannu–iglesias/carbonia– servizio sulcis –13.59/17.59, metro tranviario cagliari 19.30/23.30, metro tranviario sassari 17.10/21.10",
+   "ricezione": "2026-12-17",
    "slug": "2027-01-16-bus-metro-sardegna-arst",
    "stato": "confermato",
-   "sequence": 0,
+   "sequence": 1,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-23T23:08:05.684Z",
-   "modificato_il": "2026-12-18T01:13:32.844Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
+   "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
-   "storia": []
+   "storia": [
+    {
+     "quando": "2026-12-24T00:09:43.047Z",
+     "tipo": "modificato",
+     "testo": "Ora è anche nel calendario del Ministero, da cui prendiamo i dati ufficiali."
+    }
+   ],
+   "ics_uid": "mit-c384004",
+   "cgsse": {
+    "nodo": "384004",
+    "modalita": "settore automobilistico 16.46/20.46, ferroviario-trenino verde–assuntori avventizi 18.00/22.00, servizi ferroviari rfi decimomannu–iglesias/carbonia– servizio sulcis –13.59/17.59, metro tranviario cagliari 19.30/23.30, metro tranviario sassari 17.10/21.10"
+   }
   },
   {
    "id": "8687",
@@ -2841,7 +2880,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-14T12:08:51.225Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-14T12:08:51.225Z",
    "rimosso_il": null,
    "storia": [],
@@ -2882,7 +2921,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-11T17:52:51.862Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
@@ -2964,7 +3003,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-14T15:08:51.038Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-14T15:08:51.038Z",
    "rimosso_il": null,
    "storia": []
@@ -3003,7 +3042,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-07T12:08:53.621Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-07T12:08:53.621Z",
    "rimosso_il": null,
    "storia": []
@@ -3045,7 +3084,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-23T23:08:05.684Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -3055,7 +3094,7 @@
    "inizio": "2027-02-01",
    "fine": "2027-02-01",
    "giorno_da": "2027-02-01",
-   "giorno_a": "2027-02-01",
+   "giorno_a": "2027-02-03",
    "settore": "Plurisettoriale",
    "settore_slug": "piu-settori",
    "rilevanza": "Nazionale",
@@ -3080,10 +3119,10 @@
    "ricezione": "2026-11-22",
    "slug": "2027-02-01-treni-nazionale-ferroviarie",
    "stato": "confermato",
-   "sequence": 1,
+   "sequence": 2,
    "visto_prima": "2026-11-23T14:38:47.985Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
-   "modificato_il": "2026-11-23T15:38:48.295Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
+   "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
    "storia": [
     {
@@ -3119,19 +3158,29 @@
    "proclamazione": "2026-11-22",
    "ricezione": "2026-11-22",
    "slug": "2027-02-02-traghetti-nazionale-trasporto-marittimo",
-   "stato": "revocato",
-   "sequence": 1,
+   "stato": "confermato",
+   "sequence": 2,
    "visto_prima": "2026-11-23T14:38:47.985Z",
    "visto_ultimo": "2026-11-23T14:38:47.985Z",
-   "modificato_il": "2026-11-23T15:38:48.295Z",
-   "rimosso_il": "2026-11-23T15:38:48.295Z",
+   "modificato_il": "2026-12-24T00:09:43.047Z",
+   "rimosso_il": null,
    "storia": [
     {
      "quando": "2026-11-23T15:38:48.295Z",
      "tipo": "revocato",
      "testo": "Non è più presente nel calendario ufficiale del Ministero."
+    },
+    {
+     "quando": "2026-12-24T00:09:43.047Z",
+     "tipo": "ripristinato",
+     "testo": "Per la Commissione di garanzia è ancora in programma: non è revocato."
     }
-   ]
+   ],
+   "cgsse": {
+    "nodo": "383463",
+    "modalita": "sciopero di 4 ore con orari che saranno comunicati territorialmente alle aziende e alle associazioni datoriali",
+    "solo": true
+   }
   },
   {
    "id": "8654",
@@ -3159,19 +3208,29 @@
    "proclamazione": "2026-11-22",
    "ricezione": "2026-11-22",
    "slug": "2027-02-02-bus-metro-nazionale-trasporto-pubblico",
-   "stato": "revocato",
-   "sequence": 1,
+   "stato": "confermato",
+   "sequence": 2,
    "visto_prima": "2026-11-23T14:38:47.985Z",
    "visto_ultimo": "2026-11-23T14:38:47.985Z",
-   "modificato_il": "2026-11-23T15:38:48.295Z",
-   "rimosso_il": "2026-11-23T15:38:48.295Z",
+   "modificato_il": "2026-12-24T00:09:43.047Z",
+   "rimosso_il": null,
    "storia": [
     {
      "quando": "2026-11-23T15:38:48.295Z",
      "tipo": "revocato",
      "testo": "Non è più presente nel calendario ufficiale del Ministero."
+    },
+    {
+     "quando": "2026-12-24T00:09:43.047Z",
+     "tipo": "ripristinato",
+     "testo": "Per la Commissione di garanzia è ancora in programma: non è revocato."
     }
-   ]
+   ],
+   "cgsse": {
+    "nodo": "383461",
+    "modalita": "sciopero di 4 ore con orari che saranno comunicati territorialmente alle aziende e alle associazioni datoriali",
+    "solo": true
+   }
   },
   {
    "id": "8656",
@@ -3204,19 +3263,29 @@
    "proclamazione": "2026-11-22",
    "ricezione": "2026-11-22",
    "slug": "2027-02-03-aerei-nazionale-trasporto-aereo",
-   "stato": "revocato",
-   "sequence": 1,
+   "stato": "confermato",
+   "sequence": 2,
    "visto_prima": "2026-11-23T14:38:47.985Z",
    "visto_ultimo": "2026-11-23T14:38:47.985Z",
-   "modificato_il": "2026-11-23T15:38:48.295Z",
-   "rimosso_il": "2026-11-23T15:38:48.295Z",
+   "modificato_il": "2026-12-24T00:09:43.047Z",
+   "rimosso_il": null,
    "storia": [
     {
      "quando": "2026-11-23T15:38:48.295Z",
      "tipo": "revocato",
      "testo": "Non è più presente nel calendario ufficiale del Ministero."
+    },
+    {
+     "quando": "2026-12-24T00:09:43.047Z",
+     "tipo": "ripristinato",
+     "testo": "Per la Commissione di garanzia è ancora in programma: non è revocato."
     }
-   ]
+   ],
+   "cgsse": {
+    "nodo": "383465",
+    "modalita": "dalle ore 10.00 alle ore 14.00",
+    "solo": true
+   }
   },
   {
    "id": "8688",
@@ -3252,7 +3321,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-14T12:08:51.225Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-14T12:08:51.225Z",
    "rimosso_il": null,
    "storia": []
@@ -3337,29 +3406,29 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-11T17:52:51.862Z",
-   "visto_ultimo": "2026-12-14T23:07:50.995Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
    "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
   },
   {
-   "id": "c384045",
+   "id": "m2612221433",
    "inizio": "2027-02-19",
    "fine": "2027-02-19",
    "giorno_da": "2027-02-19",
    "giorno_a": "2027-02-19",
    "settore": "Aereo",
    "settore_slug": "aerei",
-   "rilevanza": "Locale",
+   "rilevanza": "Interregionale",
    "regione": "Sicilia",
-   "provincia": "Palermo",
-   "zona_tipo": "provincia",
-   "zona_nome": "Palermo",
-   "modalita": "dalle ore 00.01 alle ore 23.59",
+   "provincia": null,
+   "zona_tipo": "regione",
+   "zona_nome": "Sicilia",
+   "modalita": "24 ORE: DALLE 00.01 ALLE 23.39",
    "orario": {
-    "tipo": "giornata",
-    "dalle": null,
-    "alle": null,
+    "tipo": "orario",
+    "dalle": "00:01",
+    "alle": "23:39",
     "giornoFine": "2027-02-19"
    },
    "coinvolti": [
@@ -3367,22 +3436,30 @@
    ],
    "esclusi": [],
    "esclude_trasporti": false,
-   "sindacati": "Uiltucs",
-   "categoria": "SECURPOL",
-   "note": "PERSONALE IMPEGNATO NEI SERVIZI DI VIGILANZA PRESSO L’AEROPORTO INTERNAZIONALE FALCONE E BORSELLINO",
+   "sindacati": "OSR UILTUCS-UIL",
+   "categoria": "PERSONALE SERVIZI DI VIGILANZA E SICUREZZA SOC. SECURPOL PRESSO AEROPORTO FALCONE-BORSELLINO DI PALRMO",
+   "note": "",
    "proclamazione": "2026-12-22",
-   "ricezione": null,
-   "fonte": "cgsse",
-   "comune": null,
-   "cgsse_riga": "2027-02-19|2027-02-19|Trasporto aereo|SECURPOL|Uiltucs|PALERMO|dalle ore 00.01 alle ore 23.59",
+   "ricezione": "2026-12-22",
    "slug": "2027-02-19-aerei-palermo-securpol",
    "stato": "confermato",
-   "sequence": 0,
+   "sequence": 1,
    "visto_prima": "2026-12-22T14:08:05.733Z",
-   "visto_ultimo": "2026-12-23T23:08:05.684Z",
-   "modificato_il": "2026-12-22T14:08:05.733Z",
+   "visto_ultimo": "2026-12-24T00:09:43.047Z",
+   "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
-   "storia": []
+   "storia": [
+    {
+     "quando": "2026-12-24T00:09:43.047Z",
+     "tipo": "modificato",
+     "testo": "Ora è anche nel calendario del Ministero, da cui prendiamo i dati ufficiali."
+    }
+   ],
+   "ics_uid": "mit-c384045",
+   "cgsse": {
+    "nodo": "384045",
+    "modalita": "dalle ore 00.01 alle ore 23.59"
+   }
   }
  ]
 }
