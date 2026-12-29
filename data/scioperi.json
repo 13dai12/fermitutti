@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "aggiornato_il": "2026-12-29T08:38:05.650Z",
+ "aggiornato_il": "2026-12-29T09:08:05.725Z",
  "fonte": {
   "url": "https://scioperi.mit.gov.it/scioperi",
   "aggiornato_al": "29/12/2026"
@@ -1976,7 +1976,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-11T17:52:51.862Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
@@ -2015,7 +2015,7 @@
    "stato": "confermato",
    "sequence": 1,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
    "storia": [
@@ -2065,7 +2065,7 @@
    "stato": "confermato",
    "sequence": 1,
    "visto_prima": "2026-12-22T13:51:06.494Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
    "storia": [
@@ -2115,7 +2115,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-11T17:52:51.862Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
@@ -2154,7 +2154,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T09:38:53.303Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-01T09:38:53.303Z",
    "rimosso_il": null,
    "storia": []
@@ -2193,7 +2193,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T09:38:53.303Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-01T09:38:53.303Z",
    "rimosso_il": null,
    "storia": []
@@ -2232,7 +2232,7 @@
    "stato": "confermato",
    "sequence": 1,
    "visto_prima": "2026-11-24T14:37:47.924Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-11-24T15:07:48.349Z",
    "rimosso_il": null,
    "storia": [
@@ -2272,7 +2272,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T10:07:53.281Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-01T10:07:53.281Z",
    "rimosso_il": null,
    "storia": []
@@ -2311,7 +2311,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-27T08:38:47.986Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-11-27T08:38:47.986Z",
    "rimosso_il": null,
    "storia": []
@@ -2350,7 +2350,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-27T08:38:47.986Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-11-27T08:38:47.986Z",
    "rimosso_il": null,
    "storia": []
@@ -2389,7 +2389,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-12T14:38:39.885Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-11-12T14:38:39.885Z",
    "rimosso_il": null,
    "storia": []
@@ -2428,7 +2428,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2467,7 +2467,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2506,7 +2506,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2545,7 +2545,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2584,7 +2584,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2623,7 +2623,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2662,7 +2662,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-02T13:23:31.617Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-02T13:23:31.617Z",
    "rimosso_il": null,
    "storia": []
@@ -2701,7 +2701,7 @@
    "stato": "confermato",
    "sequence": 4,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-24T09:38:05.622Z",
    "rimosso_il": null,
    "storia": [
@@ -2766,7 +2766,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:08:38.159Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-11-24T09:08:38.159Z",
    "rimosso_il": null,
    "storia": []
@@ -2805,7 +2805,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:08:38.159Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-11-24T09:08:38.159Z",
    "rimosso_il": null,
    "storia": []
@@ -2839,7 +2839,7 @@
    "stato": "confermato",
    "sequence": 1,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
    "storia": [
@@ -2884,7 +2884,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-24T09:38:05.622Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-24T09:38:05.622Z",
    "rimosso_il": null,
    "storia": []
@@ -2920,7 +2920,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-14T12:08:51.225Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-14T12:08:51.225Z",
    "rimosso_il": null,
    "storia": [],
@@ -2961,7 +2961,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-11T17:52:51.862Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
@@ -3043,7 +3043,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-14T15:08:51.038Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-14T15:08:51.038Z",
    "rimosso_il": null,
    "storia": []
@@ -3079,13 +3079,21 @@
    "proclamazione": "2026-12-07",
    "ricezione": "2026-12-07",
    "slug": "2027-01-29-treni-sicilia-equipaggi-trenitalia",
-   "stato": "confermato",
-   "sequence": 0,
+   "stato": "differito",
+   "sequence": 1,
    "visto_prima": "2026-12-07T12:08:53.621Z",
    "visto_ultimo": "2026-12-29T08:38:05.650Z",
-   "modificato_il": "2026-12-07T12:08:53.621Z",
-   "rimosso_il": null,
-   "storia": []
+   "modificato_il": "2026-12-29T09:08:05.725Z",
+   "rimosso_il": "2026-12-29T09:08:05.725Z",
+   "storia": [
+    {
+     "quando": "2026-12-29T09:08:05.725Z",
+     "tipo": "differito",
+     "testo": "Il Ministero lo segna come revocato e ha pubblicato uno sciopero uguale per il 2027-02-12."
+    }
+   ],
+   "revoca_esplicita": "mit",
+   "differito_a": "2027-02-12-treni-sicilia-equipaggi-trenitalia"
   },
   {
    "id": "c383361",
@@ -3124,7 +3132,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -3161,7 +3169,7 @@
    "stato": "confermato",
    "sequence": 2,
    "visto_prima": "2026-11-23T14:38:47.985Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
    "storia": [
@@ -3361,10 +3369,51 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-14T12:08:51.225Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-14T12:08:51.225Z",
    "rimosso_il": null,
    "storia": []
+  },
+  {
+   "id": "m2612281443",
+   "inizio": "2027-02-12",
+   "fine": "2027-02-12",
+   "giorno_da": "2027-02-12",
+   "giorno_a": "2027-02-12",
+   "settore": "Ferroviario",
+   "settore_slug": "treni",
+   "rilevanza": "Regionale",
+   "regione": "Sicilia",
+   "provincia": null,
+   "zona_tipo": "regione",
+   "zona_nome": "Sicilia",
+   "modalita": "8 ORE: DALLE 9.01 ALLE 17.00",
+   "orario": {
+    "tipo": "orario",
+    "dalle": "09:01",
+    "alle": "17:00",
+    "giornoFine": "2027-02-12"
+   },
+   "coinvolti": [
+    "treni"
+   ],
+   "esclusi": [],
+   "esclude_trasporti": false,
+   "sindacati": "OSR FILT-CGIL/FIT-CISL/UILT-UIL/UGL FERROVIERI/FAST-CONFSAL/ORSA FERROVIE",
+   "categoria": "PERSONALE EQUIPAGGI DELLA SOC. TRENITALIA DIREZIONE REGIONALE SICILIA",
+   "note": "",
+   "proclamazione": "2026-12-28",
+   "ricezione": "2026-12-28",
+   "slug": "2027-02-12-treni-sicilia-equipaggi-trenitalia",
+   "stato": "confermato",
+   "sequence": 0,
+   "visto_prima": "2026-12-29T09:08:05.725Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
+   "modificato_il": "2026-12-29T09:08:05.725Z",
+   "rimosso_il": null,
+   "storia": [],
+   "differito_da": "2027-01-29-treni-sicilia-equipaggi-trenitalia",
+   "inizio_precedente": "2027-01-29"
   },
   {
    "id": "8668",
@@ -3446,7 +3495,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-11T17:52:51.862Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
@@ -3485,7 +3534,7 @@
    "stato": "confermato",
    "sequence": 2,
    "visto_prima": "2026-12-22T14:08:05.733Z",
-   "visto_ultimo": "2026-12-29T08:38:05.650Z",
+   "visto_ultimo": "2026-12-29T09:08:05.725Z",
    "modificato_il": "2026-12-24T09:38:05.622Z",
    "rimosso_il": null,
    "storia": [
