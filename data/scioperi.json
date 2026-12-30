@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "aggiornato_il": "2026-12-30T08:38:05.719Z",
+ "aggiornato_il": "2026-12-30T11:08:05.674Z",
  "fonte": {
   "url": "https://scioperi.mit.gov.it/scioperi",
   "aggiornato_al": "30/12/2026"
@@ -1981,7 +1981,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-11T17:52:51.862Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
@@ -2020,7 +2020,7 @@
    "stato": "confermato",
    "sequence": 1,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
    "storia": [
@@ -2070,7 +2070,7 @@
    "stato": "confermato",
    "sequence": 1,
    "visto_prima": "2026-12-22T13:51:06.494Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
    "storia": [
@@ -2120,7 +2120,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-11T17:52:51.862Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
@@ -2159,7 +2159,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T09:38:53.303Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-01T09:38:53.303Z",
    "rimosso_il": null,
    "storia": []
@@ -2198,7 +2198,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T09:38:53.303Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-01T09:38:53.303Z",
    "rimosso_il": null,
    "storia": []
@@ -2237,7 +2237,7 @@
    "stato": "confermato",
    "sequence": 1,
    "visto_prima": "2026-11-24T14:37:47.924Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-11-24T15:07:48.349Z",
    "rimosso_il": null,
    "storia": [
@@ -2277,7 +2277,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-01T10:07:53.281Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-01T10:07:53.281Z",
    "rimosso_il": null,
    "storia": []
@@ -2316,7 +2316,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-27T08:38:47.986Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-11-27T08:38:47.986Z",
    "rimosso_il": null,
    "storia": []
@@ -2355,7 +2355,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-27T08:38:47.986Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-11-27T08:38:47.986Z",
    "rimosso_il": null,
    "storia": []
@@ -2394,8 +2394,47 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-29T15:38:05.756Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-29T15:38:05.756Z",
+   "rimosso_il": null,
+   "storia": []
+  },
+  {
+   "id": "m2612291647",
+   "inizio": "2027-01-11",
+   "fine": "2027-01-11",
+   "giorno_da": "2027-01-11",
+   "giorno_a": "2027-01-11",
+   "settore": "Trasporto pubblico locale",
+   "settore_slug": "bus-metro",
+   "rilevanza": "Territoriale",
+   "regione": "Lazio",
+   "provincia": "Roma",
+   "zona_tipo": "provincia",
+   "zona_nome": "Roma",
+   "modalita": "24 ORE",
+   "orario": {
+    "tipo": "giornata",
+    "dalle": null,
+    "alle": null,
+    "giornoFine": "2027-01-11"
+   },
+   "coinvolti": [
+    "bus-metro"
+   ],
+   "esclusi": [],
+   "esclude_trasporti": false,
+   "sindacati": "OST FILT-CGIL/FIT-CISL/UILT-UIL",
+   "categoria": "PERSONALE SOC. CSP DI CIVITAVECCHIA (RM)",
+   "note": "",
+   "proclamazione": "2026-12-29",
+   "ricezione": "2026-12-29",
+   "slug": "2027-01-11-bus-metro-roma-csp-civitavecchia-2",
+   "stato": "confermato",
+   "sequence": 0,
+   "visto_prima": "2026-12-30T11:08:05.674Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
+   "modificato_il": "2026-12-30T11:08:05.674Z",
    "rimosso_il": null,
    "storia": []
   },
@@ -2433,7 +2472,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-12T14:38:39.885Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-11-12T14:38:39.885Z",
    "rimosso_il": null,
    "storia": []
@@ -2472,7 +2511,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2511,7 +2550,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2550,7 +2589,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2589,7 +2628,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2628,7 +2667,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2667,7 +2706,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-11T16:44:16.938Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-11-11T16:44:16.938Z",
    "rimosso_il": null,
    "storia": []
@@ -2706,7 +2745,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-02T13:23:31.617Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-02T13:23:31.617Z",
    "rimosso_il": null,
    "storia": []
@@ -2745,7 +2784,7 @@
    "stato": "confermato",
    "sequence": 4,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-24T09:38:05.622Z",
    "rimosso_il": null,
    "storia": [
@@ -2810,7 +2849,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:08:38.159Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-11-24T09:08:38.159Z",
    "rimosso_il": null,
    "storia": []
@@ -2849,7 +2888,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-11-24T09:08:38.159Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-11-24T09:08:38.159Z",
    "rimosso_il": null,
    "storia": []
@@ -2883,7 +2922,7 @@
    "stato": "confermato",
    "sequence": 1,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
    "storia": [
@@ -2928,7 +2967,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-24T09:38:05.622Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-24T09:38:05.622Z",
    "rimosso_il": null,
    "storia": []
@@ -2964,7 +3003,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-14T12:08:51.225Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-14T12:08:51.225Z",
    "rimosso_il": null,
    "storia": [],
@@ -3005,7 +3044,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-11T17:52:51.862Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
@@ -3087,7 +3126,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-14T15:08:51.038Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-14T15:08:51.038Z",
    "rimosso_il": null,
    "storia": []
@@ -3176,7 +3215,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-18T01:13:32.844Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-18T01:13:32.844Z",
    "rimosso_il": null,
    "storia": []
@@ -3213,7 +3252,7 @@
    "stato": "confermato",
    "sequence": 2,
    "visto_prima": "2026-11-23T14:38:47.985Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-24T00:09:43.047Z",
    "rimosso_il": null,
    "storia": [
@@ -3413,7 +3452,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-14T12:08:51.225Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-14T12:08:51.225Z",
    "rimosso_il": null,
    "storia": []
@@ -3452,7 +3491,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-29T09:08:05.725Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-29T09:08:05.725Z",
    "rimosso_il": null,
    "storia": [],
@@ -3539,7 +3578,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-29T12:08:05.703Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-29T12:08:05.703Z",
    "rimosso_il": null,
    "storia": []
@@ -3578,7 +3617,7 @@
    "stato": "confermato",
    "sequence": 0,
    "visto_prima": "2026-12-11T17:52:51.862Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-11T17:52:51.862Z",
    "rimosso_il": null,
    "storia": []
@@ -3617,7 +3656,7 @@
    "stato": "confermato",
    "sequence": 2,
    "visto_prima": "2026-12-22T14:08:05.733Z",
-   "visto_ultimo": "2026-12-30T08:38:05.719Z",
+   "visto_ultimo": "2026-12-30T11:08:05.674Z",
    "modificato_il": "2026-12-24T09:38:05.622Z",
    "rimosso_il": null,
    "storia": [
