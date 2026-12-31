@@ -1,0 +1,17 @@
+{
+ "ultima_verifica_riuscita": "2026-12-31T13:37:05.612Z",
+ "ultimo_tentativo": "2026-12-31T13:37:05.612Z",
+ "ultima_modifica_dati": "2026-12-31T10:08:05.669Z",
+ "ultima_pubblicazione": "2026-12-31T10:08:05.669Z",
+ "fonte_guasta_dal": null,
+ "ultimo_errore": {
+  "quando": "2026-12-22T06:50:13.835Z",
+  "messaggio": "l'ultima verifica riuscita della fonte è di 79 ore fa: il computer in Italia che aggiorna i dati è spento o bloccato, oppure il calendario del Ministero non risponde",
+  "risolto_il": "2026-12-22T13:51:06.494Z"
+ },
+ "fonte_aggiornata_al": "31/12/2026",
+ "scioperi_in_archivio": 89,
+ "scioperi_nel_feed": 34,
+ "fonte_attiva": "mit",
+ "avvisi": []
+}
