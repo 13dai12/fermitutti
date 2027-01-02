@@ -2,11 +2,11 @@
  "ultima_verifica_riuscita": "2026-12-31T10:08:05.669Z",
  "ultimo_tentativo": "2026-12-31T10:08:05.669Z",
  "ultima_modifica_dati": "2026-12-31T10:08:05.669Z",
- "ultima_pubblicazione": "2027-01-02T06:44:26.319Z",
+ "ultima_pubblicazione": "2027-01-02T15:29:03.339Z",
  "fonte_guasta_dal": "2026-12-31T23:42:58.023Z",
  "ultimo_errore": {
-  "quando": "2027-01-02T06:44:26.319Z",
-  "messaggio": "l'ultima verifica riuscita della fonte è di 44 ore fa: il computer in Italia che aggiorna i dati è spento o bloccato, oppure il calendario del Ministero non risponde"
+  "quando": "2027-01-02T15:29:03.339Z",
+  "messaggio": "l'ultima verifica riuscita della fonte è di 53 ore fa: il computer in Italia che aggiorna i dati è spento o bloccato, oppure il calendario del Ministero non risponde"
  },
  "fonte_aggiornata_al": "31/12/2026",
  "scioperi_in_archivio": 89,
